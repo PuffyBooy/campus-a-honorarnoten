@@ -51,7 +51,7 @@ jobs:
           include-hidden-files: true
 
   # Automatisch auf World4You veröffentlichen – sobald die Zugangsdaten als Secrets hinterlegt sind
-  # (Anleitung: README → „Automatisch veröffentlichen“). Ohne Secrets wird der Schritt übersprungen.
+  # (Anleitung: README.de.md → „Automatisch veröffentlichen“). Ohne Secrets wird der Schritt übersprungen.
   world4you-veroeffentlichen:
     needs: test
     runs-on: ubuntu-latest
@@ -69,7 +69,7 @@ jobs:
           if [ -n "$W4Y_HOST" ] && [ -n "$W4Y_BENUTZER" ] && [ -n "$W4Y_SSH_KEY" ] && [ -n "$W4Y_ZIEL" ]; then
             echo "an=1" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Keine World4You-Zugangsdaten hinterlegt – Veröffentlichen übersprungen (README → Automatisch veröffentlichen)."
+            echo "::notice::Keine World4You-Zugangsdaten hinterlegt – Veröffentlichen übersprungen (README.de.md → Automatisch veröffentlichen)."
           fi
       - uses: actions/checkout@v4
         if: steps.pruefen.outputs.an == '1'
