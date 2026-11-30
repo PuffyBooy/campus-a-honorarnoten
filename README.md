@@ -138,6 +138,11 @@ npm run paket        # build the package for the web host
 
 Installing on a web host, automatic deployment, emails, backups and everything else is documented step by step in the **[German README](README.de.md)**.
 
+## 📄 License
+
+All rights reserved. The source code is public so it can be viewed, but it may not be used, copied, modified or distributed without my written permission. The campus a logos and the payout template belong to campus a Medien GmbH; the bundled libraries are MIT licensed. Details: [LICENSE](LICENSE).
+
+
 ---
 
 <p align="center"><sub>Built by <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Vienna</sub></p>

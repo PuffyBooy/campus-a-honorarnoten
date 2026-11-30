@@ -1,0 +1,30 @@
+Copyright (c) 2026 Alexander Höbe. All rights reserved.
+
+This repository is published so that its source code can be viewed, for
+example as part of a portfolio. Making the code publicly visible does not
+grant any licence to it.
+
+Without prior written permission from the copyright holder you may not use,
+copy, modify, merge, publish, distribute, sublicense, host, sell or create
+derivative works of this software or any part of it, in whole or in part.
+The only exception is viewing and forking the repository on GitHub to the
+extent required by the GitHub Terms of Service.
+
+BRAND ASSETS AND TEMPLATE
+The campus a and campus a college names and logos (`public/img/logo-*`) and
+the payout claim template (`public/vorlage/honorarnote-vorlage.docx`) belong
+to campus a Medien GmbH and are not covered by this notice.
+
+THIRD-PARTY COMPONENTS
+Third-party libraries, fonts and other components included in or used by
+this repository remain under their own licences, which are not affected by
+this notice. JSZip, pdf-lib and qrcode-generator are MIT licensed;
+see `public/vendor/VERSIONS.txt`.
+
+To ask for permission, contact Alexander Höbe via https://github.com/PuffyBooy.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.

@@ -521,6 +521,11 @@ Die Regeln, die Browser und Server beide kennen (IBAN, Nummer, Medien, Prämiens
 JavaScript (`public/js/lib/`) und PHP (`server/lib/regeln.php`); `tests/php-gleich.test.mjs` prüft,
 dass beide gleich rechnen.
 
+## 📄 Lizenz
+
+Alle Rechte vorbehalten. Der Quellcode ist zum Anschauen öffentlich, darf aber ohne meine schriftliche Erlaubnis nicht verwendet, kopiert, verändert oder weitergegeben werden. Die campus-a-Logos und die Vorlage gehören der campus a Medien GmbH, die eingebundenen Bibliotheken stehen unter MIT-Lizenz. Details: [LICENSE](LICENSE).
+
+
 ---
 
 <p align="center"><sub>Gebaut von <a href="https://github.com/PuffyBooy">Alexander Höbe</a> in Wien</sub></p>
