@@ -190,7 +190,7 @@ export async function render(inhalt, { store, istDemo, neuLaden, istAktuell }) {
   const probleme = s.pruefungen.filter((p) => p.stufe !== 'ok');
   inhalt.innerHTML = `
     <div class="kopfzeile kommando-kopf">
-      <div><h2>Kommandozentrale</h2>
+      <div><h2>Systemzustand</h2>
         <p class="klein">Stand ${esc(formatZeitpunkt(s.zeit))}${istDemo ? ' · Demo: Beispielwerte, kein echter Server' : ''}</p></div>
       <div class="aktionen eng">
         <label class="check"><input type="checkbox" id="k-auto" ${automatisch ? 'checked' : ''}> alle 30 s aktualisieren</label>

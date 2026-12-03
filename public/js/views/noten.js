@@ -57,8 +57,8 @@ const jahrVon = (n) => Number(String(n.monat).slice(0, 4));
 export async function zurueckziehen(store, n) {
   const ok = await bestaetigen({
     titel: `${n.nummer} zurückziehen?`,
-    html: `<p>Die Prämienabrechnung ${esc(mediumName(n.medium))} über <strong>${esc(formatEuro(n.betrag))}</strong>
-      geht nicht mehr an die Redaktion. Die ${n.positionen.length === 1 ? 'Leistung kommt' : `${n.positionen.length} Leistungen kommen`}
+    html: `<p>Die Abrechnung ${esc(mediumName(n.medium))} über <strong>${esc(formatEuro(n.betrag))}</strong>
+      geht nicht mehr an die Redaktion. Die ${n.positionen.length === 1 ? 'Der Beitrag kommt' : `Die ${n.positionen.length} Beiträge kommen`}
       zurück in <strong>Mein Monat</strong>. Dort kannst du sie ändern und neu einreichen.</p>`,
     ja: 'Zurückziehen',
     gefahr: true,
@@ -66,7 +66,7 @@ export async function zurueckziehen(store, n) {
   if (!ok) return false;
   try {
     await store.abrechnungZurueckziehen(n.id);
-    meldung(`${n.nummer} zurückgezogen. Die Leistungen sind wieder in „Mein Monat“.`, 'erfolg');
+    meldung(`${n.nummer} zurückgezogen. Die Beiträge sind wieder in „Mein Monat“.`, 'erfolg');
     return true;
   } catch (e) {
     meldung(fehlerText(e), 'fehler');
@@ -118,19 +118,19 @@ export function noteKarte(n, { neu = false, kompakt = false, zeiten = null } = {
           <span class="nummer">${esc(n.nummer)}</span>
           <span>${mediumBadge(n.medium)} ${statusBadge(n.status)}</span>
         </div>
-        <p class="meta">Monatsabrechnung ${esc(formatMonat(n.monat))} · abgeschickt am ${esc(formatZeitpunkt(n.eingereicht_am))}</p>
+        <p class="meta">Abrechnung ${esc(formatMonat(n.monat))} · abgeschickt am ${esc(formatZeitpunkt(n.eingereicht_am))}</p>
         ${schritteHtml(n)}
         ${prognoseHtml(n, zeiten)}
         <p class="betrag">${esc(formatEuro(n.betrag))} <span class="klein">(${n.positionen.length}
-          ${n.positionen.length === 1 ? 'Leistung' : 'Leistungen'})</span></p>
+          ${n.positionen.length === 1 ? 'Beitrag' : 'Beiträge'})</span></p>
         ${n.status === 'abgelehnt' ? `<div class="fehlerbox"><strong>Begründung der Ablehnung:</strong> ${esc(n.ablehnungsgrund)}
           ${n.zurueckgeholt_am
-            ? '<p>Die Leistungen sind zurück in <a href="#/leistungen">Mein Monat</a>. Dort überarbeiten und neu einreichen.</p>'
-            : '<p><button type="button" class="btn btn-klein" data-zurueck>Leistungen überarbeiten und neu abschicken</button></p>'}
+            ? '<p>Die Beiträge sind zurück in <a href="#/leistungen">Mein Monat</a>. Dort überarbeiten und neu einreichen.</p>'
+            : '<p><button type="button" class="btn btn-klein" data-zurueck>Beiträge überarbeiten und neu einreichen</button></p>'}
           </div>` : ''}
         ${rueckfrageHtml(n, kompakt)}
         ${kompakt ? '' : `<details class="aufklapp">
-          <summary>Leistungen anzeigen</summary>
+          <summary>Beiträge anzeigen</summary>
           ${positionenTabelle(n)}
         </details>`}
         <div class="aktionen">
@@ -178,7 +178,7 @@ export function notenAktionen(liste, noten, { store, neuLaden, navigate }) {
     } else if ('zurueck' in knopf.dataset) {
       try {
         await store.leistungenZurueckholen(n.id);
-        meldung('Leistungen zurückgeholt.', 'erfolg');
+        meldung('Beiträge zurückgeholt.', 'erfolg');
         navigate('leistungen');
       } catch (e) {
         meldung(fehlerText(e), 'fehler');
@@ -208,7 +208,9 @@ export async function render(el, { store, nutzer, flash, neuLaden, navigate, ist
         <button type="button" class="btn" id="n-jahresuebersicht" title="Alle Abrechnungen ${gewaehltesJahr} mit Summen – z. B. für Steuer oder Beihilfe">📄 Jahresübersicht ${gewaehltesJahr}</button>
         <a class="btn" href="#/leistungen">Zu Mein Monat</a></span>
     </div>
-    ${neu.length ? `<p class="erfolgbox" role="status">Danke! ${neu.length === 1 ? 'Deine Prämienabrechnung' : 'Deine Prämienabrechnungen'}
+    <p class="seiten-intro">Alle Abrechnungen, die du eingereicht hast, mit ihrem Stand: eingereicht, in Prüfung, angenommen, bezahlt.
+      Solange die Redaktion noch prüft, kannst du eine Abrechnung zurückziehen und ändern.</p>
+    ${neu.length ? `<p class="erfolgbox" role="status">Danke! ${neu.length === 1 ? 'Deine Abrechnung' : 'Deine Abrechnungen'}
       ${neu.map((x) => `<strong>${esc(x)}</strong>`).join(' und ')} ${neu.length === 1 ? 'wurde' : 'wurden'} eingereicht.
       Die Redaktion prüft ${neu.length === 1 ? 'sie' : 'beide'}. Bis dahin kannst du noch zurückziehen und ändern.</p>` : ''}
     <section class="kennzahlen" aria-label="Summen ${gewaehltesJahr}">
@@ -220,7 +222,7 @@ export async function render(el, { store, nutzer, flash, neuLaden, navigate, ist
         <select id="n-jahr">${jahre.map((j) => `<option ${j === gewaehltesJahr ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
     </section>
     ${noten.length ? `<ul class="liste">${noten.map((n) => noteKarte(n, { neu: neu.includes(n.nummer), zeiten })).join('')}</ul>`
-    : `<section class="karte"><p>${gewaehltesJahr} noch keine Prämienabrechnungen.</p></section>`}`;
+    : `<section class="karte"><p>${gewaehltesJahr} noch keine Abrechnungen.</p></section>`}`;
 
   el.querySelector('#n-jahresuebersicht').addEventListener('click', (ev) => mitSperre(ev.currentTarget, () =>
     jahresuebersichtHerunterladen(alle, gewaehltesJahr, nutzer).catch((e) => meldung(`PDF: ${fehlerText(e)}`, 'fehler'))));

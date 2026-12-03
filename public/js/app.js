@@ -22,7 +22,7 @@ import * as hilfe from './views/hilfe.js';
 import { tourLaeuft, tourStarten } from './lib/tour.js';
 import { sucheOeffnen } from './lib/suche.js';
 import { NEUESTE, ungesehen } from './lib/neuigkeiten.js';
-import { hinweisOffen, zustimmungHtml } from './lib/rechtliches.js';
+import { hinweisKurzHtml, hinweisOffen, zustimmungHtml } from './lib/rechtliches.js';
 import { cookieBanner, gewaehlt } from './lib/cookies.js';
 import { nachweisHerunterladen } from './lib/nachweise.js';
 import { nurAnsehen } from './lib/ansicht.js';
@@ -46,11 +46,11 @@ let flash = null;
 const ROUTEN = [
   { pfad: 'leistungen', view: leistungen, rolle: ['autor'], titel: 'Mein Monat' },
   { pfad: 'noten', view: noten, rolle: ['autor'], titel: 'Meine Abrechnungen' },
-  { pfad: 'extern', view: generator, rolle: ['autor'], titel: 'Externe Honorarnote' },
+  { pfad: 'extern', view: generator, rolle: ['autor'], titel: 'Rechnung an andere' },
   { pfad: 'redaktion', view: redaktion, rolle: ['redaktion', 'admin'], titel: 'Redaktion' },
   { pfad: 'redaktion/:id', view: redaktion, rolle: ['redaktion', 'admin'] },
   // Redigier-Zähler (noch im Test): nur, wenn der Admin ihn eingeschaltet hat
-  { pfad: 'redigieren', view: redigierenLive, rolle: ['redaktion', 'admin'], titel: 'Redigieren live', nur: (n) => n.redigier_zaehler },
+  { pfad: 'redigieren', view: redigierenLive, rolle: ['redaktion', 'admin'], titel: 'Redigier-Übersicht', nur: (n) => n.redigier_zaehler },
   { pfad: 'redigieren/:ansicht', view: redigierenLive, rolle: ['redaktion', 'admin'], nur: (n) => n.redigier_zaehler },
   { pfad: 'zaehlen', view: zaehlen, rolle: ['redigieren'], nur: (n) => n.redigier_zaehler },
   { pfad: 'zaehlen/:aktion', view: zaehlen, rolle: ['redigieren'], nur: (n) => n.redigier_zaehler },
@@ -110,10 +110,12 @@ function menueSchliessen() {
   document.body.classList.remove('menue-offen');
   menueKnopf.setAttribute('aria-expanded', 'false');
 }
-menueKnopf.addEventListener('click', () => {
+function menueUmschalten() {
   const offen = document.body.classList.toggle('menue-offen');
   menueKnopf.setAttribute('aria-expanded', String(offen));
-});
+  document.getElementById('unterleiste-mehr')?.setAttribute('aria-expanded', String(offen));
+}
+menueKnopf.addEventListener('click', menueUmschalten);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menueSchliessen(); });
 
 // Datumsfeld: Klick irgendwo ins Feld öffnet den Kalender (nicht nur auf das Symbol)
@@ -143,6 +145,54 @@ function navLinks(nutzer, pfad) {
   }).join('');
 }
 
+// ---- Handy: Leiste unten mit den wichtigsten Seiten (der Rest steckt unter „Mehr“)
+const UNTERLEISTE_REIHENFOLGE = ['leistungen', 'redaktion', 'zahlung', 'admin', 'noten', 'extern', 'redigieren'];
+const UNTERLEISTE_TEXT = {
+  leistungen: 'Mein Monat', noten: 'Abrechnungen', extern: 'Rechnung', redaktion: 'Redaktion',
+  zahlung: 'Buchhaltung', admin: 'Admin', redigieren: 'Redigieren', hilfe: 'Hilfe', profil: 'Profil', mehr: 'Mehr',
+};
+const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const UNTERLEISTE_SYMBOL = {
+  leistungen: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  noten: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+  extern: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M10 14h6M13 11l3 3-3 3"/>'),
+  redaktion: svg('<path d="M4 12l5 5L20 6"/>'),
+  zahlung: svg('<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>'),
+  admin: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
+  redigieren: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  hilfe: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>'),
+  profil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  mehr: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+};
+const unterleiste = document.createElement('nav');
+unterleiste.className = 'unterleiste';
+unterleiste.setAttribute('aria-label', 'Schnellwahl');
+unterleiste.addEventListener('click', (ev) => {
+  if (ev.target.closest('#unterleiste-mehr')) menueUmschalten();
+  else if (ev.target.closest('a')) menueSchliessen();
+});
+
+/** Bis zu drei Hauptseiten der Rolle, dann Hilfe (oder „Mehr“, wenn es mehr Seiten gibt) und Profil */
+function unterleisteHtml(nutzer, pfad) {
+  const seiten = ROUTEN.filter((r) => r.titel && darf(nutzer, r))
+    .sort((a, b) => UNTERLEISTE_REIHENFOLGE.indexOf(a.pfad) - UNTERLEISTE_REIHENFOLGE.indexOf(b.pfad));
+  const z = navZaehlerStand;
+  const zahl = { admin: z.anfragen, noten: z.rueckfragen, redaktion: z.antworten };
+  const link = (ziel, aktiv, anzahl = 0) => `<a href="#/${ziel}"${aktiv ? ' aria-current="page"' : ''}>${UNTERLEISTE_SYMBOL[ziel]}
+    <span>${esc(UNTERLEISTE_TEXT[ziel])}</span>${anzahl ? `<span class="zaehler">${anzahl}</span>` : ''}</a>`;
+  const aktiv = (r) => pfad === r || pfad.startsWith(r + '/');
+  const haupt = seiten.slice(0, 3).map((r) => link(r.pfad, aktiv(r.pfad), zahl[r.pfad]));
+  const mehrNoetig = seiten.length > 3;
+  const mehrZahl = seiten.slice(3).reduce((a, r) => a + (zahl[r.pfad] || 0), 0);
+  return haupt.join('')
+    + (mehrNoetig
+      ? `<button type="button" id="unterleiste-mehr" aria-expanded="false" aria-controls="nav">${UNTERLEISTE_SYMBOL.mehr}
+          <span>Mehr</span>${mehrZahl ? `<span class="zaehler">${mehrZahl}</span>` : ''}</button>`
+      : link('hilfe', pfad === 'hilfe'))
+    + (darf(nutzer, ROUTEN.find((r) => r.pfad === 'profil')) ? link('profil', pfad === 'profil') : '');
+}
+
 let navAktuell = null; // Nutzer:in und Pfad des zuletzt gezeichneten Menüs
 let navZaehlerAbruf = null; // letzter Abruf der Zähler (die Admin-Seite nimmt denselben, statt nochmal zu fragen)
 
@@ -158,6 +208,7 @@ function zaehlerAuffrischen() {
     navZaehlerStand = z;
     const box = nav.querySelector('.nav-links');
     if (box) box.innerHTML = navLinks(nutzer, pfad);
+    if (unterleiste.isConnected) unterleiste.innerHTML = unterleisteHtml(nutzer, pfad);
   });
   return p;
 }
@@ -166,6 +217,10 @@ async function renderNav(nutzer, pfad) {
   menueSchliessen();
   const mitMenue = Boolean(nutzer && !kontoEinrichten(nutzer));
   document.body.classList.toggle('mit-menue', mitMenue);
+  // Leiste unten nur in der normalen App (nicht im kleinen Fenster des Redigier-Zählers)
+  const mitLeiste = mitMenue && !document.body.classList.contains('nur-fenster');
+  document.body.classList.toggle('mit-unterleiste', mitLeiste);
+  if (!mitLeiste) unterleiste.remove();
   if (!mitMenue) {
     navZaehlerStand = {};
     navAktuell = null;
@@ -176,22 +231,31 @@ async function renderNav(nutzer, pfad) {
   // Zähler (offene Zugangsanfragen, Rückfragen …) kommen im Hintergrund – das Menü wartet nicht darauf
   navAktuell = { nutzer, pfad };
   zaehlerAuffrischen();
+  // Abmelden steckt im Profil – wer das Profil nicht öffnen darf, bekommt den Knopf oben
+  const profilErlaubt = darf(nutzer, ROUTEN.find((r) => r.pfad === 'profil'));
   nav.innerHTML = `<div class="nav-links">${navLinks(nutzer, pfad)}</div>
     <div class="nav-konto">
       <button type="button" class="nav-suche" id="suche-oeffnen" title="Suchen (Strg + K)" aria-label="Suchen">🔍<span class="nav-suche-text"> Suchen</span></button>
       <a href="#/hilfe" class="nav-suche nav-hilfe" id="hilfe-oeffnen" title="Hilfe und Tour"${pfad === 'hilfe' ? ' aria-current="page"' : ''}>?<span class="nav-suche-text"> Hilfe</span></a>
       <a href="#/profil" class="nav-user"${pfad === 'profil' ? ' aria-current="page"' : ''}
-         title="Mein Profil · ${esc(nutzer.email)}"><span class="avatar" aria-hidden="true">${esc(initialen(nutzer))}</span>${esc(nutzer.vorname)} ${esc(nutzer.nachname)}</a>
-      <button type="button" class="btn-link" id="abmelden">Abmelden</button>
+         title="Mein Profil und Abmelden · ${esc(nutzer.email)}"><span class="avatar" aria-hidden="true">${esc(initialen(nutzer))}</span>${esc(nutzer.vorname)} ${esc(nutzer.nachname)}</a>
+      ${profilErlaubt ? '' : '<button type="button" class="btn-link" id="abmelden">Abmelden</button>'}
     </div>`;
-  nav.querySelector('#suche-oeffnen').addEventListener('click', () => sucheOeffnen({ store, nutzer }));
-  nav.querySelector('#abmelden').addEventListener('click', async () => {
-    await pushAusschalten(store); // dieses Gerät bekommt keine Mitteilungen mehr für dieses Konto
-    await Promise.resolve(store.abmelden()).catch(() => {});
-    // Adresse ohne Route; genau einmal neu zeichnen (sonst gehen Eingaben verloren)
-    history.replaceState(null, '', location.pathname + location.search);
-    render();
-  });
+  nav.querySelector('#abmelden')?.addEventListener('click', abmelden);
+  nav.querySelector('#suche-oeffnen').addEventListener('click', () => { menueSchliessen(); sucheOeffnen({ store, nutzer }); });
+  if (mitLeiste) {
+    unterleiste.innerHTML = unterleisteHtml(nutzer, pfad);
+    if (!unterleiste.isConnected) document.body.append(unterleiste);
+  }
+}
+
+/** Abmelden (Knopf im Profil) */
+async function abmelden() {
+  await pushAusschalten(store); // dieses Gerät bekommt keine Mitteilungen mehr für dieses Konto
+  await Promise.resolve(store.abmelden()).catch(() => {});
+  // Adresse ohne Route; genau einmal neu zeichnen (sonst gehen Eingaben verloren)
+  history.replaceState(null, '', location.pathname + location.search);
+  render();
 }
 
 let renderZaehler = 0;
@@ -232,13 +296,13 @@ function hinweisBanner(nutzer, recht) {
   }
   const zeigen = recht && nutzer && !kontoEinrichten(nutzer) && hinweisOffen(nutzer, recht.betreiber);
   const neu = nutzer && !kontoEinrichten(nutzer) && !location.hash.startsWith('#/neu') ? ungesehen(nutzer) : [];
-  banner.innerHTML = (neu.length ? `<aside class="neu-banner" role="status"><span>✨ <strong>Neu:</strong> ${esc(neu[0].titel)}</span>
-      <span class="aktionen eng"><a class="btn btn-klein" href="#/neu">Ansehen</a>
-      <button type="button" class="btn btn-klein" id="neu-weg">Ausblenden</button></span></aside>` : '')
+  banner.innerHTML = (neu.length ? `<aside class="neu-banner" role="status"><span>✨ <strong>Neu:</strong>
+      <a href="#/neu">${esc(neu[0].titel)}</a></span>
+      <button type="button" class="schliessen-knopf" id="neu-weg" aria-label="Hinweis auf Neues ausblenden" title="Ausblenden">✕</button></aside>` : '')
     + (nutzer?.wartung ? `<aside class="wartung-banner" role="status"><span><strong>Wartungsmodus ist an.</strong>
       Nur Admins können die App gerade benutzen.</span> <a class="btn btn-klein" href="#/admin/einstellungen">Ausschalten</a></aside>` : '')
-    + (zeigen ? `<aside class="hinweis-betreiber" role="note"><span>${zustimmungHtml(recht)}</span>
-    <button type="button" class="btn btn-klein" id="hinweis-ok">Gelesen und zur Kenntnis genommen</button></aside>` : '');
+    + (zeigen ? `<aside class="hinweis-betreiber" role="note">${hinweisKurzHtml(recht) || `<span>${zustimmungHtml(recht)}</span>`}
+    <button type="button" class="btn btn-klein" id="hinweis-ok">Zur Kenntnis genommen</button></aside>` : '');
   banner.querySelector('#neu-weg')?.addEventListener('click', async (ev) => {
     ev.currentTarget.closest('aside').remove();
     nutzer.neuigkeiten_gesehen = NEUESTE;
@@ -327,6 +391,7 @@ function kontext(treffer, nutzer, lauf, f = null) {
     demoDaten,
     istDemo: IST_DEMO,
     istAktuell: () => lauf === renderZaehler,
+    abmelden,
   };
 }
 
@@ -346,7 +411,7 @@ async function render({ schnell = false } = {}) {
   document.body.classList.toggle('nur-fenster', pfad === 'redigieren/fenster' || pfad.startsWith('melden/'));
   // Innerhalb derselben Seite wechseln (z. B. zur nächsten Abrechnung in der Redaktion): nur den Teil austauschen
   const t = schnell === true && zuletzt && pfad ? finde(pfad) : null;
-  wechselStart(pfad); // Messung für die Kommandozentrale
+  wechselStart(pfad); // Messung für den Systemzustand
   const gewechselt = t && t.route.view === zuletzt.route.view ? t.route.view.wechseln?.(main, kontext(t, zuletzt.nutzer, lauf)) : null;
   if (gewechselt) {
     Promise.resolve(gewechselt).finally(() => { if (lauf === renderZaehler) wechselEnde('schnell'); });
