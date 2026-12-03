@@ -29,6 +29,7 @@ import { nurAnsehen } from './lib/ansicht.js';
 import { vorratLeeren } from './views/redaktion-detail.js';
 import { pushAusschalten, swRegistrieren } from './lib/push.js';
 import { wechselEnde, wechselStart } from './lib/messung.js';
+import { darstellungStarten } from './lib/darstellung.js';
 
 // Demo: Daten im Browser (store.js). Server: Daten über die API (api.js).
 const IST_DEMO = MODUS !== 'server';
@@ -494,6 +495,7 @@ async function render({ schnell = false } = {}) {
 }
 
 async function start() {
+  darstellungStarten();
   if (IST_DEMO && !window.crypto?.subtle) {
     main.innerHTML = `<section class="karte fehlerbox"><h1>Nicht unterstützt</h1>
       <p>Bitte die Seite über https (z. B. GitHub Pages) oder <code>npm run dev</code> öffnen –

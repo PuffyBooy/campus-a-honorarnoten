@@ -12,6 +12,7 @@ import {
 import qrcode from '../../vendor/qrcode-generator.mjs';
 import { darfRedigieren } from '../lib/konto.js';
 import { erweiterungKarte } from '../lib/erweiterung.js';
+import { darstellung, darstellungSetzen } from '../lib/darstellung.js';
 
 function feld(name, label, wert, { typ = 'text', pflicht = true, attrs = '' } = {}) {
   return `
@@ -76,6 +77,12 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
           <h2>Meine Rollen</h2>
           <p>${nutzer.rollen.map((r) => `<span class="badge badge-rolle">${esc(ROLLEN_LABEL[r])}</span>`).join(' ') || '–'}</p>
         </section>
+        <fieldset class="karte darstellung-wahl" id="darstellung">
+          <legend><h2>Darstellung</h2></legend>
+          ${[['auto', 'Wie am Gerät'], ['hell', 'Hell'], ['dunkel', 'Dunkel']].map(([w, t]) => `
+            <label class="check"><input type="radio" name="darstellung" value="${w}" ${darstellung() === w ? 'checked' : ''}> ${t}</label>`).join('')}
+          <p class="tipp">Gilt nur in diesem Browser.</p>
+        </fieldset>
         ${naechste ? `<section class="karte">
           <h2>Nummerierung</h2>
           <p>Deine nächste Prämienabrechnung: <strong class="nummer">${esc(naechste.nummer)}</strong></p>
@@ -121,6 +128,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
       </div>
     </div>`;
 
+  el.querySelector('#darstellung').addEventListener('change', (ev) => darstellungSetzen(ev.target.value));
   el.querySelector('#p-nummer')?.addEventListener('click', async () => { if (await nummerAendern(store, naechste)) neuLaden(); });
 
   appKarte(el.querySelector('#app-karte'), { store, istDemo });

@@ -2,6 +2,12 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-03a', datum: '2026-12-03', titel: 'Dunkelmodus',
+    punkte: [
+      ['', 'Die App wird dunkel, wenn dein Gerät auf dunkel eingestellt ist. Unter Mein Profil → „Darstellung“ kannst du auch fest „Hell“ oder „Dunkel“ wählen.'],
+    ],
+  },
+  {
     id: '2026-11-26a', datum: '2026-11-26', titel: 'Hilfe und geführte Tour',
     punkte: [
       ['', 'Oben im Menü gibt es jetzt „Hilfe“: eine geführte Tour durch die App, kurze Anleitungen für deine Aufgaben und häufige Fragen.'],
