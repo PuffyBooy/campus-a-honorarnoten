@@ -121,6 +121,10 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
      Buchhaltung und Admin). Verwendungszweck: Nummer, Medium und Monat der Prämienabrechnung.
    - **„Woche als bezahlt markieren“:** markiert alle Prämienabrechnungen der Woche mit heutigem Datum als
      bezahlt (alle oder keine).
+   - **„Kontoauszug einlesen“:** Kontoauszug als CAMT.053 (XML, z. B. aus George oder ELBA) wählen. Die App
+     sucht Überweisungen, in deren Verwendungszweck die Nummer einer angenommenen Prämienabrechnung steht,
+     und vergleicht den Betrag. Passende lassen sich mit dem **Buchungsdatum** als bezahlt markieren;
+     abweichende Beträge werden angezeigt, aber nicht angehakt. Die Datei wird nicht gespeichert.
 
    Bei mehreren Wochen gibt es zusätzlich „Alle als ein PDF“. Im Reiter „Bezahlt“ stehen die bezahlten
    Wochen der letzten 12 Wochen, das PDF lässt sich dort erneut herunterladen oder mailen.

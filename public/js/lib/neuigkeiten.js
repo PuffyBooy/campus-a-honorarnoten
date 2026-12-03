@@ -2,6 +2,12 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-03d', datum: '2026-12-03', titel: 'Kontoauszug einlesen',
+    punkte: [
+      ['buchhaltung', 'Unter Zahlung → Offen den Kontoauszug als CAMT.053-Datei aus dem Online-Banking wählen. Überweisungen mit der Nummer einer Prämienabrechnung im Verwendungszweck werden erkannt und lassen sich mit dem Buchungsdatum als bezahlt markieren.'],
+    ],
+  },
+  {
     id: '2026-12-03b', datum: '2026-12-03', titel: 'Besser mit Tastatur und Screenreader',
     punkte: [
       ['', 'Der Fokus ist beim Arbeiten mit der Tastatur deutlich sichtbar, „Zum Inhalt springen“ funktioniert und nach einem Seitenwechsel geht es direkt beim Inhalt weiter.'],
