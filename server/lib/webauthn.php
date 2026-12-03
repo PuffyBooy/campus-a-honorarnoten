@@ -9,12 +9,8 @@ const PASSKEY_HERAUSFORDERUNG_SEKUNDEN = 300;
 const COSE_ES256 = -7;
 const COSE_RS256 = -257;
 
-function b64url_kodieren(string $bytes): string
-{
-    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
-}
-
-function b64url_dekodieren(string $text): string
+/** Base64url aus der Antwort des Geräts, streng geprüft (b64url() zum Schreiben steht in push.php) */
+function passkey_bytes(string $text): string
 {
     if (!preg_match('/^[A-Za-z0-9_-]*$/', $text)) throw new Fehler('Ungültige Antwort des Geräts.');
     $b = base64_decode(strtr($text, '-_', '+/') . str_repeat('=', (4 - strlen($text) % 4) % 4), true);
@@ -177,7 +173,7 @@ function passkey_auth_daten(string $d, bool $mitSchluessel): array
 /** Neue Herausforderung (zufällig, einmal gültig, 5 Minuten) */
 function passkey_herausforderung(PDO $db, string $zweck, ?string $nutzerId): string
 {
-    $h = b64url_kodieren(random_bytes(32));
+    $h = b64url(random_bytes(32));
     q($db, 'delete from passkey_herausforderungen where laeuft_ab < ?', [time()]);
     q($db, 'insert into passkey_herausforderungen (hash, zweck, nutzer_id, laeuft_ab) values (?, ?, ?, ?)',
         [token_hash($h), $zweck, $nutzerId, time() + PASSKEY_HERAUSFORDERUNG_SEKUNDEN]);
@@ -199,28 +195,28 @@ function passkey_herausforderung_einloesen(PDO $db, string $clientJson, string $
 /** Registrierung prüfen; liefert ['id' (b64url), 'pem', 'alg', 'zaehler'] */
 function passkey_registrierung_pruefen(PDO $db, array $antwort, string $nutzerId): array
 {
-    $clientJson = b64url_dekodieren((string) ($antwort['clientDataJSON'] ?? ''));
+    $clientJson = passkey_bytes((string) ($antwort['clientDataJSON'] ?? ''));
     $h = passkey_herausforderung_einloesen($db, $clientJson, 'registrieren', $nutzerId);
     passkey_client_daten($clientJson, 'webauthn.create', $h);
-    $att = cbor_dekodieren(b64url_dekodieren((string) ($antwort['attestationObject'] ?? '')));
+    $att = cbor_dekodieren(passkey_bytes((string) ($antwort['attestationObject'] ?? '')));
     if (!is_array($att) || !is_string($att['authData'] ?? null)) throw new Fehler('Ungültige Antwort des Geräts.');
     $a = passkey_auth_daten($att['authData'], true);
     [$pem, $alg] = cose_zu_pem($a['schluessel']);
-    return ['id' => b64url_kodieren($a['id']), 'pem' => $pem, 'alg' => $alg, 'zaehler' => $a['zaehler']];
+    return ['id' => b64url($a['id']), 'pem' => $pem, 'alg' => $alg, 'zaehler' => $a['zaehler']];
 }
 
 /** Anmeldung prüfen; liefert die Zeile aus passkeys (mit nutzer_id) */
 function passkey_anmeldung_pruefen(PDO $db, array $antwort): array
 {
-    $clientJson = b64url_dekodieren((string) ($antwort['clientDataJSON'] ?? ''));
+    $clientJson = passkey_bytes((string) ($antwort['clientDataJSON'] ?? ''));
     $h = passkey_herausforderung_einloesen($db, $clientJson, 'anmelden', null);
     passkey_client_daten($clientJson, 'webauthn.get', $h);
     $id = (string) ($antwort['id'] ?? '');
-    $p = strlen($id) <= 1400 ? zeile($db, 'select * from passkeys where id = ?', [$id]) : null;
+    $p = $id !== '' && strlen($id) <= 1400 ? zeile($db, 'select * from passkeys where id_hash = ?', [token_hash($id)]) : null;
     if (!$p) throw new Fehler('Diesen Passkey kennt die App nicht (mehr). Bitte mit Passwort anmelden.', 401);
-    $authDaten = b64url_dekodieren((string) ($antwort['authenticatorData'] ?? ''));
+    $authDaten = passkey_bytes((string) ($antwort['authenticatorData'] ?? ''));
     $a = passkey_auth_daten($authDaten, false);
-    $signatur = b64url_dekodieren((string) ($antwort['signature'] ?? ''));
+    $signatur = passkey_bytes((string) ($antwort['signature'] ?? ''));
     $ok = openssl_verify($authDaten . hash('sha256', $clientJson, true), $signatur, $p['schluessel'], OPENSSL_ALGO_SHA256);
     if ($ok !== 1) throw new Fehler('Der Passkey konnte nicht bestätigt werden.', 401);
     // Zähler: muss steigen, wenn das Gerät einen führt (sonst wurde der Schlüssel vielleicht kopiert)

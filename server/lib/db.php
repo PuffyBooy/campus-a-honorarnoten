@@ -396,6 +396,27 @@ const MIGRATIONEN = [
     alter table nutzer add column tutorial_gesehen text;
     update nutzer set tutorial_gesehen = coalesce(letzter_login, erstellt_am) where letzter_login is not null;
     SQL,
+    // v26: Passkeys (Anmelden mit Fingerabdruck, Gesicht oder PIN des Geräts)
+    <<<'SQL'
+    create table if not exists passkeys (
+      id_hash     text primary key,
+      id          text not null,
+      nutzer_id   text not null references nutzer(id) on delete cascade,
+      schluessel  text not null,
+      alg         integer not null,
+      zaehler     integer not null default 0,
+      name        text not null default '',
+      erstellt_am text not null,
+      zuletzt_am  text
+    );
+    create index if not exists passkeys_nutzer on passkeys (nutzer_id);
+    create table if not exists passkey_herausforderungen (
+      hash        text primary key,
+      zweck       text not null,
+      nutzer_id   text,
+      laeuft_ab   integer not null
+    );
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -766,12 +787,34 @@ const MYSQL_MIGRATIONEN = [
     alter table nutzer add column tutorial_gesehen varchar(30) null;
     update nutzer set tutorial_gesehen = coalesce(letzter_login, erstellt_am) where letzter_login is not null;
     SQL,
+    // v19: Passkeys
+    <<<'SQL'
+    create table if not exists passkeys (
+      id          varchar(1400) not null,
+      id_hash     char(64) not null primary key,
+      nutzer_id   varchar(36) not null,
+      schluessel  text not null,
+      alg         int not null,
+      zaehler     bigint not null default 0,
+      name        varchar(100) not null default '',
+      erstellt_am varchar(30) not null,
+      zuletzt_am  varchar(30) null,
+      index passkeys_nutzer (nutzer_id),
+      foreign key (nutzer_id) references nutzer(id) on delete cascade
+    ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+    create table if not exists passkey_herausforderungen (
+      hash        char(64) not null primary key,
+      zweck       varchar(20) not null,
+      nutzer_id   varchar(36) null,
+      laeuft_ab   bigint not null
+    ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+    SQL,
 ];
 
 /** Tabellen in der Reihenfolge, in der sie eingespielt werden können (für die Sicherung) */
 const TABELLEN = ['nutzer', 'sitzungen', 'anfragen', 'positionen', 'noten', 'note_positionen', 'kommentare', 'verlauf',
     'loeschprotokoll', 'einstellungen', 'artikel', 'versuche', 'artikel_listen', 'mails', 'links', 'protokoll', 'nachweise', 'nachrichten', 'messwerte',
-    'push_abos', 'push_nachrichten', 'anfrage_log', 'redigier_eintraege', 'api_schluessel'];
+    'push_abos', 'push_nachrichten', 'anfrage_log', 'redigier_eintraege', 'api_schluessel', 'passkeys', 'passkey_herausforderungen'];
 
 /**
  * Datenbank öffnen und auf den neuesten Stand bringen.

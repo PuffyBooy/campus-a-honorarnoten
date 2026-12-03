@@ -103,6 +103,7 @@ function aufraeumen(PDO $db): void
 {
     q($db, 'delete from sitzungen where laeuft_ab < ?', [jetzt()]);
     q($db, 'delete from versuche where zeit < ?', [time() - 3 * 3600]);
+    q($db, 'delete from passkey_herausforderungen where laeuft_ab < ?', [time()]);
     protokoll_aufraeumen($db);
     nachweise_aufraeumen($db);
     messwerte_aufraeumen($db);

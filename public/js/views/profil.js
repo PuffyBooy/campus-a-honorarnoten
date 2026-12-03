@@ -1,5 +1,5 @@
 // Profil: Name, Adresse und Bankverbindung einmal speichern – wird für jede Prämienabrechnung übernommen
-import { ROLLEN_LABEL, esc } from '../lib/format.js';
+import { ROLLEN_LABEL, esc, formatZeitpunkt } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';
 import { fehlerText, meldung, mitSperre } from '../lib/ui.js';
@@ -13,6 +13,7 @@ import qrcode from '../../vendor/qrcode-generator.mjs';
 import { darfRedigieren } from '../lib/konto.js';
 import { erweiterungKarte } from '../lib/erweiterung.js';
 import { darstellung, darstellungSetzen } from '../lib/darstellung.js';
+import { geraetName, passkeyAnlegen, passkeyFehler, passkeyMoeglich } from '../lib/passkey.js';
 
 function feld(name, label, wert, { typ = 'text', pflicht = true, attrs = '' } = {}) {
   return `
@@ -110,6 +111,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden }) {
           <p class="feldfehler" role="alert"></p>
           <button class="btn" type="submit">Passwort ändern</button>
         </form>
+        <section class="karte" id="pk-karte" aria-live="polite"><h2>Passkeys</h2><p class="laden">…</p></section>
         <section class="karte" id="zf-karte">
           <h2>Zwei-Faktor-Anmeldung ${nutzer.zwei_faktor ? '<span class="badge badge-bezahlt">Eingeschaltet</span>' : ''}</h2>
           ${nutzer.zwei_faktor ? `
@@ -210,6 +212,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden }) {
   });
 
   zweiFaktor(el, { store, neuLaden });
+  passkeyKarte(el.querySelector('#pk-karte'), { store });
 
   pwForm.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -225,6 +228,51 @@ export async function render(el, { store, nutzer, navigate, neuLaden }) {
       }
     });
   });
+}
+
+/** Passkeys: anmelden mit Fingerabdruck, Gesicht oder PIN statt Passwort */
+async function passkeyKarte(box, { store }, liste = null) {
+  try {
+    liste ??= await store.passkeys();
+  } catch (e) {
+    box.innerHTML = `<h2>Passkeys</h2><p class="fehlerbox">${esc(fehlerText(e))}</p>`;
+    return;
+  }
+  if (!box.isConnected) return;
+  const moeglich = passkeyMoeglich();
+  box.innerHTML = `<h2>Passkeys</h2>
+    <p>Mit einem Passkey meldest du dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an – ohne Passwort und
+      ohne Code aus der Authenticator-App. Passkeys lassen sich nicht auf gefälschten Seiten abfangen.</p>
+    ${liste.length ? `<ul class="passkey-liste">${liste.map((p) => `<li data-id="${esc(p.id)}">
+      <span><strong>${esc(p.name)}</strong><br><span class="klein">angelegt ${esc(formatZeitpunkt(p.erstellt_am))}${p.zuletzt_am
+        ? ` · zuletzt benutzt ${esc(formatZeitpunkt(p.zuletzt_am))}` : ''}</span></span>
+      <button type="button" class="btn btn-klein btn-gefahr" data-loeschen aria-label="Passkey ${esc(p.name)} löschen">Löschen</button></li>`).join('')}</ul>`
+      : '<p class="klein">Noch kein Passkey angelegt.</p>'}
+    ${moeglich ? `<form id="pk-form" class="abstand-oben">
+        <label for="pk-name">Name für diesen Passkey</label>
+        <input id="pk-name" name="name" maxlength="60" value="${esc(geraetName())}">
+        <button type="submit" class="btn abstand-oben">Passkey auf diesem Gerät anlegen</button>
+      </form>` : '<p class="hinweisbox">Dieser Browser kann keine Passkeys (oder die Seite läuft ohne https).</p>'}`;
+  box.querySelector('#pk-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    mitSperre(ev.currentTarget.querySelector('button'), async () => {
+      try {
+        const neu = await passkeyAnlegen(store, ev.currentTarget.name.value);
+        meldung('Passkey angelegt. Beim nächsten Anmelden einfach „Mit Passkey anmelden“ wählen.', 'erfolg');
+        passkeyKarte(box, { store }, neu);
+      } catch (e) {
+        meldung(passkeyFehler(e) ?? fehlerText(e), 'fehler');
+      }
+    });
+  });
+  box.querySelectorAll('[data-loeschen]').forEach((k) => k.addEventListener('click', () => mitSperre(k, async () => {
+    if (!confirm('Diesen Passkey löschen? Auf dem Gerät bleibt er gespeichert, funktioniert hier aber nicht mehr – du kannst ihn dort auch löschen.')) return;
+    try {
+      passkeyKarte(box, { store }, await store.passkeyLoeschen(k.closest('li').dataset.id));
+    } catch (e) {
+      meldung(fehlerText(e), 'fehler');
+    }
+  })));
 }
 
 /** Zwei-Faktor im Profil: QR-Code zeigen, mit erstem Code bestätigen, Ersatz-Codes einmal anzeigen; Ausschalten mit Passwort */

@@ -44,7 +44,7 @@ const LESEN = new Set(['einstellungen', 'ablaufZeiten', 'meineLeistungen', 'mein
   'offeneZahlungen', 'bezahlteNoten', 'bezahlteNotenSeit', 'zahlungskonto', 'nutzerListe', 'anfragen', 'offeneAnfragenAnzahl',
   'registrierungslinks', 'dashboard', 'protokoll', 'sicherungen', 'mailEinstellungen', 'wartung', 'statistik', 'loeschprotokoll']);
 // immer frisch, ändern aber nichts (Vorrat bleibt)
-const NEUTRAL = new Set(['redigierStand', 'redigierUebersicht', 'redigierSchluessel', 'aktuellerNutzer', 'navZaehler', 'rechtliches', 'nachweisLaden', 'zahlungsavis', 'serverStatus', 'anfrageAnalyse',
+const NEUTRAL = new Set(['passkeys', 'passkeyAnmeldenStarten', 'passkeyRegistrierenStarten', 'redigierStand', 'redigierUebersicht', 'redigierSchluessel', 'aktuellerNutzer', 'navZaehler', 'rechtliches', 'nachweisLaden', 'zahlungsavis', 'serverStatus', 'anfrageAnalyse',
   'ping', 'mailStatus', 'pushSchluessel', 'leistungstest', 'funktionstest', 'exportieren', 'sicherungHerunterladen', 'einladungPruefen',
   'pdfMailen', 'testMail']);
 const VORRAT_MAX_MS = 10 * 60000; // älter: nicht mehr zeigen, neu holen
@@ -106,6 +106,12 @@ export const zweiFaktorStarten = f('zweiFaktorStarten');
 export const zweiFaktorEinschalten = f('zweiFaktorEinschalten');
 export const zweiFaktorAusschalten = f('zweiFaktorAusschalten');
 export const zweiFaktorZuruecksetzen = f('zweiFaktorZuruecksetzen');
+export const passkeyAnmeldenStarten = f('passkeyAnmeldenStarten');
+export const passkeyAnmelden = f('passkeyAnmelden');
+export const passkeys = f('passkeys');
+export const passkeyRegistrierenStarten = f('passkeyRegistrierenStarten');
+export const passkeyRegistrieren = f('passkeyRegistrieren');
+export const passkeyLoeschen = f('passkeyLoeschen');
 export const einladungPruefen = f('einladungPruefen');
 export const mitLinkRegistrieren = f('mitLinkRegistrieren');
 export const registrierungslinkErstellen = f('registrierungslinkErstellen');
