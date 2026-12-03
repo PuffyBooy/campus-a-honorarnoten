@@ -3,7 +3,7 @@
 import { DEMO_KONTEN, DEMO_PASSWORT } from '../demo-konten.js';
 import { esc } from '../lib/format.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
-import { ZUSTIMMUNG_TEXT, hinweisHtml } from '../lib/rechtliches.js';
+import { ZUSTIMMUNG_TEXT, hinweisKurzHtml } from '../lib/rechtliches.js';
 
 export function render(el, { store, istDemo, recht, nachAnmeldung }) {
   el.innerHTML = `
@@ -13,7 +13,7 @@ export function render(el, { store, istDemo, recht, nachAnmeldung }) {
           <img src="img/logo-campus-a.svg" width="112" height="40" alt="campus a – Das Studierendenmagazin">
           <img src="img/logo-campus-a-college.png" width="175" height="40" alt="campus a college – Die Schülerzeitung für alle Schüler*innen">
         </div>
-        <p>Hier erfasst ihr eure Beiträge für campus a und campus a college und reicht sie einmal im Monat als Prämienabrechnung ein.</p>
+        <p>Hier erfasst ihr eure Beiträge für campus a und campus a college und reicht sie einmal im Monat als Abrechnung ein.</p>
       </section>
       <section class="karte">
         <h1>Anmelden</h1>
@@ -72,7 +72,7 @@ export function render(el, { store, istDemo, recht, nachAnmeldung }) {
           <button class="btn btn-primaer btn-breit" type="submit">Zugang anfragen</button>
           <p class="tipp">Die Redaktion schickt dir nach der Freischaltung ein Startpasswort.</p>
         </form>
-        ${recht && hinweisHtml(recht) ? `<aside class="hinweis-betreiber">${hinweisHtml(recht)}</aside>` : ''}
+        ${recht && hinweisKurzHtml(recht) ? `<aside class="hinweis-betreiber login-hinweis">${hinweisKurzHtml(recht)}</aside>` : ''}
       </section>
 
       ${istDemo ? `<section class="karte demo">

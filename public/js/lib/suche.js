@@ -10,14 +10,14 @@ function seiten(nutzer) {
   const r = nutzer.rollen;
   const hat = (x) => r.includes(x) || (x !== 'autor' && r.includes('admin'));
   return [
-    ...(r.includes('autor') ? [['Mein Monat', 'leistungen', 'Leistungen speichern und einreichen'], ['Meine Abrechnungen', 'noten'], ['Externe Honorarnote', 'extern']] : []),
+    ...(r.includes('autor') ? [['Mein Monat', 'leistungen', 'Beiträge sammeln und einreichen'], ['Meine Abrechnungen', 'noten'], ['Rechnung an andere', 'extern']] : []),
     ...(hat('redaktion') ? [['Redaktion', 'redaktion', 'Abrechnungen prüfen']] : []),
     ...(hat('buchhaltung') ? [['Buchhaltung', 'zahlung', 'Auszahlungen']] : []),
     ...(r.includes('admin') ? [
       ['Admin · Übersicht', 'admin'], ['Admin · Zugangsanfragen', 'admin/anfragen'], ['Admin · Einladen', 'admin/einladen'],
       ['Admin · Benutzer', 'admin/benutzer'], ['Admin · Abrechnungen', 'admin/noten'], ['Admin · Protokoll', 'admin/protokoll'],
       ['Admin · Einstellungen', 'admin/einstellungen', 'Prämiensätze, Vorlagen, Wartungsmodus, Erinnerung'], ['Admin · E-Mail', 'admin/mail'],
-      ['Admin · Daten', 'admin/daten', 'Sicherungen, Export'], ['Kommandozentrale', 'admin/server', 'Server, Funktionstest, Leistungstest'],
+      ['Admin · Daten', 'admin/daten', 'Sicherungen, Export'], ['Systemzustand', 'admin/server', 'Server, Funktionstest, Leistungstest'],
     ] : []),
     ['Mein Profil', 'profil', 'Adresse, Bankverbindung, Passwort, Zwei-Faktor, E-Mails'],
     ['Was ist neu?', 'neu'],

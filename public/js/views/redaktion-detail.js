@@ -13,7 +13,7 @@ import { standardBetrag, weichtAb } from '../lib/honorarsaetze.js';
 function verlaufDetails(e) {
   const d = e.details ?? {};
   switch (e.aktion) {
-    case 'eingereicht': return d.betrag != null ? `${d.positionen ?? ''} Leistung(en), ${formatEuro(d.betrag)}` : '';
+    case 'eingereicht': return d.betrag != null ? `${d.positionen ?? ''} ${d.positionen === 1 ? 'Beitrag' : 'Beiträge'}, ${formatEuro(d.betrag)}` : '';
     case 'abgelehnt': return `Begründung: ${d.grund ?? ''}`;
     case 'betrag_korrigiert': return `„${d.position ?? ''}“: ${formatEuro(d.alt)} → ${formatEuro(d.neu)} · Vermerk: ${d.vermerk ?? ''}`;
     case 'bezahlt': return d.datum ? `Zahlungsdatum ${formatDatum(d.datum)}` : '';
@@ -46,14 +46,14 @@ function hinweise(p, n, info, saetze) {
 function positionenHtml(n, info, saetze, aenderbar) {
   return `
     <table class="tabelle pruef-tabelle">
-      <thead><tr><th class="spalte-haken">Geprüft</th><th>Leistung</th><th>Datum</th><th>Hinweis</th><th class="rechts">Betrag</th></tr></thead>
+      <thead><tr><th class="spalte-haken">Geprüft</th><th>Beitrag</th><th>Datum</th><th>Hinweis</th><th class="rechts">Betrag</th></tr></thead>
       <tbody>${n.positionen.map((p) => `
         <tr data-pos="${esc(p.id)}" class="${p.geprueft_am ? 'geprueft' : ''}">
           <td data-label="Geprüft" class="spalte-haken"><label class="haken">
             <input type="checkbox" data-pruefen ${p.geprueft_am ? 'checked' : ''} ${aenderbar ? '' : 'disabled'}
               aria-label="${esc(p.titel)} geprüft">
             ${p.geprueft_von ? `<span class="klein">${esc(p.geprueft_von.split(' ')[0])}</span>` : ''}</label></td>
-          <td data-label="Leistung"><span>
+          <td data-label="Beitrag"><span>
             <strong>${p.kategorie === 'redigieren' ? esc(p.titel) : `${titelLink(p.artikel_url, p.titel, 'artikel-titel', n.medium)} <span aria-hidden="true">↗</span>`}</strong><br>
             <span class="klein">${esc([KATEGORIE_LABEL[p.kategorie], artText(p)].filter(Boolean).join(' · '))}${
               p.vereinbart_mit ? ` · vereinbart mit ${esc(p.vereinbart_mit)}` : ''}${p.ausgabe ? ` · ${esc(p.ausgabe)}` : ''}</span>
@@ -108,7 +108,7 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
     [n, kommentare, verlauf, info] = await holen(store, params.id);
   } catch {
     if (!istAktuell()) return;
-    el.innerHTML = '<div class="pruefung-leer"><p><strong>Diese Prämienabrechnung gibt es nicht (mehr).</strong></p></div>';
+    el.innerHTML = '<div class="pruefung-leer"><p><strong>Diese Abrechnung gibt es nicht (mehr).</strong></p></div>';
     return;
   }
   if (!istAktuell()) return;
@@ -138,7 +138,7 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
         <span class="klein">${info.jahr_anzahl} ${info.jahr_anzahl === 1 ? 'Abrechnung' : 'Abrechnungen'}</span></div>
     </div>
     ${n.status === 'abgelehnt' ? `<p class="fehlerbox"><strong>Zurückgegeben:</strong> ${esc(n.ablehnungsgrund)}</p>` : ''}
-    ${n.zurueckgeholt_am ? '<p class="hinweisbox">Die Leistungen sind zur Überarbeitung zurück bei der Autor:in. Sie kommen als neue Prämienabrechnung wieder.</p>' : ''}
+    ${n.zurueckgeholt_am ? '<p class="hinweisbox">Die Beiträge sind zur Überarbeitung zurück bei der Autor:in. Sie kommen als neue Abrechnung wieder.</p>' : ''}
     ${positionenHtml(n, info, einstellungen.honorarsaetze, aenderbar)}
     <form id="d-betrag-form" class="unterkarte" hidden novalidate>
       <h3 id="d-betrag-titel">Betrag ändern</h3>
@@ -176,7 +176,7 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
       <div id="d-chat"><p class="laden">Wird geladen …</p></div>
     </section>
     <form id="d-ablehnen-form" class="unterkarte" hidden novalidate>
-      <p class="klein">Die Leistungen gehen sofort zurück an die Autor:in. Sie überarbeitet sie in „Mein Monat“ und reicht neu ein.</p>
+      <p class="klein">Die Beiträge gehen sofort zurück an die Autor:in. Sie überarbeitet sie in „Mein Monat“ und reicht neu ein.</p>
       ${einstellungen.rueckgabe_vorlagen?.length ? `<p class="klein">Vorlage übernehmen:</p>
       <div class="vorlagen">${einstellungen.rueckgabe_vorlagen.map((v, i) => `
         <button type="button" class="vorlage" data-vorlage="${i}">${esc(v)}</button>`).join('')}</div>` : ''}
@@ -275,7 +275,7 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
     const offen = n.positionen.length - geprueft();
     if (offen && !(await bestaetigen({
       titel: 'Noch nicht alles geprüft',
-      html: `<p>${offen} von ${n.positionen.length} Leistungen ${offen === 1 ? 'hat' : 'haben'} noch keinen Haken „geprüft“.
+      html: `<p>${offen} von ${n.positionen.length} Beiträgen ${offen === 1 ? 'hat' : 'haben'} noch keinen Haken „geprüft“.
         Trotzdem annehmen?</p>`,
       ja: 'Trotzdem annehmen',
     }))) return;

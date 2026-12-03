@@ -1,16 +1,16 @@
 // E-Mail-Benachrichtigungen: Jedes Konto wählt im Profil selbst, welche E-Mails es bekommt.
 // Welche zur Auswahl stehen, hängt von den Rollen ab (gemeinsam für Browser und Server – server/lib/regeln.php).
 export const BENACHRICHTIGUNGEN = [
-  { typ: 'neue_note', rollen: ['redaktion'], text: 'Neue Prämienabrechnung eingereicht (zum Prüfen)' },
-  { typ: 'zur_zahlung', rollen: ['buchhaltung'], text: 'Prämienabrechnung angenommen (zur Zahlung)' },
+  { typ: 'neue_note', rollen: ['redaktion'], text: 'Neue Abrechnung eingereicht (zum Prüfen)' },
+  { typ: 'zur_zahlung', rollen: ['buchhaltung'], text: 'Abrechnung angenommen (zur Zahlung)' },
   { typ: 'anfrage', rollen: ['admin'], text: 'Neue Zugangsanfrage' },
   { typ: 'probleme', rollen: ['admin'], text: 'Warnung bei Problemen (Fehler im Protokoll, z. B. Sicherung oder E-Mail-Versand)' },
-  { typ: 'eingang', rollen: ['autor'], text: 'Bestätigung, wenn ich eine Prämienabrechnung abschicke' },
-  { typ: 'erinnerung', rollen: ['autor'], text: 'Erinnerung vor Monatsende, wenn ich noch Leistungen nicht eingereicht habe' },
-  { typ: 'angenommen', rollen: ['autor'], text: 'Meine Prämienabrechnung wurde angenommen' },
-  { typ: 'abgelehnt', rollen: ['autor'], text: 'Meine Prämienabrechnung wurde zum Überarbeiten zurückgegeben' },
+  { typ: 'eingang', rollen: ['autor'], text: 'Bestätigung, wenn ich eine Abrechnung einreiche' },
+  { typ: 'erinnerung', rollen: ['autor'], text: 'Erinnerung vor Monatsende, wenn ich gesammelte Beiträge noch nicht eingereicht habe' },
+  { typ: 'angenommen', rollen: ['autor'], text: 'Meine Abrechnung wurde angenommen' },
+  { typ: 'abgelehnt', rollen: ['autor'], text: 'Meine Abrechnung wurde zum Überarbeiten zurückgegeben' },
   { typ: 'bezahlt', rollen: ['autor'], text: 'Meine Anerkennungsprämie wurde überwiesen' },
-  { typ: 'rueckfrage', rollen: ['autor'], text: 'Die Redaktion hat eine Rückfrage zu meiner Prämienabrechnung' },
+  { typ: 'rueckfrage', rollen: ['autor'], text: 'Die Redaktion hat eine Rückfrage zu meiner Abrechnung' },
 ];
 
 // Admins dürfen auch die Mails von Redaktion und Buchhaltung bekommen – aber erst, wenn sie es einschalten

@@ -16,7 +16,7 @@ const WOCHEN_ZURUECK = 12; // so viele Wochen zeigt der Reiter „Bezahlt“
 // Gruppiert wird nach der Woche, in der die Redaktion die Prämienabrechnung angenommen hat
 const angenommenAm = (n) => n.entschieden_am ?? n.eingereicht_am;
 const summe = (noten) => noten.reduce((s, n) => s + Math.round(n.betrag * 100), 0) / 100;
-const anzahl = (noten) => `${noten.length} ${noten.length === 1 ? 'Prämienabrechnung' : 'Prämienabrechnungen'}`;
+const anzahl = (noten) => `${noten.length} ${noten.length === 1 ? 'Abrechnung' : 'Abrechnungen'}`;
 const kw = (w) => `${w.jahr}_KW${String(w.kw).padStart(2, '0')}`;
 const pdfName = (w) => `Praemienabrechnungen_${kw(w)}.pdf`;
 const sepaName = (w) => `Sammelueberweisung_${kw(w)}.xml`;
@@ -114,7 +114,7 @@ async function anzeigen(inhalt, ctx, bezahlt) {
       <div class="kennzahl kennzahl-marke"><span class="kennzahl-titel">Offen zur Zahlung</span>
         <strong>${esc(formatEuro(summe(offen)))}</strong><span class="klein">${esc(anzahl(offen))}</span></div>
       <div class="kennzahl"><span class="kennzahl-titel">${esc(jahr)} ausgezahlt</span>
-        <strong>${esc(formatEuro(imJahr.summe))}</strong><span class="klein">${imJahr.anzahl} ${imJahr.anzahl === 1 ? 'Prämienabrechnung' : 'Prämienabrechnungen'}</span></div>
+        <strong>${esc(formatEuro(imJahr.summe))}</strong><span class="klein">${imJahr.anzahl} ${imJahr.anzahl === 1 ? 'Abrechnung' : 'Abrechnungen'}</span></div>
       <div class="kennzahl"><span class="kennzahl-titel">Zahlungskonto</span>
         ${konto.iban ? `<strong class="kennzahl-text">${esc(konto.name)}</strong><span class="klein mono">…${esc(konto.iban.slice(-4))}</span>`
           : '<span class="klein">Noch nicht eingetragen (Admin → Einstellungen). Nötig für die SEPA-Datei.</span>'}</div>
@@ -122,13 +122,13 @@ async function anzeigen(inhalt, ctx, bezahlt) {
     ${wochen.length ? `
       <div class="kopfzeile">
         <p class="tipp">${bezahlt
-          ? `Bezahlte Prämienabrechnungen der letzten ${WOCHEN_ZURUECK} Wochen, nach der Woche, in der sie angenommen wurden.`
-          : 'Nach der Woche, in der sie angenommen wurden: PDF und SEPA-Datei holen, im Online-Banking überweisen, Woche als bezahlt markieren.'}</p>
+          ? `Bezahlte Abrechnungen der letzten ${WOCHEN_ZURUECK} Wochen, nach der Woche, in der sie angenommen wurden.`
+          : 'Die Woche zeigt, wann die Redaktion angenommen hat. Überwiesen wird in der Woche danach.'}</p>
         <span class="aktionen eng">${wochen.length > 1 ? `<button type="button" class="btn btn-klein" id="z-alle-pdf">Alle ${esc(anzahl(noten))} als ein PDF</button>` : ''}
           <button type="button" class="btn btn-klein" id="z-alle-ordner" title="Jede Abrechnung als eigene Datei, geordnet nach Woche und Person">Alle einzeln in Ordner</button></span>
       </div>
       ${wochen.map((g) => wochenKarte(g, bezahlt)).join('')}`
-    : `<section class="karte"><p>${bezahlt ? `In den letzten ${WOCHEN_ZURUECK} Wochen wurde nichts bezahlt.` : 'Keine offenen Prämienabrechnungen. 🎉'}</p></section>`}`;
+    : `<section class="karte"><p>${bezahlt ? `In den letzten ${WOCHEN_ZURUECK} Wochen wurde nichts bezahlt.` : 'Keine offenen Abrechnungen. 🎉'}</p></section>`}`;
 
   const pdfFehler = (e) => { console.error(e); meldung(`PDF konnte nicht erstellt werden: ${fehlerText(e)}`, 'fehler'); };
   inhalt.querySelector('#z-alle-pdf')?.addEventListener('click', (ev) => mitSperre(ev.currentTarget,
@@ -217,6 +217,8 @@ export async function render(el, ctx) {
   if (!ctx.istAktuell()) return;
   el.innerHTML = `
     <h1>Buchhaltung</h1>
+    <p class="seiten-intro">Angenommene Abrechnungen, gesammelt nach Kalenderwoche. Pro Woche: PDF und SEPA-Datei holen,
+      im Online-Banking überweisen und die Woche als bezahlt markieren.</p>
     <nav class="reiter" aria-label="Ansicht">
       <a href="#/zahlung"${tab === 'offen' ? ' aria-current="page"' : ''}>Offen</a>
       <a href="#/zahlung/bezahlt"${tab === 'bezahlt' ? ' aria-current="page"' : ''}>Bezahlt</a>

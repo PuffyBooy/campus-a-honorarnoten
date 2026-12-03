@@ -1,6 +1,6 @@
-// Weg einer Prämienabrechnung für die Autor:in: Eingereicht → In Prüfung/Angenommen → Bezahlt
+// Weg einer Abrechnung für die Autor:in: Eingereicht → In Prüfung/Angenommen → Bezahlt
 import { esc, formatDatum } from './format.js';
-import { kalenderwoche, wienerDatum } from './woche.js';
+import { wienerDatum } from './woche.js';
 
 // Tag in Wiener Zeit, ohne Jahr: "30.09."
 const tag = (wert) => (wert ? formatDatum(wienerDatum(wert)).slice(0, 6) : '');
@@ -16,8 +16,7 @@ export function schritte(n) {
   }
   const angenommen = { text: `Angenommen ${tag(n.entschieden_am)}`, art: 'erledigt' };
   if (n.status === 'angenommen') {
-    const w = kalenderwoche(n.entschieden_am ?? n.eingereicht_am);
-    return [eingereicht, angenommen, { text: `Auszahlung KW ${w.kw}`, art: 'jetzt' }, { text: 'Bezahlt', art: 'offen' }];
+    return [eingereicht, angenommen, { text: 'Wartet auf Überweisung', art: 'jetzt' }, { text: 'Bezahlt', art: 'offen' }];
   }
   return [eingereicht, angenommen, { text: `Bezahlt ${tag(n.bezahlt_am)}`, art: 'erledigt' }];
 }

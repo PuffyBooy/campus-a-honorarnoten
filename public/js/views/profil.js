@@ -23,7 +23,7 @@ function feld(name, label, wert, { typ = 'text', pflicht = true, attrs = '' } = 
     </div>`;
 }
 
-export async function render(el, { store, nutzer, navigate, neuLaden, istDemo }) {
+export async function render(el, { store, nutzer, navigate, neuLaden, istDemo, abmelden }) {
   const p = nutzer.profil;
   const istAutor = nutzer.rollen.includes('autor');
   const vollstaendig = store.profilVollstaendig(nutzer);
@@ -33,7 +33,9 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
   const kontakt = e.datenschutzKontakt;
 
   el.innerHTML = `
-    <h1>Mein Profil</h1>
+    <div class="kopfzeile"><h1>Mein Profil</h1>
+      <button type="button" class="btn" id="profil-abmelden">Abmelden</button></div>
+    <p class="seiten-intro">Deine Angaben für die Abrechnung, Anmeldung und Benachrichtigungen.</p>
     ${istAutor && !vollstaendig ? `<p class="hinweisbox" role="status">Bitte Adresse, Bankverbindung und mindestens einen Profil-Link ergänzen.</p>` : ''}
     <div class="spalten">
       <form class="karte" id="profil-form" novalidate>
@@ -85,8 +87,8 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
         </fieldset>
         ${naechste ? `<section class="karte">
           <h2>Nummerierung</h2>
-          <p>Deine nächste Prämienabrechnung: <strong class="nummer">${esc(naechste.nummer)}</strong></p>
-          <p class="tipp">Schon vor der App Prämienabrechnungen geschrieben, z. B. bis Nummer 6? Dann hier 6 eintragen – die nächste bekommt die 7.</p>
+          <p>Deine nächste Abrechnung: <strong class="nummer">${esc(naechste.nummer)}</strong></p>
+          <p class="tipp">Schon vor der App Abrechnungen geschrieben, z. B. bis Nummer 6? Dann hier 6 eintragen – die nächste bekommt die 7.</p>
           <button type="button" class="btn" id="p-nummer">Nummer ändern</button>
         </section>` : ''}
         ${verfuegbareBenachrichtigungen(nutzer).length ? `
@@ -128,6 +130,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
       </div>
     </div>`;
 
+  el.querySelector('#profil-abmelden').addEventListener('click', (ev) => mitSperre(ev.currentTarget, abmelden));
   el.querySelector('#darstellung').addEventListener('change', (ev) => darstellungSetzen(ev.target.value));
   el.querySelector('#p-nummer')?.addEventListener('click', async () => { if (await nummerAendern(store, naechste)) neuLaden(); });
 

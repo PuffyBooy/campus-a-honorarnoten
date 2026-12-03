@@ -44,7 +44,7 @@ export function zaehlerKarteHtml(s, { gross = false, uebernehmen = false } = {})
         <button type="button" class="btn btn-primaer zaehler-plus" data-plus>＋1 redigiert</button>
         <button type="button" class="btn" data-zurueck ${s.anzahl ? '' : 'disabled'}>↶ Rückgängig</button>
         ${uebernehmen ? `<button type="button" class="link-knopf" data-uebernehmen ${s.anzahl ? '' : 'hidden'}
-          title="Anzahl dieses Monats als Redigier-Leistung ins Formular übernehmen">In Leistung übernehmen</button>` : ''}
+          title="Anzahl dieses Monats als Beitrag „Redigieren“ ins Formular übernehmen">Als Beitrag übernehmen</button>` : ''}
       </div>
       <p class="klein zaehler-offen" data-offen role="status" hidden></p>
       <details class="aufklapp zaehler-details">
