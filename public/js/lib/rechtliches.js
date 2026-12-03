@@ -151,7 +151,9 @@ export function datenschutzHtml(r, { istDemo = false } = {}) {
     <h2>6. Wie lange?</h2>
     <ul>
       <li>Konto und Profil: bis zur Löschung des Kontos (auf Wunsch jederzeit).</li>
-      <li>Abgeschickte Prämienabrechnungen: 7 Jahre (steuerliche Aufbewahrungspflicht), auch wenn das Konto gelöscht wird.</li>
+      <li>Abgeschickte Prämienabrechnungen: 7 Jahre ab Ende des Jahres, in dem sie bezahlt bzw. zurückgegeben wurden
+        (steuerliche Aufbewahrungspflicht), auch wenn das Konto gelöscht wird. Danach werden sie samt Leistungen,
+        Nachweisen und Verlauf automatisch gelöscht.</li>
       <li>Abgelehnte Zugangsanfragen und gespeicherte, nicht abgeschickte Leistungen: bis zur Löschung.</li>
       <li>Sicherungskopien: 30 Tage. Anmelde-Sitzungen: 14 Tage. Versandprotokoll der E-Mails: 90 Tage.</li>
     </ul>
