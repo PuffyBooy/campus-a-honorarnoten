@@ -418,7 +418,7 @@ npm run admin -- deine@email.at    # erstes Admin-Konto, zeigt das Startpasswort
 ### Sicherheit im Server-Modus
 
 - Alle Rechte (Rollen, Statuswechsel, wer IBAN und Adresse sehen darf) prüft der Server
-  ([`server/lib/honorare.php`](server/lib/honorare.php)); die Redaktion bekommt IBAN und Adresse gar
+  ([`server/lib/honorare/`](server/lib/honorare/)); die Redaktion bekommt IBAN und Adresse gar
   nicht erst ausgeliefert – auch nicht in den E-Mails.
 - Passwörter mit bcrypt gehasht, Startpasswörter müssen beim ersten Login geändert werden.
 - Freiwillig: Zwei-Faktor-Anmeldung (Authenticator-App) und **Passkeys** (Fingerabdruck, Gesicht oder PIN des
@@ -468,7 +468,8 @@ bash scripts/vendor.sh   # JSZip und pdf-lib aktualisieren
 ```
 
 Aufbau: `public/` ist die Oberfläche (ohne Framework, ohne Build-Schritt), `server/` der Server in
-PHP (`api.php` Schnittstelle und Schutz, `lib/honorare.php` Geschäftslogik, `lib/db.php` Datenbank,
+PHP (`api.php` Schnittstelle und Schutz, `lib/honorare.php` mit `lib/honorare/` Geschäftslogik nach Bereichen
+(Leistungen, Redaktion, Zahlung, Admin …), `lib/db.php` Datenbank,
 `lib/auth.php` Passwörter und Sitzungen, `lib/artikel.php` Artikel von campus-a-college.at,
 `lib/mail.php` und `lib/mail-vorlagen.php` E-Mails, `einrichten.php` Einrichtung, `cli.php`
 Verwaltung, `router.php` nur für die Entwicklung), `deploy/world4you/` die Dateien fürs Paket.
