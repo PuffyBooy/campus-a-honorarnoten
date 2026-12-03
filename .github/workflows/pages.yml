@@ -18,8 +18,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -39,9 +39,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: scripts/world4you-paket.sh "${GITHUB_SHA::8}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: honorarnoten-world4you
           path: dist/world4you/
@@ -68,7 +68,7 @@ jobs:
           else
             echo "::notice::Keine World4You-Zugangsdaten hinterlegt – Veröffentlichen übersprungen (README.de.md → Automatisch veröffentlichen)."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.pruefen.outputs.an == '1'
       - name: Auf World4You veröffentlichen
         if: steps.pruefen.outputs.an == '1'
