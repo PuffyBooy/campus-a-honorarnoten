@@ -2,6 +2,19 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-03b', datum: '2026-12-03', titel: 'Besser mit Tastatur und Screenreader',
+    punkte: [
+      ['', 'Der Fokus ist beim Arbeiten mit der Tastatur deutlich sichtbar, „Zum Inhalt springen“ funktioniert und nach einem Seitenwechsel geht es direkt beim Inhalt weiter.'],
+      ['', 'Der Browser-Tab zeigt den Namen der Seite. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen mehr.'],
+    ],
+  },
+  {
+    id: '2026-12-03a', datum: '2026-12-03', titel: 'Dunkelmodus',
+    punkte: [
+      ['', 'Die App wird dunkel, wenn dein Gerät auf dunkel eingestellt ist. Unter Mein Profil → „Darstellung“ kannst du auch fest „Hell“ oder „Dunkel“ wählen.'],
+    ],
+  },
+  {
     id: '2026-11-26a', datum: '2026-11-26', titel: 'Hilfe und geführte Tour',
     punkte: [
       ['', 'Oben im Menü gibt es jetzt „Hilfe“: eine geführte Tour durch die App, kurze Anleitungen für deine Aufgaben und häufige Fragen.'],

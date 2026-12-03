@@ -29,6 +29,7 @@ import { nurAnsehen } from './lib/ansicht.js';
 import { vorratLeeren } from './views/redaktion-detail.js';
 import { pushAusschalten, swRegistrieren } from './lib/push.js';
 import { wechselEnde, wechselStart } from './lib/messung.js';
+import { darstellungStarten } from './lib/darstellung.js';
 
 // Demo: Daten im Browser (store.js). Server: Daten über die API (api.js).
 const IST_DEMO = MODUS !== 'server';
@@ -329,6 +330,14 @@ function kontext(treffer, nutzer, lauf, f = null) {
   };
 }
 
+/** Seitentitel im Browser-Tab aus der Überschrift; bei Seitenwechsel per Link den Fokus auf den Inhalt */
+const TITEL_BASIS = document.title;
+function seiteAnkuendigen(fokusSetzen = false) {
+  const h1 = main.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim();
+  document.title = h1 ? `${h1} – Anerkennungsprämien` : TITEL_BASIS;
+  if (fokusSetzen && !main.contains(document.activeElement)) main.focus({ preventScroll: true });
+}
+
 /** schnell: nur beim Wechsel der Adresse (hashchange) – alles andere zeichnet die Seite vollständig neu */
 async function render({ schnell = false } = {}) {
   const lauf = ++renderZaehler;
@@ -494,6 +503,7 @@ async function render({ schnell = false } = {}) {
 }
 
 async function start() {
+  darstellungStarten();
   if (IST_DEMO && !window.crypto?.subtle) {
     main.innerHTML = `<section class="karte fehlerbox"><h1>Nicht unterstützt</h1>
       <p>Bitte die Seite über https (z. B. GitHub Pages) oder <code>npm run dev</code> öffnen –
@@ -503,7 +513,15 @@ async function start() {
   document.body.classList.toggle('modus-demo', IST_DEMO);
   await store.initialisieren({ demoDaten, demoAktualisieren: demoModul?.demoKontenAktualisieren });
   swRegistrieren(); // Handy-App: installierbar, Offline-Hinweis, Push-Mitteilungen
-  window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render({ schnell: true }); });
+  window.addEventListener('hashchange', () => {
+    window.scrollTo(0, 0);
+    // Fokus lag auf einem Link im Menü/auf der Seite: danach an den Anfang des neuen Inhalts,
+    // damit Tastatur und Screenreader nicht im Menü hängen bleiben
+    const vonLink = document.activeElement?.closest?.('a, .nav, .kopf') || document.activeElement === document.body;
+    Promise.resolve(render({ schnell: true })).then(() => seiteAnkuendigen(vonLink));
+  });
+  // „Zum Inhalt springen“: der Hash ist hier die Adresse der Seite, deshalb den Fokus selbst setzen
+  document.querySelector('.skip')?.addEventListener('click', (ev) => { ev.preventDefault(); main.focus(); });
   // Demo: Änderung in einem anderen Tab -> neu zeichnen, außer man tippt gerade etwas.
   // Auch die Login-Seite: sie zeigt den Betreiber-Hinweis, der im anderen Tab geändert worden sein kann
   window.addEventListener('honorare:extern', () => {
@@ -562,7 +580,7 @@ async function start() {
   });
   window.addEventListener('honorare:cookie-wahl', () => { if (location.hash.startsWith('#/extern')) render(); });
   if (!gewaehlt()) cookieBanner();
-  render();
+  Promise.resolve(render()).then(() => seiteAnkuendigen(false));
 }
 
 start();
