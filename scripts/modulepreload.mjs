@@ -25,8 +25,7 @@ export function startModule(datei = join(WURZEL, 'js/app.js'), gesehen = new Set
 
 export function preloadZeilen() {
   const app = join(WURZEL, 'js/app.js');
-  // dazu api.js: app.js lädt es im Server-Modus per import() – sonst wäre das eine Runde mehr (in der Demo ungenutzt, 7 KB)
-  const module = startModule(join(WURZEL, 'js/api.js'), startModule());
+  const module = startModule();
   return [...module].filter((d) => d !== app).map((d) => relative(WURZEL, d).split('\\').join('/')).sort()
     .map((pfad) => `  <link rel="modulepreload" href="${pfad}">`);
 }

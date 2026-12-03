@@ -1,6 +1,5 @@
 <?php
-// Geschäftslogik des Servers: dieselben Regeln wie in der Demo (public/js/store.js),
-// aber hier auf dem Server geprüft – im Browser lässt sich nichts umgehen.
+// Geschäftslogik des Servers: alle Regeln und Rechte werden hier geprüft – im Browser lässt sich nichts umgehen.
 declare(strict_types=1);
 
 const STANDARD_EMPFAENGER = [
@@ -300,7 +299,8 @@ final class Honorare
         'anfragen', 'offeneAnfragenAnzahl', 'anfrageFreischalten', 'anfrageAblehnen', 'nutzerAnlegen', 'nutzerListe',
         'rollenSetzen', 'nutzerAktivSetzen', 'passwortZuruecksetzen', 'emailAendern', 'nutzerLoeschen', 'noteLoeschen',
         'loeschprotokoll', 'einstellungenSpeichern', 'statistik', 'exportieren',
-        'mailEinstellungen', 'mailEinstellungenSpeichern', 'testMail', 'wartung', 'wartungSetzen', 'zweiFaktorStarten', 'zweiFaktorEinschalten', 'zweiFaktorAusschalten', 'zweiFaktorZuruecksetzen', 'passwortVergessen', 'passwortNeuSetzen', 'linkAnmelden', 'einladungPruefen', 'mitLinkRegistrieren',
+        'mailEinstellungen', 'mailEinstellungenSpeichern', 'testMail', 'wartung', 'wartungSetzen', 'zweiFaktorStarten', 'zweiFaktorEinschalten', 'zweiFaktorAusschalten', 'zweiFaktorZuruecksetzen',
+        'passkeyAnmeldenStarten', 'passkeyAnmelden', 'passkeys', 'passkeyRegistrierenStarten', 'passkeyRegistrieren', 'passkeyLoeschen', 'passwortVergessen', 'passwortNeuSetzen', 'linkAnmelden', 'einladungPruefen', 'mitLinkRegistrieren',
         'registrierungslinkErstellen', 'registrierungslinks', 'registrierungslinkWiderrufen',
         'dashboard', 'protokoll', 'sicherungen', 'jetztSichern', 'sicherungHerunterladen', 'rechtliches', 'hinweisBestaetigen', 'benachrichtigungenSpeichern',
     ];
@@ -315,7 +315,7 @@ final class Honorare
     /** Diese Funktionen gehen auch mit persönlichem Schlüssel statt Anmeldung (Chrome-Erweiterung) */
     public const MIT_SCHLUESSEL = ['redigiertMelden', 'redigierStand'];
 
-    public const OEFFENTLICH = ['aktuellerNutzer', 'anmelden', 'abmelden', 'zugangAnfragen', 'rechtliches',
+    public const OEFFENTLICH = ['aktuellerNutzer', 'anmelden', 'abmelden', 'zugangAnfragen', 'rechtliches', 'passkeyAnmeldenStarten', 'passkeyAnmelden',
         'linkAnmelden', 'einladungPruefen', 'mitLinkRegistrieren', 'passwortVergessen', 'passwortNeuSetzen'];
 
     public function __construct(private Ctx $ctx)
@@ -1869,6 +1869,86 @@ final class Honorare
             $this->log('info', 'anmeldung', 'Mit Anmeldelink aus der Zugangs-Mail angemeldet', $n);
             return nutzer_laden($db, $n['id']);
         });
+    }
+
+    // ---------------------------------------------------------------- Passkeys (freiwillig, im Profil)
+    /** Anmelden mit Passkey, Schritt 1: Herausforderung für das Gerät (ohne E-Mail – das Gerät weiß, welches Konto) */
+    public function passkeyAnmeldenStarten(): array
+    {
+        return ['challenge' => passkey_herausforderung($this->db(), 'anmelden', null), 'rpId' => passkey_rp_id()];
+    }
+
+    /** Anmelden mit Passkey, Schritt 2: Antwort des Geräts prüfen. Ersetzt Passwort und Zwei-Faktor-Code. */
+    public function passkeyAnmelden(mixed $antwort = null): array
+    {
+        $db = $this->db();
+        pruefe(is_array($antwort), 'Ungültige Antwort des Geräts.');
+        try {
+            $p = passkey_anmeldung_pruefen($db, $antwort);
+        } catch (Fehler $e) {
+            $this->log('warnung', 'anmeldung', 'Anmeldung mit Passkey fehlgeschlagen: ' . $e->getMessage());
+            throw $e;
+        }
+        $z = zeile($db, 'select * from nutzer where id = ?', [$p['nutzer_id']]);
+        pruefe($z, 'Dieses Konto gibt es nicht (mehr).', 401);
+        if (!$z['aktiv']) $this->log('warnung', 'anmeldung', 'Anmeldeversuch mit Passkey bei deaktiviertem Konto', nutzer_aus_zeile($z));
+        pruefe($z['aktiv'], 'Dieses Konto ist deaktiviert. Bitte wende dich an die Redaktion.', 403);
+        $wartung = wartung_laden($db);
+        if ($wartung['an'] && !ist_admin(nutzer_aus_zeile($z))) throw new Fehler($wartung['text'], 503);
+        q($db, 'update passkeys set zaehler = ?, zuletzt_am = ? where id_hash = ?', [$p['neuer_zaehler'], jetzt(), $p['id_hash']]);
+        $this->log('info', 'anmeldung', 'Angemeldet (mit Passkey „' . kuerze($p['name'], 60) . '“)', nutzer_aus_zeile($z));
+        if ($this->ctx->token) sitzung_beenden($db, $this->ctx->token);
+        $this->ctx->neueSitzung = sitzung_erstellen($db, $z['id']);
+        q($db, 'update nutzer set letzter_login = ? where id = ?', [jetzt(), $z['id']]);
+        return nutzer_laden($db, $z['id']);
+    }
+
+    /** Eigene Passkeys */
+    public function passkeys(): array
+    {
+        $n = ich($this->ctx);
+        return zeilen($this->db(), 'select id, name, erstellt_am, zuletzt_am from passkeys where nutzer_id = ? order by erstellt_am', [$n['id']]);
+    }
+
+    /** Passkey anlegen, Schritt 1: Angaben für navigator.credentials.create() */
+    public function passkeyRegistrierenStarten(): array
+    {
+        $db = $this->db();
+        $n = ich($this->ctx);
+        $vorhanden = zeilen($db, 'select id from passkeys where nutzer_id = ?', [$n['id']]);
+        pruefe(count($vorhanden) < 10, 'Höchstens 10 Passkeys pro Konto. Bitte zuerst einen alten löschen.');
+        return [
+            'challenge' => passkey_herausforderung($db, 'registrieren', $n['id']),
+            'rp' => ['id' => passkey_rp_id(), 'name' => 'campus a Anerkennungsprämien'],
+            'user' => ['id' => b64url($n['id']), 'name' => $n['email'], 'displayName' => anzeigename($n)],
+            'ausschliessen' => array_column($vorhanden, 'id'),
+        ];
+    }
+
+    /** Passkey anlegen, Schritt 2: Antwort des Geräts prüfen und speichern */
+    public function passkeyRegistrieren(mixed $antwort = null, mixed $name = null): array
+    {
+        $db = $this->db();
+        $n = ich($this->ctx);
+        pruefe(is_array($antwort), 'Ungültige Antwort des Geräts.');
+        $k = passkey_registrierung_pruefen($db, $antwort, $n['id']);
+        pruefe(!wert($db, 'select 1 from passkeys where id_hash = ?', [token_hash($k['id'])]), 'Diesen Passkey gibt es schon.');
+        $name = kuerze(tr($name), 60) ?: 'Passkey';
+        q($db, 'insert into passkeys (id_hash, id, nutzer_id, schluessel, alg, zaehler, name, erstellt_am) values (?, ?, ?, ?, ?, ?, ?, ?)',
+            [token_hash($k['id']), $k['id'], $n['id'], $k['pem'], $k['alg'], $k['zaehler'], $name, jetzt()]);
+        $this->log('info', 'konten', "Passkey angelegt: $name");
+        return $this->passkeys();
+    }
+
+    public function passkeyLoeschen(mixed $id = null): array
+    {
+        $db = $this->db();
+        $n = ich($this->ctx);
+        $p = zeile($db, 'select name from passkeys where id_hash = ? and nutzer_id = ?', [token_hash(s($id)), $n['id']]);
+        pruefe($p, 'Diesen Passkey gibt es nicht (mehr).', 404);
+        q($db, 'delete from passkeys where id_hash = ? and nutzer_id = ?', [token_hash(s($id)), $n['id']]);
+        $this->log('info', 'konten', 'Passkey gelöscht: ' . $p['name']);
+        return $this->passkeys();
     }
 
     // ---------------------------------------------------------------- Zwei-Faktor-Anmeldung (freiwillig, im Profil)

@@ -183,7 +183,7 @@ function testHtml(t) {
       Grün = schnell, gelb = langsam, aber in Ordnung, rot = bitte ansehen.</p>`;
 }
 
-export async function render(inhalt, { store, istDemo, neuLaden, istAktuell }) {
+export async function render(inhalt, { store, neuLaden, istAktuell }) {
   const s = await store.serverStatus();
   if (!istAktuell()) return;
   const a = s.auslastung;
@@ -191,7 +191,7 @@ export async function render(inhalt, { store, istDemo, neuLaden, istAktuell }) {
   inhalt.innerHTML = `
     <div class="kopfzeile kommando-kopf">
       <div><h2>Systemzustand</h2>
-        <p class="klein">Stand ${esc(formatZeitpunkt(s.zeit))}${istDemo ? ' · Demo: Beispielwerte, kein echter Server' : ''}</p></div>
+        <p class="klein">Stand ${esc(formatZeitpunkt(s.zeit))}</p></div>
       <div class="aktionen eng">
         <label class="check"><input type="checkbox" id="k-auto" ${automatisch ? 'checked' : ''}> alle 30 s aktualisieren</label>
         <button type="button" class="btn btn-klein" id="k-neu">Aktualisieren</button>

@@ -64,22 +64,16 @@ export function mediumVonArtikel(url) {
 /** Nur echte Artikel-Adressen von campus-a-college.at und campus-a.at zählen als Verknüpfung */
 export const artikelUrlGueltig = (url) => mediumVonArtikel(url) !== null;
 
-const DEMO_ARTIKEL = 'demo:';
-
-/** Hat die Leistung einen Artikel zum Anschauen? (auch Beispielartikel der Demo) */
-export const hatArtikel = (url) => artikelUrlGueltig(url) || String(url ?? '').startsWith(DEMO_ARTIKEL);
+/** Hat die Leistung einen Artikel zum Anschauen? */
+export const hatArtikel = (url) => artikelUrlGueltig(url);
 
 /**
- * HTML-Link zum Artikel, öffnet in einem neuen Tab. Beispielartikel der Demo gibt es nicht wirklich,
- * ihr Link führt zur Startseite des Mediums. Ohne Artikel nur der Text.
+ * HTML-Link zum Artikel, öffnet in einem neuen Tab. Ohne Artikel nur der Text.
  */
 export function artikelLink(url, text = 'Artikel ansehen', klasse = '', medium = STANDARD_MEDIUM) {
   if (!hatArtikel(url)) return esc(text);
-  const echt = mediumVonArtikel(url);
-  const m = MEDIEN[echt ?? mediumOder(medium)];
-  const ziel = echt ? url : `${m.basis}/`;
-  const titel = echt ? `Artikel auf ${m.seite} öffnen (neuer Tab)` : `Demo: Beispielartikel – der Link führt zur Startseite von ${m.seite}`;
-  return `<a href="${esc(ziel)}" target="_blank" rel="noopener noreferrer"${klasse ? ` class="${esc(klasse)}"` : ''} title="${esc(titel)}">${esc(text)}</a>`;
+  const m = MEDIEN[mediumVonArtikel(url)];
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${klasse ? ` class="${esc(klasse)}"` : ''} title="Artikel auf ${esc(m.seite)} öffnen (neuer Tab)">${esc(text)}</a>`;
 }
 
 /** Suche auf der Seite des Mediums nach einem Titel */

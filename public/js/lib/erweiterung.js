@@ -82,7 +82,7 @@ const ANLEITUNG_CHROME = `
 let frisch = null; // in dieser Sitzung erstellter Schlüssel (wird nur einmal angezeigt)
 
 /** Karte „Automatisch zählen“ im Profil (nur wenn der Redigier-Zähler eingeschaltet ist und man redigieren darf) */
-export async function erweiterungKarte(box, { store, istDemo }) {
+export async function erweiterungKarte(box, { store }) {
   let s;
   try {
     s = await store.redigierSchluessel();
@@ -96,7 +96,6 @@ export async function erweiterungKarte(box, { store, istDemo }) {
   const offen = new Set(vorher.length ? Array.from(box.querySelectorAll('details[data-teil][open]'), (d) => d.dataset.teil) : ['lesezeichen']);
   if (frisch) offen.add('schluessel');
   const schluessel = frisch ?? 'DEIN-SCHLÜSSEL';
-  const keinServer = istDemo ? '<p class="hinweisbox">Braucht die echte App mit Server – in der Demo geht nur das Lesezeichen.</p>' : '';
   box.innerHTML = `
     <h2>Automatisch zählen <span class="badge">Test</span></h2>
     <p>Statt selbst zu tippen: direkt aus dem CMS zählen, während der Artikel offen ist. Jeder Artikel zählt pro Monat nur einmal,
@@ -116,7 +115,7 @@ export async function erweiterungKarte(box, { store, istDemo }) {
       <summary>Chrome-Erweiterung – mit Tastenkürzel</summary>
       ${keinServer}
       <p>Symbol anklicken oder <kbd>Alt</kbd> + <kbd>Umschalt</kbd> + <kbd>R</kbd> – zählt im Hintergrund, ohne Fenster.</p>
-      <p><button type="button" class="btn btn-primaer" id="ew-laden" ${istDemo ? 'disabled' : ''}>Erweiterung herunterladen</button></p>
+      <p><button type="button" class="btn btn-primaer" id="ew-laden">Erweiterung herunterladen</button></p>
       ${ANLEITUNG_CHROME}
     </details>
 
@@ -131,7 +130,7 @@ export async function erweiterungKarte(box, { store, istDemo }) {
         <div class="kopier-zeile"><input id="ew-schluessel" class="mono" readonly value="${esc(frisch)}">
         <button type="button" class="btn" data-kopieren="schluessel">Kopieren</button></div></div>` : ''}
       <p class="aktionen">
-        <button type="button" class="btn${frisch ? '' : ' btn-primaer'}" id="ew-neu" ${istDemo ? 'disabled' : ''}>${s.vorhanden ? 'Neuen Schlüssel erstellen' : 'Schlüssel erstellen'}</button>
+        <button type="button" class="btn${frisch ? '' : ' btn-primaer'}" id="ew-neu">${s.vorhanden ? 'Neuen Schlüssel erstellen' : 'Schlüssel erstellen'}</button>
         ${s.vorhanden ? '<button type="button" class="btn btn-gefahr" id="ew-weg">Schlüssel widerrufen</button>' : ''}
       </p>
       <h3>Für Claude</h3>
@@ -175,7 +174,7 @@ export async function erweiterungKarte(box, { store, istDemo }) {
       try {
         await neuerSchluessel();
         meldung('Neuer Schlüssel erstellt – jetzt kopieren, er wird nur einmal angezeigt.', 'erfolg');
-        erweiterungKarte(box, { store, istDemo });
+        erweiterungKarte(box, { store });
       } catch (e) {
         meldung(fehlerText(e), 'fehler');
       }
@@ -190,7 +189,7 @@ export async function erweiterungKarte(box, { store, istDemo }) {
         const k = frisch ?? await neuerSchluessel();
         downloadBlob('redigier-zaehler.zip', await zipBauen(app, k));
         meldung('Erweiterung heruntergeladen – jetzt entpacken und in Chrome laden.', 'erfolg');
-        erweiterungKarte(box, { store, istDemo });
+        erweiterungKarte(box, { store });
       } catch (e) {
         meldung(fehlerText(e), 'fehler');
       }
@@ -204,7 +203,7 @@ export async function erweiterungKarte(box, { store, istDemo }) {
         await store.redigierSchluesselWiderrufen();
         frisch = null;
         meldung('Schlüssel widerrufen.');
-        erweiterungKarte(box, { store, istDemo });
+        erweiterungKarte(box, { store });
       } catch (e) {
         meldung(fehlerText(e), 'fehler');
       }

@@ -1,4 +1,4 @@
-# Prüft jeden Pull Request, bevor er gemergt wird: alle Tests und die Barrierefreiheit der Demo.
+# Prüft jeden Pull Request, bevor er gemergt wird: alle Tests und die Barrierefreiheit (mit dem PHP-Server).
 # (Der Workflow „Tests, Demo und Paket“ läuft erst nach dem Mergen auf main.)
 name: Prüfen
 
@@ -21,12 +21,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.1'
           extensions: pdo_sqlite, pdo_mysql, mbstring, curl, openssl
           coverage: none
       - run: npm test
+      # dieselben Tests noch einmal mit MySQL (wie bei World4You)
+      - run: sudo systemctl start mysql
+      - run: npm test
+        env:
+          HONORARE_TEST_MYSQL: '{"host":"127.0.0.1","benutzer":"root","passwort":"root"}'
 
   barrierefreiheit:
     runs-on: ubuntu-latest
@@ -35,6 +40,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.1'
+          extensions: pdo_sqlite, mbstring, curl, openssl
+          coverage: none
       # nur für diese Prüfung, nicht Teil der App
       - run: npm install --no-save --no-package-lock playwright@1.49.1 axe-core@4.10.3
       - run: npx playwright install --with-deps chromium

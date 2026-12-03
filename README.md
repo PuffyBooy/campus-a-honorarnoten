@@ -5,7 +5,6 @@
 </p>
 
 <p align="center">
-  <a href="https://puffybooy.github.io/campus-a-honorarnoten/"><img src="https://img.shields.io/badge/Try_the-live_demo-ff7a59?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live demo"></a>
   <img src="https://img.shields.io/badge/PHP-8.1+-0f1b33?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.1+">
   <img src="https://img.shields.io/badge/No_framework-no_build_step-0f1b33?style=for-the-badge&logo=javascript&logoColor=white" alt="No framework, no build step">
 </p>
@@ -91,8 +90,7 @@ flowchart LR
 | Database | MySQL or a single SQLite file; tables are created and migrated automatically |
 | Documents | Word claims generated from the official `.docx` template in the browser (JSZip), PDFs with [pdf-lib](https://pdf-lib.js.org) |
 | Articles | No API exists, so the server reads the public TYPO3 profile and article pages and caches them |
-| Two modes | **Demo** on GitHub Pages (data only in the browser) and **server mode** (shared database, permissions enforced on the server); same code |
-| CI/CD | GitHub Actions runs the tests, publishes the demo and deploys to the web host over SSH, with a database backup first |
+| CI/CD | GitHub Actions runs the tests and an accessibility check (axe-core, WCAG 2.1 AA) on every pull request and deploys to the web host over SSH, with a database backup first |
 | Shared rules | IBAN checks, numbering and rates exist in JavaScript and PHP; a test makes sure both calculate the same |
 
 ## 🔒 Security
@@ -114,24 +112,11 @@ npm run lasttest
 
 ## 🚀 Try it
 
-**Online:** open the [demo](https://puffybooy.github.io/campus-a-honorarnoten/) and pick a demo account. Password for all of them: `demo1234`.
-
-| Role | Account | What you see |
-|---|---|---|
-| First login | `neu@demo.at` | account setup with a start password |
-| Author | `maria@demo.at` | my month, my claims, profile |
-| Editors | `redaktion@demo.at` | review screen |
-| Accounting | `buchhaltung@demo.at` | payout screen |
-| Admin | `admin@demo.at` | admin screen and everything else |
-
-> [!TIP]
-> Log in as an author in one tab and as the editors in another. Changes show up in the other tab automatically.
-
 **Locally:**
 
 ```bash
-npm run dev          # demo on http://localhost:5173
-npm run dev:server   # server mode on http://127.0.0.1:3000 (needs PHP 8.1+)
+npm run dev          # http://127.0.0.1:3000 (needs PHP 8.1+)
+npm run admin -- you@example.org   # first admin account
 npm test             # all tests: helpers, permissions, workflows, protection, emails
 npm run paket        # build the package for the web host
 ```
