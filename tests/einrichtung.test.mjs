@@ -28,3 +28,26 @@ test('Einrichtung: Token statt Origin-Prüfung, klare Meldungen', async () => {
     await php.stop();
   }
 });
+
+test('Einrichtung: bei ausgefallener Datenbank lassen sich die gespeicherten Zugangsdaten nicht von außen ersetzen', async () => {
+  // gespeicherte MySQL-Zugangsdaten, aber die Datenbank ist nicht erreichbar (Port ohne Server)
+  const kaputt = JSON.stringify({ host: '127.0.0.1', port: 1, name: 'weg', benutzer: 'geheim-benutzer', passwort: 'x' });
+  const php = await phpServerStarten({ envZusatz: { HONORARE_MYSQL: kaputt } });
+  try {
+    const seite = await fetch(`${php.basis}/einrichten.php`);
+    const cookie = seite.headers.get('set-cookie').split(';')[0];
+    const html = await seite.text();
+    assert.doesNotMatch(html, /name="db_host"/, 'kein Formular für neue Zugangsdaten');
+    assert.doesNotMatch(html, /geheim-benutzer|127\.0\.0\.1/, 'keine Details der Verbindung auf der öffentlichen Seite');
+    assert.match(text(html), /konfig\.php/);
+    const token = html.match(/name="token" value="([a-f0-9]{32})"/)?.[1] ?? 'f'.repeat(32);
+    const antwort = await fetch(`${php.basis}/einrichten.php`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie },
+      body: new URLSearchParams({ token, db_host: 'boese.example.org', db_name: 'x', db_benutzer: 'x', db_passwort: 'x',
+        vorname: 'Eve', nachname: 'Angreiferin', email: 'eve@example.org' }),
+    }).then((r) => r.text());
+    assert.doesNotMatch(antwort, /Fertig eingerichtet|name="db_host"/);
+  } finally {
+    await php.stop();
+  }
+});

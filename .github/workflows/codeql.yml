@@ -1,0 +1,38 @@
+# Sicherheitsprüfung des Codes (GitHub CodeQL, kostenlos für öffentliche Repositories).
+# Ergebnisse: GitHub → Security → Code scanning. PHP kann CodeQL nicht prüfen – nur JavaScript und die Workflows.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1' # jeden Montag früh, auch ohne Änderungen (neue Prüfregeln)
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        sprache: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.sprache }}
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - public/vendor
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.sprache }}

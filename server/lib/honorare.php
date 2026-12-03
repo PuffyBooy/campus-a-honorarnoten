@@ -205,6 +205,34 @@ function noten_liste(PDO $db, array $n, string $where = '', array $params = [], 
     return array_map(fn ($z) => sicht($n, note_aus_zeile($db, $z, $positionen[$z['id']] ?? [], $nachrichten[$z['id']] ?? 0)), $zeilen);
 }
 
+/** Aufbewahrungsfrist der Prämienabrechnungen (§ 132 BAO): 7 Jahre ab Ende des Kalenderjahres */
+const AUFBEWAHRUNG_JAHRE = 7;
+
+/**
+ * Erledigte Prämienabrechnungen (bezahlt oder zurückgegeben) löschen, deren Aufbewahrungsfrist abgelaufen ist:
+ * maßgeblich ist das Jahr der Zahlung bzw. der Entscheidung. Eine 2018 bezahlte Abrechnung bleibt bis Ende 2025
+ * und wird ab 1. 1. 2026 gelöscht. Leistungen, Verlauf, Kommentare, Rückfragen und Nachweise gehen mit
+ * (on delete cascade). Liefert die Anzahl gelöschter Abrechnungen; höchstens $max pro Aufruf.
+ */
+function alte_abrechnungen_loeschen(PDO $db, ?int $jahr = null, int $max = 500): int
+{
+    $grenze = sprintf('%04d-01-01', ($jahr ?? (int) substr(heute_iso(), 0, 4)) - AUFBEWAHRUNG_JAHRE);
+    $alte = zeilen($db, "select id, nummer from noten where status in ('bezahlt', 'abgelehnt')
+        and coalesce(bezahlt_am, entschieden_am, eingereicht_am) < ? order by eingereicht_am limit " . max(1, $max), [$grenze]);
+    if (!$alte) return 0;
+    transaktion($db, function () use ($db, $alte) {
+        foreach ($alte as $x) {
+            q($db, 'delete from noten where id = ?', [$x['id']]);
+            q($db, 'insert into loeschprotokoll (id, nummer, geloescht_von, am) values (?, ?, ?, ?)',
+                [neue_id(), $x['nummer'], 'automatisch (Aufbewahrungsfrist abgelaufen)', jetzt()]);
+        }
+        nachweise_aufraeumen($db);
+    });
+    protokoll($db, 'info', 'abrechnungen', count($alte) . ' Prämienabrechnung(en) nach Ablauf der Aufbewahrungsfrist ('
+        . AUFBEWAHRUNG_JAHRE . ' Jahre) automatisch gelöscht: ' . kuerze(implode(', ', array_column($alte, 'nummer')), 500));
+    return count($alte);
+}
+
 const REDAKTION_SORTIERUNG = [
     'eingereicht_asc' => 'eingereicht_am asc', 'eingereicht_desc' => 'eingereicht_am desc',
     'betrag_desc' => '(select sum(betrag_cent) from note_positionen np where np.note_id = noten.id) desc, eingereicht_am desc',
@@ -1092,7 +1120,7 @@ final class Honorare
             'mails_senden' => mails_verschicken($db, 50) . ' E-Mails verschickt.',
             'mails_wiederholen' => q($db, 'update mails set versuche = 0, gesperrt_bis = 0 where gesendet_am is null and versuche >= 5')->rowCount()
                 . ' fehlgeschlagene E-Mails werden neu versucht.',
-            'aufraeumen' => (function () use ($db) { aufraeumen($db); return 'Abgelaufene Sitzungen, alte Protokolleinträge und Messwerte entfernt.'; })(),
+            'aufraeumen' => (function () use ($db) { aufraeumen($db); return 'Abgelaufene Sitzungen, alte Protokolleinträge, Messwerte und Abrechnungen nach Ablauf der Aufbewahrungsfrist entfernt.'; })(),
             'artikel_neu' => q($db, 'delete from artikel_listen')->rowCount() . ' gespeicherte Artikellisten verworfen – sie werden beim nächsten Öffnen neu geholt.',
             'sitzungen_beenden' => q($db, 'delete from sitzungen where token_hash <> ?', [token_hash((string) $this->ctx->token)])->rowCount()
                 . ' Sitzungen beendet – alle außer dir müssen sich neu anmelden.',
