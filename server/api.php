@@ -114,6 +114,7 @@ function api(): array
         Messung::phase('datenbank');
     } catch (Throwable $e) {
         error_log('Anerkennungsprämien: Datenbank: ' . $e->getMessage());
+        Fehlerberichte::fehler($e, ['bereich' => 'datenbank']);
         // noch nicht eingerichtet (z. B. World4You: kein SQLite und noch keine MySQL-Zugangsdaten)
         if (!is_array(konfiguration()['datenbank']) && !extension_loaded('pdo_sqlite')) {
             return [503, ['fehler' => 'Die App ist noch nicht eingerichtet. Bitte zuerst ' . aktuelle_adresse() . 'einrichten.php öffnen.']];
@@ -224,13 +225,33 @@ function api(): array
 
 ignore_user_abort(true);
 set_time_limit(120);
-$beginn = hrtime(true);
+
+// Fehlerberichte aus dem Browser: bereinigt an Sentry weiterleiten (siehe lib/fehlerberichte.php)
+if (($_GET['f'] ?? '') === 'fehlerbericht') {
+    $erlaubt = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && herkunft_ok();
+    [$status, $umschlag] = $erlaubt
+        ? Fehlerberichte::browserBericht((string) file_get_contents('php://input', false, null, 0, 256 * 1024 + 1))
+        : [403, null];
+    antworten($status, $status === 200 ? ['daten' => true] : ['fehler' => 'Abgelehnt.']);
+    try {
+        // höchstens 300 Berichte je IP in 15 Minuten (schont das Kontingent bei Sentry)
+        if ($umschlag && versuch_erlaubt(datenbank(), 'fehlerbericht:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 300, 900)) {
+            Fehlerberichte::browserSenden($umschlag);
+        }
+    } catch (Throwable $e) {
+        error_log('Prämienabrechnungen: Fehlerbericht weiterleiten: ' . $e->getMessage());
+    }
+    exit;
+}
+
+Fehlerberichte::start('POST /api/' . preg_replace('/[^A-Za-z]/', '', (string) ($_GET['f'] ?? '')));
 try {
     [$status, $daten] = api();
 } catch (Fehler $e) {
     [$status, $daten] = [$e->status, ['fehler' => $e->getMessage()]];
 } catch (Throwable $e) {
     error_log('Prämienabrechnungen: ' . $e);
+    Fehlerberichte::fehler($e);
     [$status, $daten] = [500, ['fehler' => 'Interner Fehler. Bitte später erneut versuchen.']];
     try {
         protokoll(datenbank(), 'fehler', 'system', 'Interner Fehler bei ' . kuerze((string) ($_GET['f'] ?? '?'), 50) . ': '
@@ -252,3 +273,5 @@ try {
     anfrage_log_speichern($db, (string) ($_GET['f'] ?? ''), $status, $sqlVorHintergrund);
 } catch (Throwable) {
 }
+// Zeitmessung für Sentry abschließen; verschickt wird ganz am Ende (Fehlerberichte::amEnde)
+Fehlerberichte::abschliessen($status);
