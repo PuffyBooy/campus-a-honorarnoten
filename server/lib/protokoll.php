@@ -13,6 +13,8 @@ const PROTOKOLL_TAGE = 365;
 /** Eintrag schreiben; darf nie die eigentliche Anfrage stören */
 function protokoll(PDO $db, string $stufe, string $bereich, string $text, ?array $wer = null): void
 {
+    // Warnungen und Fehler auch an die Fehlerberichte (Sentry) – ohne Namen und IP-Adresse
+    if ($stufe !== 'info') Fehlerberichte::log($stufe, $text, ['bereich' => $bereich]);
     try {
         q($db, 'insert into protokoll (zeit, stufe, bereich, text, wer, ip) values (?, ?, ?, ?, ?, ?)', [
             jetzt(), $stufe, $bereich, kuerze($text, 1000),
