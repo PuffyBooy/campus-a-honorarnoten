@@ -105,9 +105,14 @@ export function datenschutzHtml(r) {
         <em>öffentlich</em> veröffentlichten Artikel (Titel, Datum, Ressort) aus, damit du sie als Leistung übernehmen kannst.</li>
       <li><strong>Leistungen und Prämienabrechnungen:</strong> Titel, Datum, Beträge, Notizen, Status, Begründungen,
         interne Kommentare der Redaktion und ein Verlauf, wer was wann geändert hat.</li>
+      <li><strong>Nachweise beim Redigieren:</strong> Dateien (z. B. PDF, Word, Bilder), die du zu einer Leistung hochlädst.</li>
+      <li><strong>Redigier-Zähler</strong> (nur wer redigiert): wann ein Text gezählt wurde, bei der Chrome-Erweiterung auch
+        Nummer und Titel des Artikels; für die Erweiterung ein persönlicher Schlüssel (nur als Hash gespeichert).</li>
       <li><strong>Zugangsanfragen:</strong> Name, E-Mail-Adresse und die Nachricht.</li>
       <li><strong>Technisch:</strong> ein Sitzungs-Cookie für die Anmeldung; IP-Adressen kurzzeitig (höchstens
-        3 Stunden) zum Schutz vor dem Erraten von Passwörtern; Zugriffsprotokolle des Hosters.</li>
+        3 Stunden) zum Schutz vor dem Erraten von Passwörtern; ein Protokoll wichtiger Vorgänge (z. B. Anmeldungen,
+        Fehlversuche, Änderungen an Konten und Abrechnungen) mit Name bzw. E-Mail-Adresse und <em>gekürzter</em>
+        IP-Adresse (letzter Teil entfernt); Zugriffsprotokolle des Hosters.</li>
     </ul>
 
     <h2>3. Wofür und auf welcher Grundlage?</h2>
@@ -148,9 +153,13 @@ export function datenschutzHtml(r) {
     <h2>6. Wie lange?</h2>
     <ul>
       <li>Konto und Profil: bis zur Löschung des Kontos (auf Wunsch jederzeit).</li>
-      <li>Abgeschickte Prämienabrechnungen: 7 Jahre (steuerliche Aufbewahrungspflicht), auch wenn das Konto gelöscht wird.</li>
+      <li>Abgeschickte Prämienabrechnungen: 7 Jahre ab Ende des Jahres, in dem sie bezahlt bzw. zurückgegeben wurden
+        (steuerliche Aufbewahrungspflicht), auch wenn das Konto gelöscht wird. Danach werden sie samt Leistungen,
+        Nachweisen und Verlauf automatisch gelöscht.</li>
       <li>Abgelehnte Zugangsanfragen und gespeicherte, nicht abgeschickte Leistungen: bis zur Löschung.</li>
-      <li>Sicherungskopien: 30 Tage. Anmelde-Sitzungen: 14 Tage. Versandprotokoll der E-Mails: 90 Tage.</li>
+      <li>Nachweise: solange die zugehörige Leistung bzw. Prämienabrechnung gespeichert ist.</li>
+      <li>Protokoll wichtiger Vorgänge: 1 Jahr. Sicherungskopien: 30 Tage. Anmelde-Sitzungen: 14 Tage.
+        Versandprotokoll der E-Mails: 90 Tage. Push-Mitteilungen: 7 Tage.</li>
     </ul>
 
     <h2>7. Cookies und Speicher im Browser</h2>

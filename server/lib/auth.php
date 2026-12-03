@@ -108,6 +108,7 @@ function aufraeumen(PDO $db): void
     messwerte_aufraeumen($db);
     push_aufraeumen($db);
     anfrage_log_aufraeumen($db);
+    alte_abrechnungen_loeschen($db);
 }
 
 /** Nur nachsehen, ob noch Versuche frei sind (ohne zu zählen) */

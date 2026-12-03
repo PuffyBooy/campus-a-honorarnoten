@@ -1456,6 +1456,30 @@ test('Datenbankabfragen: Listen fragen nicht pro Eintrag einzeln ab (gleich viel
   assert.ok(vorher['redaktionListe [{"status":""}]'] <= 7, `redaktionListe: ${vorher['redaktionListe [{"status":""}]']} Abfragen`);
 });
 
+test('Aufbewahrungsfrist: erledigte Abrechnungen werden nach 7 Jahren automatisch gelöscht, offene nie', async () => {
+  const jahr = new Date().getFullYear();
+  const bezahlt = php.sql("select id, nummer from noten where status = 'bezahlt' order by id").zeilen;
+  assert.ok(bezahlt.length >= 2, 'mindestens zwei bezahlte Abrechnungen aus den Tests davor');
+  const [alt, grenze] = bezahlt;
+  const offen = php.sql("select id from noten where status in ('eingereicht', 'angenommen') limit 1").zeilen[0];
+  assert.ok(offen, 'eine offene Abrechnung aus den Tests davor');
+  // bezahlt im Jahr (heute − 8): Frist abgelaufen; bezahlt am 1. 1. (heute − 7): läuft noch bis Jahresende
+  php.sql('update noten set bezahlt_am = ? where id = ?', [`${jahr - 8}-12-31`, alt.id]);
+  php.sql('update noten set bezahlt_am = ? where id = ?', [`${jahr - 7}-01-01`, grenze.id]);
+  php.sql('update noten set eingereicht_am = ? where id = ?', [`${jahr - 20}-01-01T00:00:00.000Z`, offen.id]);
+  const positionenVorher = php.sql('select count(*) n from note_positionen where note_id = ?', [alt.id]).zeilen[0].n;
+  assert.ok(Number(positionenVorher) > 0);
+
+  assert.match(await k.admin.ok('serverAktion', 'aufraeumen'), /Aufbewahrungsfrist/);
+  const noch = (id) => php.sql('select count(*) n from noten where id = ?', [id]).zeilen[0].n;
+  assert.equal(Number(noch(alt.id)), 0, 'abgelaufene Abrechnung gelöscht');
+  assert.equal(Number(php.sql('select count(*) n from note_positionen where note_id = ?', [alt.id]).zeilen[0].n), 0, 'Leistungen mit gelöscht');
+  assert.equal(Number(noch(grenze.id)), 1, 'Frist läuft noch');
+  assert.equal(Number(noch(offen.id)), 1, 'offene Abrechnungen werden nie automatisch gelöscht');
+  const log = await k.admin.ok('loeschprotokoll');
+  assert.ok(log.some((z) => z.nummer === alt.nummer && /automatisch/.test(z.geloescht_von)), 'steht im Löschprotokoll');
+});
+
 test('Schutz: CSRF-Header, fremde Origin, unbekannte Funktionen', async () => {
   const ohne = await fetch(`${basis}/api/aktuellerNutzer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(ohne.status, 403);
