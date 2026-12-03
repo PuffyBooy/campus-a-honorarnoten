@@ -169,6 +169,10 @@ function api(): array
             return [429, ['fehler' => 'Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.']];
         }
     }
+    // Passkeys: Herausforderungen sind billig, aber nicht beliebig viele (die Prüfung selbst ist kryptografisch)
+    if (in_array($name, ['passkeyAnmeldenStarten', 'passkeyAnmelden'], true) && !versuch_erlaubt($db, "passkey:$ip", 60, 900)) {
+        return [429, ['fehler' => 'Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.']];
+    }
     // Links: gegen Durchprobieren von Tokens
     if (in_array($name, ['linkAnmelden', 'einladungPruefen', 'mitLinkRegistrieren'], true) && !versuch_erlaubt($db, "link:$ip", 30, 900)) {
         protokoll($db, 'warnung', 'anmeldung', 'Zu viele Versuche mit Links (Anmelde- oder Registrierungslink), vorübergehend gesperrt');
