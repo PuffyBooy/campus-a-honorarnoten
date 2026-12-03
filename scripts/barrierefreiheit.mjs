@@ -1,53 +1,96 @@
 #!/usr/bin/env node
-// Barrierefreiheit prüfen: öffnet die Demo in einem echten Browser (Playwright), meldet sich mit jeder Rolle an,
-// besucht die wichtigsten Seiten in Hell und Dunkel und prüft sie mit axe-core (WCAG 2.1 AA).
+// Barrierefreiheit prüfen: startet die App mit dem PHP-Server (wie bei World4You, eigene Test-Datenbank),
+// legt Beispielkonten und -daten an, meldet sich im Browser (Playwright) mit jeder Rolle an, besucht die
+// wichtigsten Seiten in Hell und Dunkel und prüft sie mit axe-core (WCAG 2.1 AA).
 // Bricht ab, wenn es ernste oder kritische Verstöße gibt.
 //
 // Aufruf:  npm i --no-save playwright axe-core && npx playwright install chromium
 //          node scripts/barrierefreiheit.mjs            (alle Verstöße, auch leichte, mit --alle)
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { phpServerStarten } from '../tests/php-server.mjs';
+import { CAMPUS_A_PROFIL, campusHolen } from '../tests/campus-fixtures.mjs';
 
 const require = createRequire(import.meta.url);
 const suche = [process.cwd(), ...(process.env.NODE_PATH ?? '').split(':').filter(Boolean)];
-const laden = (name) => require(require.resolve(name, { paths: suche }));
-const { chromium } = laden('playwright');
+const { chromium } = require(require.resolve('playwright', { paths: suche }));
 const AXE = await readFile(require.resolve('axe-core/axe.min.js', { paths: suche }), 'utf8');
-
-const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const ALLE = process.argv.includes('--alle');
-const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.docx': 'application/octet-stream' };
+const PASSWORT = 'barriere-frei-1';
 
-// kleiner Server für public/ (wie GitHub Pages)
-const server = createServer(async (req, res) => {
-  const pfad = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const datei = join(WURZEL, pfad === '/' ? 'index.html' : pfad);
-  if (!datei.startsWith(WURZEL)) { res.writeHead(403).end(); return; }
-  try {
-    const inhalt = await readFile(datei);
-    res.writeHead(200, { 'Content-Type': TYPEN[extname(datei)] ?? 'application/octet-stream' }).end(inhalt);
-  } catch {
-    res.writeHead(404).end();
-  }
+const php = await phpServerStarten({ campusHolen });
+const BASIS = `${php.basis}/`;
+
+// ------------------------------------------------------------------ Beispieldaten über die API
+function client() {
+  let cookie = '';
+  return async (name, ...args) => {
+    const res = await fetch(`${php.basis}/api/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Honorare': '1', Cookie: cookie },
+      body: JSON.stringify({ args }),
+    });
+    const neu = res.headers.get('set-cookie');
+    if (neu) cookie = neu.split(';')[0];
+    const body = await res.json();
+    if (res.status !== 200) throw new Error(`${name}: ${body.fehler}`);
+    return body.daten;
+  };
+}
+
+async function fertigMachen(c, email, startPw, profil = null) {
+  await c('anmelden', email, startPw);
+  await c('erstesPasswortSetzen', PASSWORT);
+  if (profil) await c('profilSpeichern', profil);
+  await c('hinweisBestaetigen');
+  await c('tutorialGesehen');
+}
+
+php.sql("insert into einstellungen (schluessel, wert) values ('erinnerung_tage', '0')");
+php.sql("insert into einstellungen (schluessel, wert) values ('redigier_zaehler', 'true')");
+const startAdmin = php.cli('admin', 'admin@beispiel.at', 'Alex', 'Admin').match(/Startpasswort:\s+(\S+)/)[1];
+const admin = client();
+await fertigMachen(admin, 'admin@beispiel.at', startAdmin);
+const anlegen = (vorname, nachname, email, rollen) => admin('nutzerAnlegen', { vorname, nachname, email, rollen });
+const m = await anlegen('Maria', 'Musterfrau', 'maria@beispiel.at', ['autor', 'redigieren']);
+const r = await anlegen('Rita', 'Redaktion', 'redaktion@beispiel.at', ['redaktion']);
+const b = await anlegen('Bernd', 'Buchhaltung', 'buchhaltung@beispiel.at', ['buchhaltung']);
+const maria = client();
+await fertigMachen(maria, m.email, m.passwort, {
+  vorname: 'Maria', nachname: 'Musterfrau', email: m.email, strasse: 'Musterstraße 1/2', plz_ort: '1010 Wien',
+  kontoinhaber: 'Maria Musterfrau', iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
+  campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
 });
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const BASIS = `http://127.0.0.1:${server.address().port}/`;
+const redaktion = client();
+await fertigMachen(redaktion, r.email, r.passwort);
+await fertigMachen(client(), b.email, b.passwort);
+const heute = new Date().toISOString().slice(0, 10);
+for (const t of ['Schulweg im Winter', 'Mensa-Test', 'Interview mit der Direktorin']) {
+  await maria('leistungSpeichern', { kategorie: 'kolumne', kolumnenart: 'Schule', titel: t, veroeffentlichung: heute, betrag: 15, medium: 'college' });
+}
+const [erste, ...rest] = await maria('meineLeistungen');
+const note = await maria('abrechnungAbschicken', [erste.id]);
+await redaktion('annehmen', note.id);
+await maria('abrechnungAbschicken', rest.map((p) => p.id));
+await maria('leistungSpeichern', { kategorie: 'kolumne', titel: 'Noch nicht eingereicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
+await maria('redigiertZaehlen');
+await client()('zugangAnfragen', { vorname: 'Sophie', nachname: 'Neumann', email: 'sophie@beispiel.at', nachricht: 'Hallo!', zustimmung: true });
 
+// ------------------------------------------------------------------ Prüfen im Browser
 const OHNE_ANMELDUNG = ['', 'datenschutz', 'impressum'];
 const KONTEN = [
-  ['maria@demo.at', ['leistungen', 'noten', 'extern', 'profil', 'hilfe', 'zaehlen']],
-  ['redaktion@demo.at', ['redaktion', 'redigieren']],
-  ['buchhaltung@demo.at', ['zahlung', 'zahlung/bezahlt']],
-  ['admin@demo.at', ['admin', 'admin/anfragen', 'admin/einladen', 'admin/benutzer', 'admin/abrechnungen', 'admin/protokoll',
-    'admin/einstellungen', 'admin/email', 'admin/daten']],
+  ['maria@beispiel.at', ['leistungen', 'noten', 'extern', 'profil', 'hilfe', 'zaehlen']],
+  ['redaktion@beispiel.at', ['redaktion', `redaktion/${note.id}`, 'redigieren']],
+  ['buchhaltung@beispiel.at', ['zahlung', 'zahlung/bezahlt']],
+  ['admin@beispiel.at', ['admin', 'admin/anfragen', 'admin/einladen', 'admin/benutzer', 'admin/noten', 'admin/protokoll',
+    'admin/einstellungen', 'admin/mail', 'admin/daten']],
 ];
 
 const browser = await chromium.launch();
 const funde = [];
+const cookieWahl = () => {
+  localStorage.setItem('campus-a-honorare:cookie-wahl', JSON.stringify({ version: 1, komfort: false, am: new Date().toISOString() }));
+};
 
 async function pruefen(seite, name) {
   await seite.waitForTimeout(400);
@@ -66,44 +109,40 @@ async function pruefen(seite, name) {
   }
 }
 
-for (const schema of ['light', 'dark']) {
-  const ctx = await browser.newContext({ colorScheme: schema, viewport: { width: 1280, height: 900 }, bypassCSP: true });
-  const seite = await ctx.newPage();
-  // Cookie-Auswahl schon getroffen, damit das Banner nicht alles überdeckt
-  await seite.addInitScript(() => {
-    localStorage.setItem('campus-a-honorare:cookie-wahl', JSON.stringify({ version: 1, komfort: false, am: new Date().toISOString() }));
-  });
-  for (const p of OHNE_ANMELDUNG) {
-    await seite.goto(`${BASIS}#/${p}`);
-    await pruefen(seite, `${schema}: /${p || 'anmelden'}`);
-  }
-  await ctx.close();
+const kontext = (colorScheme) => browser.newContext({ colorScheme, viewport: { width: 1280, height: 900 }, bypassCSP: true });
 
-  for (const [email, seiten] of KONTEN) {
-    const ctx2 = await browser.newContext({ colorScheme: schema, viewport: { width: 1280, height: 900 }, bypassCSP: true });
-    const s = await ctx2.newPage();
-    await s.addInitScript(() => {
-      localStorage.setItem('campus-a-honorare:cookie-wahl', JSON.stringify({ version: 1, komfort: false, am: new Date().toISOString() }));
-    });
-    await s.goto(BASIS);
-    await s.fill('input[type=email]', email);
-    await s.fill('input[type=password]', 'demo1234');
-    await s.keyboard.press('Enter');
-    await s.waitForFunction(() => !location.hash.includes('anmelden') && document.querySelector('.kopf .nav'), null, { timeout: 10000 });
-    for (const p of seiten) {
-      await s.goto(`${BASIS}#/${p}`);
-      await pruefen(s, `${schema}: ${email} /${p}`);
+try {
+  for (const schema of ['light', 'dark']) {
+    const ctx = await kontext(schema);
+    const seite = await ctx.newPage();
+    await seite.addInitScript(cookieWahl);
+    for (const p of OHNE_ANMELDUNG) {
+      await seite.goto(`${BASIS}#/${p}`);
+      await pruefen(seite, `${schema}: /${p || 'anmelden'}`);
     }
-    await ctx2.close();
+    await ctx.close();
+
+    for (const [email, seiten] of KONTEN) {
+      const ctx2 = await kontext(schema);
+      const s = await ctx2.newPage();
+      await s.addInitScript(cookieWahl);
+      await s.goto(BASIS);
+      await s.fill('#a-email', email);
+      await s.fill('#a-pw', PASSWORT);
+      await s.keyboard.press('Enter');
+      await s.waitForFunction(() => document.querySelector('.kopf .nav-user'), null, { timeout: 10000 });
+      for (const p of seiten) {
+        await s.goto(`${BASIS}#/${p}`);
+        await pruefen(s, `${schema}: ${email} /${p}`);
+      }
+      await ctx2.close();
+    }
   }
-}
-// Tastatur: „Zum Inhalt springen“ ist das erste Ziel und setzt den Fokus auf den Inhalt
-{
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+
+  // Tastatur: „Zum Inhalt springen“ ist das erste Ziel und setzt den Fokus auf den Inhalt
+  const ctx = await kontext('light');
   const s = await ctx.newPage();
-  await s.addInitScript(() => {
-    localStorage.setItem('campus-a-honorare:cookie-wahl', JSON.stringify({ version: 1, komfort: false, am: new Date().toISOString() }));
-  });
+  await s.addInitScript(cookieWahl);
   await s.goto(BASIS);
   await s.waitForSelector('main h1');
   await s.keyboard.press('Tab');
@@ -114,10 +153,10 @@ for (const schema of ['light', 'dark']) {
     funde.push({ seite: 'Tastatur', regel: 'zum-inhalt', schwere: 'serious', hilfe: '„Zum Inhalt springen“ funktioniert nicht', stellen: [`erstes Ziel: ${erstes}, danach: ${danach.join(' ')}`] });
   }
   await ctx.close();
+} finally {
+  await browser.close();
+  await php.stop();
 }
-
-await browser.close();
-server.close();
 
 if (!funde.length) {
   console.log(`Barrierefreiheit: keine ${ALLE ? '' : 'ernsten '}Verstöße gefunden.`);

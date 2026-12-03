@@ -1,5 +1,4 @@
-// Datenhaltung im Server-Modus: dieselben Funktionen wie store.js (Demo),
-// aber jede Anfrage geht an den eigenen Server. Rechte prüft der Server.
+// Datenhaltung: jede Anfrage geht an den eigenen Server (PHP). Rechte prüft der Server.
 import { kontoFertig } from './lib/konto.js';
 import { anfrageGemessen, serverTiming } from './lib/messung.js';
 
@@ -221,4 +220,3 @@ export const mailEinstellungenSpeichern = f('mailEinstellungenSpeichern');
 export const testMail = f('testMail');
 export const wartung = f('wartung');
 export const wartungSetzen = f('wartungSetzen');
-// Einspielen und Zurücksetzen gibt es nur in der Demo; auf dem Server über die Kommandozeile

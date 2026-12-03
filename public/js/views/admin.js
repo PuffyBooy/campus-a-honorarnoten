@@ -247,7 +247,7 @@ let neuerLink = null;
 const LINK_GUELTIG = { 1: '1 Tag', 3: '3 Tage', 7: '7 Tage', 14: '14 Tage', 30: '30 Tage' };
 
 /** Registrierungslinks: verschicken, wer ihn hat, legt sein Konto selbst an (begrenzte Zeit und Anzahl) */
-async function einladen(inhalt, { store, neuLaden, istDemo }) {
+async function einladen(inhalt, { store, neuLaden }) {
   const [links, einst] = await Promise.all([store.registrierungslinks(), store.einstellungen()]);
   const nutzbar = (l) => (l.max == null ? `${l.nutzungen} verwendet` : `${l.nutzungen} von ${l.max} verwendet`);
   inhalt.innerHTML = `
@@ -284,7 +284,6 @@ async function einladen(inhalt, { store, neuLaden, istDemo }) {
           <input id="l-notiz" name="notiz" maxlength="200" placeholder="z. B. Neue Klasse 7B"></div>
       </div>
       ${nachrichtFeld('l', einst.begruessung)}
-      ${istDemo ? '<p class="klein">In der Demo werden keine E-Mails verschickt. Den Link kannst du hier kopieren und im selben Browser öffnen.</p>' : ''}
       <p class="feldfehler" role="alert"></p>
       <button type="submit" class="btn btn-primaer">Link erstellen</button>
     </form>
@@ -764,7 +763,7 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
 }
 
 /** E-Mail-Versand (SMTP, z. B. World4You): wer bekommt welche Benachrichtigung, Test-E-Mail */
-async function mail(inhalt, { store, nutzer: ich, neuLaden, istDemo }) {
+async function mail(inhalt, { store, nutzer: ich, neuLaden }) {
   const e = await store.mailEinstellungen();
   const w = e.warteschlange ?? {};
   const feld = (name, label, { typ = 'text', tipp = '', wert = e[name] ?? '', platzhalter = '' } = {}) => `
@@ -772,7 +771,6 @@ async function mail(inhalt, { store, nutzer: ich, neuLaden, istDemo }) {
       <input id="m-${name}" name="${name}" type="${typ}" autocomplete="off" value="${esc(wert)}"${platzhalter ? ` placeholder="${esc(platzhalter)}"` : ''}>
       ${tipp ? `<p class="tipp">${esc(tipp)}</p>` : ''}`;
   inhalt.innerHTML = `
-    ${istDemo ? '<p class="hinweisbox">In der Demo werden keine E-Mails verschickt. Auf dem eigenen Server (z. B. World4You) gehen die Benachrichtigungen automatisch hinaus.</p>' : ''}
     <div class="spalten">
       <form class="karte" id="m-form" novalidate>
         <h2>E-Mail-Benachrichtigungen</h2>
@@ -809,10 +807,9 @@ async function mail(inhalt, { store, nutzer: ich, neuLaden, istDemo }) {
         <label for="m-test">An</label>
         <input id="m-test" type="email" value="${esc(ich.email)}">
         <button type="button" class="btn abstand-oben" id="m-test-knopf">Test-E-Mail senden</button>
-        ${istDemo ? '' : `
         <h3 class="abstand-oben">Versand</h3>
         <p>${w.gesendet ?? 0} verschickt · ${w.offen ?? 0} warten${w.fehlgeschlagen ? ` · <strong>${w.fehlgeschlagen} fehlgeschlagen</strong>` : ''}</p>
-        ${w.letzter_fehler ? `<p class="fehlerbox">Letzter Fehler: ${esc(w.letzter_fehler)}</p>` : ''}`}
+        ${w.letzter_fehler ? `<p class="fehlerbox">Letzter Fehler: ${esc(w.letzter_fehler)}</p>` : ''}
       </section>
     </div>`;
   const form = inhalt.querySelector('#m-form');
@@ -835,25 +832,9 @@ async function mail(inhalt, { store, nutzer: ich, neuLaden, istDemo }) {
   }));
 }
 
-async function daten(inhalt, { store, demoDaten, neuLaden, istDemo }) {
-  const sich = istDemo ? null : await store.sicherungen();
-  inhalt.innerHTML = istDemo ? `
-    <div class="spalten">
-      <section class="karte">
-        <h2>Sicherung</h2>
-        <p><strong>Enthält IBANs und Adressen – vertraulich aufbewahren.</strong></p>
-        <div class="aktionen">
-          <button type="button" class="btn btn-primaer" id="d-export">Sicherung herunterladen</button>
-          <label class="btn" for="d-import">Sicherung einspielen …</label>
-          <input type="file" id="d-import" accept="application/json,.json" class="offscreen">
-        </div>
-      </section>
-      <section class="karte gefahrenzone">
-        <h2>Demo zurücksetzen</h2>
-        <p>Lädt die Beispieldaten neu.</p>
-        <button type="button" class="btn btn-gefahr" id="d-reset">Alles zurücksetzen</button>
-      </section>
-    </div>` : `
+async function daten(inhalt, { store, neuLaden }) {
+  const sich = await store.sicherungen();
+  inhalt.innerHTML = `
     <section class="karte">
       <div class="kopfzeile"><h2>Sicherungen</h2><button type="button" class="btn btn-primaer" id="d-sichern">Jetzt sichern</button></div>
       <p class="tipp">Der Server sichert jeden Tag automatisch die ganze Datenbank und hebt die Sicherungen
@@ -922,32 +903,11 @@ async function daten(inhalt, { store, demoDaten, neuLaden, istDemo }) {
 
   inhalt.querySelector('#d-export').addEventListener('click', (ev) => mitSperre(ev.currentTarget, async () => {
     try {
-      const name = istDemo ? 'sicherung' : 'datenexport';
-      downloadText(`anerkennungspraemien-${name}-${new Date().toISOString().slice(0, 10)}.json`, await store.exportieren(), 'application/json');
+      downloadText(`anerkennungspraemien-datenexport-${new Date().toISOString().slice(0, 10)}.json`, await store.exportieren(), 'application/json');
     } catch (e) {
       meldung(fehlerText(e), 'fehler');
     }
   }));
-  if (!istDemo) return;
-  inhalt.querySelector('#d-import').addEventListener('change', async (ev) => {
-    const datei = ev.target.files[0];
-    if (!datei) return;
-    ev.target.value = '';
-    if (!confirm('Alle aktuellen Daten in diesem Browser werden durch die Sicherung ersetzt. Fortfahren?')) return;
-    try {
-      store.importieren(await datei.text());
-      meldung('Sicherung eingespielt.', 'erfolg');
-    } catch (e) {
-      meldung(fehlerText(e), 'fehler');
-    }
-    await neuLaden();
-  });
-  inhalt.querySelector('#d-reset').addEventListener('click', async () => {
-    if (!confirm('Wirklich ALLE Daten in diesem Browser löschen und die Demo neu laden?')) return;
-    await store.zuruecksetzen({ demoDaten });
-    location.hash = '';
-    await neuLaden();
-  });
 }
 
 export async function render(el, ctx) {

@@ -90,7 +90,6 @@ function artikelKarteHtml(daten) {
   const medien = daten.medien ?? [];
   const seiten = medien.map((m) => MEDIEN[m].seite).join(' und ');
   return `
-    ${daten.demo ? `<p class="tipp">Demo: Beispielartikel. Im echten Betrieb stehen hier deine Artikel von ${esc(seiten)}.</p>` : ''}
     ${daten.warnung ? `<p class="hinweisbox">${esc(daten.warnung)}</p>` : ''}
     <p class="klein">${daten.artikel.length} Artikel von ${esc(seiten)}, davon ${offen} noch nicht erfasst.</p>
     ${daten.artikel.length ? `<div class="artikel-filter">

@@ -440,13 +440,8 @@ section.fehlerbox { border: 0; }
 .login-logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem 2rem; }
 .login-logos img { height: 40px; width: auto; }
 .login-intro p { margin: 0; max-width: 34rem; color: var(--text-leise); }
-.login-raster:has(> .demo) { max-width: 960px; }
-@media (min-width: 820px) { .login-raster:has(> .demo) { grid-template-columns: 1.2fr 1fr; align-items: start; } }
 .login-raster form label { margin-top: .6rem; }
 .login-raster form .btn-primaer { margin-top: 1rem; }
-.demo { background: var(--marke-hell); }
-.demo-liste { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
-.demo-knopf { justify-content: space-between; text-align: left; font-weight: 400; }
 
 /* ---------- Leistungen ---------- */
 .kategorie { display: grid; gap: .5rem; margin-bottom: 1rem; }
@@ -632,8 +627,6 @@ label.btn { margin: 0; font-weight: 600; }
 .pruefliste .fehlt strong { color: var(--gefahr); }
 
 .fuss { max-width: 1100px; margin: 2rem auto 5rem; padding: 0 1rem; color: var(--text-leise); font-size: .8rem; }
-.fuss-demo { display: none; }
-body.modus-demo .fuss-demo { display: block; }
 .fuss-links a { color: var(--text-leise); }
 
 /* Impressum, Datenschutz und der Hinweis zum Betreiber */
@@ -717,7 +710,6 @@ body.modus-demo .fuss-demo { display: block; }
 .abweichung { display: inline-block; margin-top: .15rem; font-size: .8rem; font-weight: 600; color: var(--warnung); }
 .medium-fest-hinweis { margin: -.25rem 0 1rem; }
 .medium-fest { margin: 0 0 .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.demo-frisch { border-color: var(--marke); border-style: dashed; }
 .zurueck-hinweis { display: inline-block; margin: .15rem 0; padding: .1rem .45rem; border-radius: 6px; font-size: .8rem; background: var(--gefahr-hell); color: var(--gefahr-text); }
 
 /* ---- Mein Monat: Kennzahlen, Verlauf, Bestätigungsdialog */

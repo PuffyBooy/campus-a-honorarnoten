@@ -1,6 +1,5 @@
-# Testet alles, veröffentlicht die Demo (Ordner public/) auf GitHub Pages und baut das Paket für World4You.
-# Einmalig in GitHub: Settings → Pages → Source: "GitHub Actions".
-name: Tests, Demo und Paket
+# Testet alles, baut das Paket für World4You und spielt es (wenn eingerichtet) dort ein.
+name: Tests und Paket
 
 on:
   push:
@@ -9,12 +8,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # nie mitten in einer Veröffentlichung abbrechen – neue Läufe warten
 concurrency:
-  group: pages
+  group: veroeffentlichen
   cancel-in-progress: false
 
 jobs:
@@ -77,20 +74,3 @@ jobs:
         if: steps.pruefen.outputs.an == '1'
         run: scripts/world4you-deploy.sh "${GITHUB_SHA::8}"
 
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      # Versionsnummer an JS/CSS anhängen, damit Browser nach einem Update
-      # nicht mehr die alten Dateien aus dem Cache verwenden.
-      - run: scripts/cache-bust.sh public "${GITHUB_SHA::8}"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: deployment
-        uses: actions/deploy-pages@v4

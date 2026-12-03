@@ -1,11 +1,10 @@
-// Anmelden / Zugang anfragen, dazu Schnellzugang zu den Demo-Konten.
+// Anmelden / Zugang anfragen.
 // Selbst registrieren geht nur mit einem Registrierungslink vom Admin (views/registrieren.js), sonst schaltet ein Admin Anfragen frei.
-import { DEMO_KONTEN, DEMO_PASSWORT } from '../demo-konten.js';
 import { esc } from '../lib/format.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
 import { ZUSTIMMUNG_TEXT, hinweisHtml } from '../lib/rechtliches.js';
 
-export function render(el, { store, istDemo, recht, nachAnmeldung }) {
+export function render(el, { store, recht, nachAnmeldung }) {
   el.innerHTML = `
     <div class="login-raster">
       <section class="login-intro">
@@ -75,17 +74,6 @@ export function render(el, { store, istDemo, recht, nachAnmeldung }) {
         ${recht && hinweisHtml(recht) ? `<aside class="hinweis-betreiber">${hinweisHtml(recht)}</aside>` : ''}
       </section>
 
-      ${istDemo ? `<section class="karte demo">
-        <h2>Demo-Zugänge</h2>
-        <p class="tipp">Passwort: <code>${esc(DEMO_PASSWORT)}</code> · Tipp: In zwei Tabs lassen sich zwei Rollen gleichzeitig testen.</p>
-        <ul class="demo-liste">
-          ${DEMO_KONTEN.map((k) => `
-            <li><button type="button" class="btn btn-breit demo-knopf${k.frisch ? ' demo-frisch' : ''}" data-email="${esc(k.email)}"
-                        ${k.frisch ? 'data-frisch' : ''}>
-              <span><strong>${esc(k.rolle)}</strong><br><span class="klein">${esc(k.text)} · ${esc(k.email)}</span></span>
-              <span aria-hidden="true">→</span></button></li>`).join('')}
-        </ul>
-      </section>` : ''}
     </div>`;
 
   const reiter = { anmelden: el.querySelector('#t-anmelden'), registrieren: el.querySelector('#t-registrieren') };
@@ -169,12 +157,10 @@ export function render(el, { store, istDemo, recht, nachAnmeldung }) {
     fehler.textContent = '';
     mitSperre(vergessen.querySelector('button[type=submit]'), async () => {
       try {
-        const r = await store.passwortVergessen(vergessen.email.value);
+        await store.passwortVergessen(vergessen.email.value);
         vergessen.querySelector('h2').insertAdjacentHTML('afterend', `<p class="erfolgbox" role="status">
           Falls es ein Konto mit <strong>${esc(vergessen.email.value.trim())}</strong> gibt, ist die E-Mail mit dem Link unterwegs.
-          Schau auch im Spam-Ordner nach.</p>
-          ${istDemo ? `<p class="hinweisbox">Demo: Es werden keine E-Mails verschickt. ${r?.demo_link
-            ? `<a href="${esc(r.demo_link)}">Link aus der E-Mail öffnen</a>` : 'Zu dieser Adresse gibt es kein aktives Konto.'}</p>` : ''}`);
+          Schau auch im Spam-Ordner nach.</p>`);
         vergessen.querySelectorAll('p:not(.erfolgbox):not(.hinweisbox):not(.login-vergessen), label, input, button[type=submit]').forEach((x) => x.remove());
       } catch (e) {
         fehler.textContent = fehlerText(e);
@@ -206,21 +192,4 @@ export function render(el, { store, istDemo, recht, nachAnmeldung }) {
     f.innerHTML = `<p class="erfolgbox" role="status"><strong>Anfrage gesendet.</strong> Du bekommst ein Startpasswort, sobald du freigeschaltet bist.</p>`;
   });
 
-  el.querySelectorAll('.demo-knopf').forEach((knopf) => knopf.addEventListener('click', () =>
-    mitSperre(knopf, async () => {
-      try {
-        // „Erstes Anmelden“: Konto jedes Mal neu anlegen, damit die Einrichtung immer zu sehen ist
-        if ('frisch' in knopf.dataset) await store.demoKontoFrisch(knopf.dataset.email);
-        const r = await store.anmelden(knopf.dataset.email, DEMO_PASSWORT);
-        if (r?.code_noetig) { // Konto mit Zwei-Faktor: weiter mit dem Code wie bei der normalen Anmeldung
-          panels.anmelden.email.value = knopf.dataset.email;
-          panels.anmelden.passwort.value = DEMO_PASSWORT;
-          codeZeigen(true);
-          return;
-        }
-        nachAnmeldung();
-      } catch (e) {
-        panels.anmelden.querySelector('.feldfehler').textContent = fehlerText(e);
-      }
-    })));
 }

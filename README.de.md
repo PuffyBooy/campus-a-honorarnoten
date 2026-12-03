@@ -5,7 +5,6 @@
 </p>
 
 <p align="center">
-  <a href="https://puffybooy.github.io/campus-a-honorarnoten/"><img src="https://img.shields.io/badge/Zur-Live--Demo-ff7a59?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live-Demo"></a>
   <img src="https://img.shields.io/badge/PHP-8.1+-0f1b33?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.1+">
   <img src="https://img.shields.io/badge/Ohne_Framework-ohne_Build--Schritt-0f1b33?style=for-the-badge&logo=javascript&logoColor=white" alt="Ohne Framework, ohne Build-Schritt">
 </p>
@@ -36,39 +35,12 @@ flowchart LR
     D --> E["✅ Bezahlt"]
 ```
 
-Die App läuft in zwei Betriebsarten – derselbe Code, nur die Datenhaltung ist anders:
+Die App läuft auf einem normalen Webspace mit PHP (z. B. World4You) mit gemeinsamer Datenbank (MySQL oder
+SQLite). Alle Rechte prüft der Server, E-Mails gehen automatisch hinaus. Anleitung:
+[Auf World4You installieren](#auf-world4you-installieren-echter-betrieb).
 
-| | **Demo** (GitHub Pages) | **Server** (World4You-Webspace) |
-|---|---|---|
-| Wofür | Herzeigen, Ausprobieren | echter Betrieb |
-| Daten | nur im jeweiligen Browser | gemeinsame Datenbank (MySQL oder SQLite) auf dem Webspace |
-| Rechte | nur im Browser geprüft | auf dem Server geprüft, nicht umgehbar |
-| E-Mails | keine | automatisch (neue Prämienabrechnungen, Bestätigungen, Zugangsdaten …) |
-| Anleitung | [Ausprobieren](#ausprobieren-demo) | [Auf World4You installieren](#auf-world4you-installieren-echter-betrieb) |
-
-Welche Betriebsart aktiv ist, steht in `public/js/modus.js`. Das Paket für World4You stellt diese
-Datei automatisch auf `MODUS = 'server'` – man muss nichts umstellen.
-
-## Ausprobieren (Demo)
-
-Auf der Startseite gibt es **Demo-Zugänge** für jede Rolle (Passwort jeweils `demo1234`):
-
-| Rolle | Konto | Was man sieht |
-|---|---|---|
-| Erstes Anmelden | `neu@demo.at` | „Konto einrichten“ wie mit einem Startpasswort – startet bei jedem Klick frisch |
-| Autor:in | `maria@demo.at` | Mein Monat (mit Rolle Redigieren), Meine Abrechnungen, Profil |
-| Redaktion | `redaktion@demo.at` | Bearbeiter-Terminal |
-| Buchhaltung | `buchhaltung@demo.at` | Bezahl-Terminal |
-| Admin | `admin@demo.at` | Admin-Terminal + alles andere |
-
-In den Demo-Daten warten zwei offene Zugangsanfragen (Sophie Neumann, Emil Huber) darauf,
-vom Admin freigeschaltet zu werden.
-
-**Tipp zum Vorführen:** Die Anmeldung gilt pro Browser-Tab. In einem Tab als Autor:in, im
-zweiten als Redaktion anmelden. Änderungen erscheinen im anderen Tab automatisch.
-
-Lokal starten: `npm run dev` → http://localhost:5173
-(Nicht per Doppelklick auf `index.html` öffnen – das blockiert der Browser.)
+Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), dann mit
+`npm run admin -- deine@email.at` das erste Admin-Konto anlegen.
 
 ## Ablauf
 
@@ -157,7 +129,7 @@ Lokal starten: `npm run dev` → http://localhost:5173
    deaktivieren oder löschen, Passwort zurücksetzen (neues Startpasswort), **E-Mail-Adresse ändern**
    (alte und neue Adresse bekommen eine Info-Mail). Prämienabrechnungen löschen
    (mit Löschprotokoll), Rechnungsempfänger, **Prämiensätze** und Datenschutzkontakt einstellen,
-   Sicherung herunterladen/einspielen, Demo zurücksetzen. Weicht ein eingereichter Betrag vom
+   Sicherung herunterladen/einspielen. Weicht ein eingereichter Betrag vom
    Standardsatz ab, sieht die Redaktion in der Detailansicht einen Hinweis.
    **Übersicht:** Die Admin-Startseite zeigt, was zu tun ist (zu prüfen, offen zur Zahlung, Anfragen,
    Konten, Fehler und Warnungen der letzten 7 Tage, jeweils anklickbar), die letzte Aktivität und den
@@ -223,7 +195,7 @@ Beim ersten Aufruf pro Person werden die Artikelseiten gelesen (6 gleichzeitig, 
 pro Aufruf – bei sehr vielen Artikeln kommen die restlichen Daten beim nächsten Mal dazu).
 Die Artikeldaten landen in der Datenbank, danach wird nur noch die Liste auf neue Artikel geprüft
 (höchstens alle 10 Minuten oder über „Liste aktualisieren“). Der Abruf läuft über den Server, weil der
-Browser fremde Seiten nicht auslesen darf. **In der Demo** (GitHub Pages) gibt es deshalb nur Beispielartikel.
+Browser fremde Seiten nicht auslesen darf.
 
 Baut campus-a-college.at seine Seiten um, muss das Auslesen angepasst werden. Leistungen lassen sich
 dann weiterhin von Hand eintragen.
@@ -244,8 +216,8 @@ dabei) oder – wo verfügbar – eine einzelne SQLite-Datei. Keine Zusatzpakete
 
 ### 2. Paket hochladen
 
-Das fertige Paket baut GitHub bei jedem Update auf `main` automatisch: unter **Actions → „Tests, Demo
-und Paket“ → letzter Lauf → Artifacts → `honorarnoten-world4you`** herunterladen und entpacken.
+Das fertige Paket baut GitHub bei jedem Update auf `main` automatisch: unter **Actions → „Tests und
+Paket“ → letzter Lauf → Artifacts → `honorarnoten-world4you`** herunterladen und entpacken.
 (Selbst bauen: `npm run paket` → `dist/world4you/` bzw. `dist/honorarnoten-world4you.zip`.)
 
 Den **gesamten Inhalt** per FTP (z. B. [FileZilla](https://filezilla-project.org), Zugangsdaten im
@@ -366,7 +338,7 @@ Datenbank gesichert, `app/daten` bleibt unangetastet. Nichts mehr von Hand hochl
    | `W4Y_ADRESSE` | optional: `https://deine-domain.at` – danach wird geprüft, ob die Seite antwortet |
 
 5. Fertig. Ab jetzt: **Änderung mergen → nach 2–3 Minuten ist sie online.** Den Stand sieht man unter
-   *Actions → „Tests, Demo und Paket“* (Schritt „Auf World4You veröffentlichen“). Von Hand neu
+   *Actions → „Tests und Paket“* (Schritt „Auf World4You veröffentlichen“). Von Hand neu
    veröffentlichen: dort *Run workflow*. Schlagen die Tests fehl, wird **nichts** veröffentlicht.
 
 Die private Schlüsseldatei danach sicher aufbewahren oder löschen – GitHub speichert sie verschlüsselt.
@@ -435,7 +407,7 @@ nginx statt Apache müssen die Regeln aus `.htaccess` in die Server-Konfiguratio
 ### Lokal ausprobieren
 
 ```bash
-npm run dev:server                 # http://127.0.0.1:3000 (PHP-Entwicklungsserver, ohne HTTPS)
+npm run dev                        # http://127.0.0.1:3000 (PHP-Entwicklungsserver, ohne HTTPS)
 npm run admin -- deine@email.at    # erstes Admin-Konto, zeigt das Startpasswort
 ```
 
@@ -470,30 +442,6 @@ Ergebnis (MariaDB, ein Kern): alle Funktionen **unter 100 ms**, z. B. Redaktion 
 Liste aller Abrechnungen 47 ms, Admin-Übersicht 24 ms, Protokoll 29 ms. Vorher brauchte die
 Redaktionsliste bei dieser Menge über 600 ms und schickte 18 MB an den Browser, jetzt rund 180 KB.
 
-## Demo auf GitHub Pages veröffentlichen
-
-1. In GitHub: **Settings → Pages → Source: „GitHub Actions“**.
-2. Auf `main` pushen (oder den Branch nach `main` mergen). Der Workflow
-   [`.github/workflows/pages.yml`](.github/workflows/pages.yml) testet und veröffentlicht `public/`.
-3. Adresse: `https://<benutzername>.github.io/campus-a-honorarnoten/`
-
-GitHub Pages ist bei **privaten Repositories** nur mit einem kostenpflichtigen GitHub-Plan
-verfügbar. Bei einem Gratis-Konto muss das Repo öffentlich sein.
-
-## Datenschutz und Grenzen der Demo
-
-Gilt nur für die Demo auf GitHub Pages – für den echten Betrieb den Server-Modus verwenden.
-
-- Alles bleibt im Browser des jeweiligen Geräts. Nichts wird an einen Server geschickt.
-  Keine externen Schriftarten oder CDNs, die Bibliotheken liegen in `public/vendor/`.
-- Passwörter werden gehasht gespeichert (PBKDF2). **Die Rollenrechte werden aber nur im
-  Browser geprüft.** Wer Zugriff auf das Gerät hat, kann die Daten im Browser-Speicher lesen.
-  Für echte IBANs und Adressen deshalb nur mit Server-Backend einsetzen.
-- Jeder Browser hat seine eigenen Daten: Was Maria auf ihrem Handy speichert, sieht die
-  Redaktion auf ihrem Laptop **nicht**. Das geht erst mit einem Server.
-- Die Datenhaltung der Demo steckt in [`public/js/store.js`](public/js/store.js), die des
-  Server-Modus in [`public/js/api.js`](public/js/api.js) (gleiche Funktionen, Aufrufe an den Server).
-
 ## Design anpassen
 
 Farben stehen oben in [`public/css/style.css`](public/css/style.css) (`--marke`, `--akzent` …).
@@ -503,8 +451,8 @@ Das Logo in [`public/index.html`](public/index.html) an der markierten Stelle ei
 ## Entwicklung
 
 ```bash
-npm run dev          # Demo lokal auf Port 5173
-npm run dev:server   # Server-Modus lokal auf Port 3000 (braucht PHP 8.1+)
+npm run dev          # lokal auf Port 3000 (braucht PHP 8.1+)
+npm run barrierefreiheit   # Barrierefreiheit prüfen (braucht Playwright und axe-core, siehe Skript)
 npm test             # alle Tests: Hilfsfunktionen, Server (Rechte, Abläufe, Schutz, E-Mails)
 HONORARE_PHP=php8.1 npm test   # dieselben Tests mit einer anderen PHP-Version
 HONORARE_TEST_MYSQL='{"host":"127.0.0.1","benutzer":"…","passwort":"…"}' npm test   # Server-Tests mit MySQL

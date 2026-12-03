@@ -1,5 +1,5 @@
 // Einstieg: Anmeldung, Navigation und Hash-Routing (funktioniert auf GitHub Pages)
-import { MODUS } from './modus.js';
+import * as store from './api.js';
 import { esc } from './lib/format.js';
 import { fehlerText, ladeAnzeige } from './lib/ui.js';
 import * as login from './views/login.js';
@@ -25,18 +25,11 @@ import { NEUESTE, ungesehen } from './lib/neuigkeiten.js';
 import { hinweisOffen, zustimmungHtml } from './lib/rechtliches.js';
 import { cookieBanner, gewaehlt } from './lib/cookies.js';
 import { nachweisHerunterladen } from './lib/nachweise.js';
-import { nurAnsehen } from './lib/ansicht.js';
 import { vorratLeeren } from './views/redaktion-detail.js';
 import { pushAusschalten, swRegistrieren } from './lib/push.js';
 import { wechselEnde, wechselStart } from './lib/messung.js';
 import { darstellungStarten } from './lib/darstellung.js';
 
-// Demo: Daten im Browser (store.js). Server: Daten über die API (api.js).
-const IST_DEMO = MODUS !== 'server';
-// beim „Als Person ansehen“ geht in der Demo nur Lesen (auf dem Server sperrt das der Server)
-const store = IST_DEMO ? nurAnsehen(await import('./store.js')) : await import('./api.js');
-const demoModul = IST_DEMO ? await import('./demo.js') : null;
-const demoDaten = demoModul?.demoDaten ?? null;
 
 const main = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -274,7 +267,7 @@ async function wartungSeite(pfad, text) {
   await renderNav(null, pfad);
   banner.innerHTML = '';
   if (pfad === 'impressum' || pfad === 'datenschutz') {
-    await rechtlichesSeite.render(main, { store, istDemo: IST_DEMO, seite: pfad, angemeldet: false }).catch(() => {});
+    await rechtlichesSeite.render(main, { store, seite: pfad, angemeldet: false }).catch(() => {});
     return;
   }
   main.innerHTML = `<section class="karte schmal wartung-seite" role="status">
@@ -286,7 +279,7 @@ async function wartungSeite(pfad, text) {
     </section>`;
   main.querySelector('#nochmal').addEventListener('click', render);
   main.querySelector('#admin-anmelden').addEventListener('click', () => login.render(main, {
-    store, istDemo: IST_DEMO, recht: null, nachAnmeldung: () => { history.replaceState(null, '', location.pathname + location.search); render(); },
+    store, recht: null, nachAnmeldung: () => { history.replaceState(null, '', location.pathname + location.search); render(); },
   }));
 }
 
@@ -324,8 +317,6 @@ function kontext(treffer, nutzer, lauf, f = null) {
     zaehlerStand: () => navZaehlerStand,
     navZaehler: () => navZaehlerAbruf ?? Promise.resolve(store.navZaehler()).catch(() => ({})),
     rechtVergessen: () => { rechtVorrat = null; },
-    demoDaten,
-    istDemo: IST_DEMO,
     istAktuell: () => lauf === renderZaehler,
   };
 }
@@ -399,7 +390,7 @@ async function render({ schnell = false } = {}) {
   hinweisBanner(nutzer, recht);
   if (pfad === 'impressum' || pfad === 'datenschutz') {
     ladeAnzeige(main);
-    await rechtlichesSeite.render(main, { store, istDemo: IST_DEMO, seite: pfad, angemeldet: Boolean(nutzer) }).catch((e) => {
+    await rechtlichesSeite.render(main, { store, seite: pfad, angemeldet: Boolean(nutzer) }).catch((e) => {
       main.innerHTML = `<section class="karte fehlerbox" role="alert"><p>${esc(fehlerText(e))}</p></section>`;
     });
     return;
@@ -438,7 +429,7 @@ async function render({ schnell = false } = {}) {
   }
 
   if (!nutzer) {
-    login.render(main, { store, istDemo: IST_DEMO, recht, nachAnmeldung: (ziel) => {
+    login.render(main, { store, recht, nachAnmeldung: (ziel) => {
       // aus dem Lesezeichen „＋1 redigiert“ gekommen: nach dem Anmelden gleich zählen
       const bleiben = /^(melden|zaehlen)(\/|$)/.test(pfad);
       history.replaceState(null, '', ziel ? '#/' + ziel : bleiben ? location.hash : location.pathname + location.search);
@@ -504,14 +495,7 @@ async function render({ schnell = false } = {}) {
 
 async function start() {
   darstellungStarten();
-  if (IST_DEMO && !window.crypto?.subtle) {
-    main.innerHTML = `<section class="karte fehlerbox"><h1>Nicht unterstützt</h1>
-      <p>Bitte die Seite über https (z. B. GitHub Pages) oder <code>npm run dev</code> öffnen –
-      nicht direkt als Datei.</p></section>`;
-    return;
-  }
-  document.body.classList.toggle('modus-demo', IST_DEMO);
-  await store.initialisieren({ demoDaten, demoAktualisieren: demoModul?.demoKontenAktualisieren });
+  await store.initialisieren();
   swRegistrieren(); // Handy-App: installierbar, Offline-Hinweis, Push-Mitteilungen
   window.addEventListener('hashchange', () => {
     window.scrollTo(0, 0);
@@ -522,14 +506,6 @@ async function start() {
   });
   // „Zum Inhalt springen“: der Hash ist hier die Adresse der Seite, deshalb den Fokus selbst setzen
   document.querySelector('.skip')?.addEventListener('click', (ev) => { ev.preventDefault(); main.focus(); });
-  // Demo: Änderung in einem anderen Tab -> neu zeichnen, außer man tippt gerade etwas.
-  // Auch die Login-Seite: sie zeigt den Betreiber-Hinweis, der im anderen Tab geändert worden sein kann
-  window.addEventListener('honorare:extern', () => {
-    const fokus = document.activeElement;
-    vorratLeeren(); // vorgeladene Abrechnungen der Redaktion sind jetzt vielleicht veraltet
-    rechtVorrat = null; // Betreiber-Angaben vielleicht geändert
-    if (!fokus?.closest('form')) render();
-  });
   // Seite kam aus dem Daten-Vorrat und im Hintergrund hat sich etwas geändert: still neu zeichnen –
   // aber nicht, solange jemand tippt oder ein Dialog offen ist (dann beim nächsten Seitenwechsel)
   let neuTimer;

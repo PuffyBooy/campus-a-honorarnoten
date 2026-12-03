@@ -1,6 +1,5 @@
 <?php
-// Geschäftslogik des Servers: dieselben Regeln wie in der Demo (public/js/store.js),
-// aber hier auf dem Server geprüft – im Browser lässt sich nichts umgehen.
+// Geschäftslogik des Servers: alle Regeln und Rechte werden hier geprüft – im Browser lässt sich nichts umgehen.
 declare(strict_types=1);
 
 const STANDARD_EMPFAENGER = [

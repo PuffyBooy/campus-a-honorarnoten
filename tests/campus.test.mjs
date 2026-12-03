@@ -32,13 +32,12 @@ test('Artikel-Adressen: nur echte Artikel auf campus-a-college.at', () => {
   assert.equal(artikelLink('javascript:alert(1)', 'X'), 'X');
   assert.match(artikelLink('https://www.campus-a-college.at/news/detail/x', 'Ansehen'),
     /^<a href="https:\/\/www\.campus-a-college\.at\/news\/detail\/x" target="_blank" rel="noopener noreferrer" title="[^"]+">Ansehen<\/a>$/);
-  assert.match(artikelLink('demo:artikel-1', 'Titel <b>', 'artikel-titel'),
-    /^<a href="https:\/\/www\.campus-a-college\.at\/" target="_blank" rel="noopener noreferrer" class="artikel-titel" title="Demo:[^"]+">Titel &lt;b&gt;<\/a>$/, 'Demo: Link zur Startseite');
+  assert.equal(artikelLink('demo:artikel-1', 'Titel <b>'), 'Titel &lt;b&gt;', 'keine Beispielartikel mehr');
 });
 
-test('hatArtikel: echte Artikel und Beispielartikel der Demo', () => {
+test('hatArtikel: nur echte Artikel', () => {
   assert.ok(hatArtikel('https://www.campus-a-college.at/news/detail/x'));
-  assert.ok(hatArtikel('demo:beitrag-1'));
+  assert.ok(!hatArtikel('demo:beitrag-1'));
   assert.ok(!hatArtikel(''));
   assert.ok(!hatArtikel(undefined));
   assert.ok(!hatArtikel('https://example.org/news/detail/x'));
@@ -121,7 +120,7 @@ test('Zwei Medien: Profil-Links und Artikel-Adressen von campus-a.at', async () 
   assert.equal(mediumVonArtikel('https://campus-a.at/news/detail/x-y'), null);
   assert.equal(artikelSuche('A B', 'campus-a'), 'https://campus-a.at/suchergebnisse?tx_solr%5Bq%5D=A%20B');
   assert.match(titelLink('', 'X', 'artikel-titel', 'campus-a'), /href="https:\/\/campus-a\.at\/suchergebnisse/);
-  assert.match(artikelLink('demo:campus-a-artikel-1', 'X', '', 'campus-a'), /href="https:\/\/campus-a\.at\/"/);
+  assert.match(artikelLink('https://campus-a.at/news/news-detail/x-y', 'X', '', 'campus-a'), /href="https:\/\/campus-a\.at\/news\/news-detail\/x-y"/);
   assert.equal(mediumName('campus-a'), 'campus a');
   assert.equal(mediumName(undefined), 'campus a college', 'ältere Einträge ohne Medium');
   assert.equal(mediumOder('quatsch'), 'college');

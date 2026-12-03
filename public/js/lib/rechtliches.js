@@ -1,5 +1,5 @@
 // Impressum, Datenschutzerklärung und der Hinweis, dass die App von jemandem betrieben wird, der nicht bei
-// campus a angestellt ist (gemeinsam für Demo und Server). Die Angaben zum Betreiber trägt der Admin unter
+// campus a angestellt ist . Die Angaben zum Betreiber trägt der Admin unter
 // Admin → Einstellungen ein. Die Texte sind eine Vorlage – keine Rechtsberatung.
 import { esc } from './format.js';
 
@@ -55,13 +55,12 @@ export function hinweisHtml(r) {
     Mehr in der <a href="#/datenschutz">Datenschutzerklärung</a>.`;
 }
 
-export function impressumHtml(r, { istDemo = false } = {}) {
+export function impressumHtml(r) {
   const b = betreiberOder(r.betreiber);
   const name = b.name || '[Name des Betreibers – unter Admin → Einstellungen eintragen]';
   const anschrift = b.anschrift || '[Anschrift]';
   return `
     <h1>Impressum</h1>
-    ${istDemo ? '<p class="hinweisbox">Demo-Version: Die Angaben unten sind Beispiele.</p>' : ''}
     <h2>Medieninhaber und Betreiber dieser App</h2>
     <p>${esc(name)}<br>${esc(anschrift).replace(/\n/g, '<br>')}
       ${b.email ? `<br>E-Mail: <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}
@@ -80,15 +79,13 @@ export function impressumHtml(r, { istDemo = false } = {}) {
     <p class="klein">Angaben gemäß § 5 E-Commerce-Gesetz und Offenlegung gemäß § 25 Mediengesetz.</p>`;
 }
 
-export function datenschutzHtml(r, { istDemo = false } = {}) {
+export function datenschutzHtml(r) {
   const b = betreiberOder(r.betreiber);
   const name = b.name || '[Name des Betreibers]';
   const kontakt = r.datenschutzKontakt || b.email;
   const firma = unternehmen(r);
   return `
     <h1>Datenschutzerklärung</h1>
-    ${istDemo ? `<p class="hinweisbox"><strong>Demo-Version:</strong> In der Demo bleiben alle Daten nur im Speicher dieses
-      Browsers und werden an niemanden geschickt. Der folgende Text gilt für die echte App auf dem Server.</p>` : ''}
     ${hinweisAktiv(b) ? `<aside class="hinweis-betreiber">${hinweisHtml(r).replace(/ Mehr in der <a[^>]*>Datenschutzerklärung<\/a>\./, '')}</aside>` : ''}
 
     <h2>1. Wer ist verantwortlich?</h2>

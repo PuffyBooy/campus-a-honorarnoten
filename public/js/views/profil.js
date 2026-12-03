@@ -23,7 +23,7 @@ function feld(name, label, wert, { typ = 'text', pflicht = true, attrs = '' } = 
     </div>`;
 }
 
-export async function render(el, { store, nutzer, navigate, neuLaden, istDemo }) {
+export async function render(el, { store, nutzer, navigate, neuLaden }) {
   const p = nutzer.profil;
   const istAutor = nutzer.rollen.includes('autor');
   const vollstaendig = store.profilVollstaendig(nutzer);
@@ -93,7 +93,6 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
         <form class="karte" id="mail-form">
           <h2>E-Mail-Benachrichtigungen</h2>
           <p class="tipp">An ${esc(nutzer.email)}. Wähle aus, worüber du per E-Mail informiert werden willst.</p>
-          ${istDemo ? '<p class="hinweisbox">In der Demo werden keine E-Mails verschickt – die Auswahl wird nur gespeichert.</p>' : ''}
           ${verfuegbareBenachrichtigungen(nutzer).map((b) => `
             <label class="check bestaetigen"><input type="checkbox" name="${esc(b.typ)}" ${bekommt(nutzer, b.typ) ? 'checked' : ''}> ${esc(b.text)}</label>`).join('')}
           <p><button class="btn abstand-oben" type="submit">Auswahl speichern</button></p>
@@ -131,8 +130,8 @@ export async function render(el, { store, nutzer, navigate, neuLaden, istDemo })
   el.querySelector('#darstellung').addEventListener('change', (ev) => darstellungSetzen(ev.target.value));
   el.querySelector('#p-nummer')?.addEventListener('click', async () => { if (await nummerAendern(store, naechste)) neuLaden(); });
 
-  appKarte(el.querySelector('#app-karte'), { store, istDemo });
-  if (el.querySelector('#ew-karte')) erweiterungKarte(el.querySelector('#ew-karte'), { store, istDemo });
+  appKarte(el.querySelector('#app-karte'), { store });
+  if (el.querySelector('#ew-karte')) erweiterungKarte(el.querySelector('#ew-karte'), { store });
 
   const form = el.querySelector('#profil-form');
   const setFehler = (name, t) => {
@@ -302,7 +301,7 @@ function zweiFaktor(el, { store, neuLaden }) {
 }
 
 /** Karte „Handy-App“: als App installieren und Push-Mitteilungen auf diesem Gerät */
-async function appKarte(box, { store, istDemo }) {
+async function appKarte(box, { store }) {
   const abo = await pushAbo().catch(() => null);
   if (!box.isConnected) return;
   const installiert = istInstalliert();
@@ -314,8 +313,7 @@ async function appKarte(box, { store, istDemo }) {
         : `<p>Im Browser-Menü <strong>„App installieren“</strong> bzw. <strong>„Zum Startbildschirm hinzufügen“</strong> wählen
           (Chrome, Edge, Samsung Internet; Android und Computer).</p>`;
   let push;
-  if (istDemo) push = '<p class="klein">Push-Mitteilungen gibt es nur in der echten App, nicht in der Demo.</p>';
-  else if (!pushMoeglich()) {
+  if (!pushMoeglich()) {
     push = istIos() && !installiert
       ? '<p class="klein">Auf dem iPhone kommen Push-Mitteilungen erst, wenn die App installiert ist (siehe oben, ab iOS 16.4).</p>'
       : '<p class="klein">Dieser Browser kann keine Push-Mitteilungen empfangen.</p>';
@@ -330,7 +328,7 @@ async function appKarte(box, { store, istDemo }) {
   box.innerHTML = `<h2>Handy-App und Push-Mitteilungen</h2>${install}<h3>Push-Mitteilungen auf diesem Gerät</h3>${push}
     <p class="tipp">Inhalte gehen nicht über den Push-Dienst von Google/Apple – das Gerät holt sie sich mit deiner Anmeldung
       direkt bei der App. Beim Abmelden wird das Gerät ausgetragen.</p>`;
-  const neu = () => appKarte(box, { store, istDemo });
+  const neu = () => appKarte(box, { store });
   // Chrome meldet erst etwas später, dass die App installiert werden kann
   if (!installiert && !kannInstallieren()) window.addEventListener('honorare:installierbar', () => { if (box.isConnected) neu(); }, { once: true });
   const fehler = (e) => meldung(fehlerText(e), 'fehler');

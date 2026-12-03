@@ -36,5 +36,4 @@ test('Impressum und Datenschutzerklärung', () => {
     assert.match(d, x);
   }
   assert.ok(!/<script/i.test(datenschutzHtml({ ...r, betreiber: { ...r.betreiber, zusatz_datenschutz: '<script>x</script>' } })), 'Zusatztext maskiert');
-  assert.match(datenschutzHtml(r, { istDemo: true }), /Demo-Version/);
 });
