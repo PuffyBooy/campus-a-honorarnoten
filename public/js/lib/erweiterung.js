@@ -113,7 +113,6 @@ export async function erweiterungKarte(box, { store }) {
 
     <details class="aufklapp" data-teil="chrome" ${offen.has('chrome') ? 'open' : ''}>
       <summary>Chrome-Erweiterung – mit Tastenkürzel</summary>
-      ${keinServer}
       <p>Symbol anklicken oder <kbd>Alt</kbd> + <kbd>Umschalt</kbd> + <kbd>R</kbd> – zählt im Hintergrund, ohne Fenster.</p>
       <p><button type="button" class="btn btn-primaer" id="ew-laden">Erweiterung herunterladen</button></p>
       ${ANLEITUNG_CHROME}
@@ -121,7 +120,6 @@ export async function erweiterungKarte(box, { store }) {
 
     <details class="aufklapp" data-teil="schluessel" ${offen.has('schluessel') ? 'open' : ''}>
       <summary>Claude, Kurzbefehle-App oder eigene Programme – mit Schlüssel</summary>
-      ${keinServer}
       <p>Mit deinem persönlichen Schlüssel kann jedes Programm für dich zählen – z. B. Claude („Ich habe Artikel 4311 redigiert“),
         ein iPhone-Kurzbefehl oder ein Skript.</p>
       ${s.vorhanden ? `<p class="klein">Schlüssel erstellt ${esc(formatZeitpunkt(s.erstellt_am))}${s.zuletzt_am
