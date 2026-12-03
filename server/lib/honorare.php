@@ -295,7 +295,7 @@ final class Honorare
         'redigierSchluessel', 'redigierSchluesselErstellen', 'redigierSchluesselWiderrufen', 'begruessungSpeichern', 'tutorialGesehen', 'mailStatus', 'ping', 'anfrageAnalyse', 'pushSchluessel', 'pushAbonnieren', 'pushAbmelden', 'pushAbholen', 'pushTest', 'notenDiesenMonat', 'abrechnungAbschicken', 'meineNoten', 'leistungenZurueckholen', 'abrechnungZurueckziehen',
         'alleNoten', 'redaktionListe', 'pruefInfo', 'ausgezahltImJahr', 'note', 'annehmen', 'ablehnen', 'betragKorrigieren', 'positionPruefen', 'kommentieren', 'kommentare', 'verlaufVon',
         'nachrichten', 'nachfragen', 'rueckfrageBeantworten', 'rueckfrageErledigt', 'navZaehler', 'ablaufZeiten', 'neuigkeitenGesehen', 'serverStatus', 'leistungstest', 'serverAktion', 'funktionstest', 'sicherungZurueckspielen', 'ansichtStarten', 'ansichtBeenden',
-        'offeneZahlungen', 'zahlungsavis', 'zahlungskonto', 'zahlungskontoSpeichern', 'pdfMailen', 'bezahlteNoten', 'bezahlteNotenSeit', 'alsBezahltMarkieren', 'alleAlsBezahltMarkieren',
+        'offeneZahlungen', 'zahlungsavis', 'zahlungskonto', 'zahlungskontoSpeichern', 'pdfMailen', 'bezahlteNoten', 'bezahlteNotenSeit', 'alsBezahltMarkieren', 'alleAlsBezahltMarkieren', 'kontoauszugAbgleichen',
         'anfragen', 'offeneAnfragenAnzahl', 'anfrageFreischalten', 'anfrageAblehnen', 'nutzerAnlegen', 'nutzerListe',
         'rollenSetzen', 'nutzerAktivSetzen', 'passwortZuruecksetzen', 'emailAendern', 'nutzerLoeschen', 'noteLoeschen',
         'loeschprotokoll', 'einstellungenSpeichern', 'statistik', 'exportieren',
@@ -1425,6 +1425,26 @@ final class Honorare
         $n = brauche($this->ctx, 'buchhaltung');
         pruefe(preg_match('/^\d{4}-\d{2}-\d{2}$/', s($datum)), 'Ungültiges Datum.');
         return noten_liste($this->db(), $n, "where status = 'bezahlt' and bezahlt_am >= ?", [s($datum)], 'bezahlt_am, nummer');
+    }
+
+    /**
+     * Kontoauszug (CAMT, z. B. aus George oder ELBA) abgleichen: welche Überweisungen gehören zu welchen
+     * Prämienabrechnungen? Ändert nichts – markiert wird danach mit alleAlsBezahltMarkieren (Buchungsdatum).
+     */
+    public function kontoauszugAbgleichen(mixed $inhalt = null): array
+    {
+        $db = $this->db();
+        brauche($this->ctx, 'buchhaltung');
+        $buchungen = kontoauszug_lesen(s($inhalt));
+        // offene und im letzten Jahr bezahlte (die werden als „schon bezahlt“ angezeigt)
+        $noten = array_map(fn ($z) => ['betrag' => euro((int) $z['cent'])] + $z, zeilen($db, "select n.id, n.nummer, n.status,
+                coalesce((select sum(np.betrag_cent) from note_positionen np where np.note_id = n.id), 0) cent
+            from noten n where n.status = 'angenommen' or (n.status = 'bezahlt' and n.bezahlt_am >= ?)
+            order by n.status, n.nummer", [date('Y-m-d', time() - 400 * 86400)]));
+        $r = kontoauszug_abgleichen($buchungen, $noten);
+        $this->log('info', 'zahlung', sprintf('Kontoauszug abgeglichen: %d Buchungen, %d passende Prämienabrechnungen',
+            count($buchungen), count(array_filter($r['treffer'], fn ($t) => $t['passt'] && $t['status'] === 'angenommen'))));
+        return ['buchungen' => count($buchungen), 'abgaenge' => count(array_filter($buchungen, fn ($b) => $b['abgang']))] + $r;
     }
 
     public function alsBezahltMarkieren(mixed $noteId = null, mixed $datum = null): array

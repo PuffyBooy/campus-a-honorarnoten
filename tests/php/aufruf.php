@@ -11,7 +11,7 @@ const ERLAUBT = [
     'iban_fehler', 'iban_formatieren', 'bic_gueltig', 'namensteil', 'initialen', 'honorarnote_nummer', 'profil_id_aus_link',
     'profil_link', 'medium_von_artikel', 'medium_oder', 'medium_name', 'konto_fehlt', 'rollen_normalisieren', 'darf_redigieren',
     'saetze_normalisieren', 'text_anzahl', 'art_normalisieren', 'liste_parsen', 'artikel_parsen', 'redigier_text', 'html_text',
-    'verbundene_medien', 'betrag_text', 'datum_text',
+    'verbundene_medien', 'betrag_text', 'datum_text', 'kontoauszug_lesen', 'kontoauszug_abgleichen', 'nummer_im_text',
 ];
 
 $aufrufe = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);

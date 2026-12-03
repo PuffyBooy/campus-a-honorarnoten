@@ -44,7 +44,7 @@ const LESEN = new Set(['einstellungen', 'ablaufZeiten', 'meineLeistungen', 'mein
   'offeneZahlungen', 'bezahlteNoten', 'bezahlteNotenSeit', 'zahlungskonto', 'nutzerListe', 'anfragen', 'offeneAnfragenAnzahl',
   'registrierungslinks', 'dashboard', 'protokoll', 'sicherungen', 'mailEinstellungen', 'wartung', 'statistik', 'loeschprotokoll']);
 // immer frisch, ändern aber nichts (Vorrat bleibt)
-const NEUTRAL = new Set(['passkeys', 'passkeyAnmeldenStarten', 'passkeyRegistrierenStarten', 'redigierStand', 'redigierUebersicht', 'redigierSchluessel', 'aktuellerNutzer', 'navZaehler', 'rechtliches', 'nachweisLaden', 'zahlungsavis', 'serverStatus', 'anfrageAnalyse',
+const NEUTRAL = new Set(['kontoauszugAbgleichen', 'passkeys', 'passkeyAnmeldenStarten', 'passkeyRegistrierenStarten', 'redigierStand', 'redigierUebersicht', 'redigierSchluessel', 'aktuellerNutzer', 'navZaehler', 'rechtliches', 'nachweisLaden', 'zahlungsavis', 'serverStatus', 'anfrageAnalyse',
   'ping', 'mailStatus', 'pushSchluessel', 'leistungstest', 'funktionstest', 'exportieren', 'sicherungHerunterladen', 'einladungPruefen',
   'pdfMailen', 'testMail']);
 const VORRAT_MAX_MS = 10 * 60000; // älter: nicht mehr zeigen, neu holen
@@ -202,6 +202,7 @@ export const pdfMailen = f('pdfMailen');
 export const bezahlteNoten = f('bezahlteNoten');
 export const alsBezahltMarkieren = f('alsBezahltMarkieren');
 export const alleAlsBezahltMarkieren = f('alleAlsBezahltMarkieren');
+export const kontoauszugAbgleichen = f('kontoauszugAbgleichen');
 export const bezahlteNotenSeit = f('bezahlteNotenSeit');
 
 // Admin

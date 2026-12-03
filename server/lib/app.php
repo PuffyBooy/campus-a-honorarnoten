@@ -15,6 +15,7 @@ require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/pdf.php';
 require_once __DIR__ . '/nachweise.php';
 require_once __DIR__ . '/mail-vorlagen.php';
+require_once __DIR__ . '/kontoauszug.php';
 require_once __DIR__ . '/honorare.php';
 require_once __DIR__ . '/betrieb.php';
 require_once __DIR__ . '/kommandozentrale.php';

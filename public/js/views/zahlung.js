@@ -1,6 +1,7 @@
 // Buchhaltung: angenommene Prämienabrechnungen nach Kalenderwoche. Pro Woche alle als ein PDF
 // herunterladen oder an sich selbst mailen, SEPA-Datei für die Sammelüberweisung, Woche als bezahlt markieren.
-// Dazu jede Abrechnung einzeln (PDF/Word) oder alle als eigene Dateien in einen Ordner.
+// Dazu jede Abrechnung einzeln (PDF/Word) oder alle als eigene Dateien in einen Ordner, und den Kontoauszug
+// einlesen: passende Überweisungen werden mit dem Buchungsdatum als bezahlt markiert.
 import { esc, formatDatum, formatEuro, formatMonat, heuteIso, vollerName } from '../lib/format.js';
 import { kalenderwoche, nachWoche, wocheText } from '../lib/woche.js';
 import { base64, honorarnotenPdfBytes, honorarnotenPdfHerunterladen } from '../lib/beleg.js';
@@ -57,6 +58,88 @@ async function pdfMailen(store, noten, dateiname, titel) {
   const bytes = await honorarnotenPdfBytes(noten);
   const r = await store.pdfMailen(dateiname, base64(bytes), titel);
   meldung(`PDF an ${r.an} geschickt.`, 'erfolg');
+}
+
+/** Ergebnis des Kontoauszugs: passende Überweisungen zum Markieren, dazu was nicht passt */
+function kontoauszugHtml(r, dateiname) {
+  const offen = r.treffer.filter((t) => t.status === 'angenommen');
+  const passend = offen.filter((t) => t.passt);
+  const abweichend = offen.filter((t) => !t.passt);
+  const schon = r.treffer.filter((t) => t.status === 'bezahlt');
+  const sammel = r.ohne.some((o) => o.sammel);
+  return `
+    <div class="kopfzeile"><h2>Kontoauszug: ${esc(dateiname)}</h2>
+      <button type="button" class="btn btn-klein" data-ka-schliessen>Schließen</button></div>
+    <p class="klein">${r.buchungen} Buchungen, davon ${r.abgaenge} Überweisungen vom Konto.</p>
+    ${passend.length ? `<form id="ka-form">
+      <h3>Passt: ${passend.length} ${passend.length === 1 ? 'Prämienabrechnung' : 'Prämienabrechnungen'}</h3>
+      <p class="tipp">Nummer und Betrag stimmen. Markiert wird mit dem Buchungsdatum aus dem Kontoauszug.</p>
+      <table class="tabelle"><thead><tr><th><span class="offscreen">Auswählen</span></th><th>Nummer</th><th>Empfänger:in</th><th>Gebucht</th><th class="rechts">Betrag</th></tr></thead>
+        <tbody>${passend.map((t) => `<tr>
+          <td><input type="checkbox" name="note" value="${esc(t.note_id)}" data-datum="${esc(t.datum)}" checked aria-label="${esc(t.nummer)} als bezahlt markieren"></td>
+          <td data-label="Nummer" class="nummer">${esc(t.nummer)}</td>
+          <td data-label="Empfänger:in">${esc(t.name || '–')}</td>
+          <td data-label="Gebucht">${esc(t.datum ? formatDatum(t.datum) : '–')}</td>
+          <td data-label="Betrag" class="rechts">${esc(formatEuro(t.betrag))}</td></tr>`).join('')}</tbody></table>
+      <button type="submit" class="btn btn-erfolg abstand-oben">Ausgewählte als bezahlt markieren</button>
+    </form>` : '<p class="hinweisbox">Keine Überweisung passt zu einer offenen Prämienabrechnung.</p>'}
+    ${abweichend.length ? `<h3>Betrag weicht ab – bitte prüfen</h3>
+      <ul>${abweichend.map((t) => `<li><span class="nummer">${esc(t.nummer)}</span>: überwiesen ${esc(formatEuro(t.betrag))},
+        Abrechnung ${esc(formatEuro(t.betrag_note))}${t.datum ? ` (gebucht ${esc(formatDatum(t.datum))})` : ''}</li>`).join('')}</ul>` : ''}
+    ${schon.length ? `<p class="klein">Schon als bezahlt markiert: ${schon.map((t) => esc(t.nummer)).join(', ')}.</p>` : ''}
+    ${r.ohne.length ? `<details><summary>${r.ohne.length} ${r.ohne.length === 1 ? 'Überweisung' : 'Überweisungen'} ohne passende Prämienabrechnung</summary>
+      ${sammel ? '<p class="hinweisbox">Darunter ist eine Sammelbuchung ohne Einzelposten. Im Online-Banking beim Export die Einzelposten mitnehmen (z. B. „CAMT.054“ oder „mit Details“), dann lassen sich die einzelnen Abrechnungen zuordnen.</p>' : ''}
+      <ul class="klein">${r.ohne.slice(0, 50).map((o) => `<li>${esc(o.datum ? formatDatum(o.datum) : '–')} · ${esc(formatEuro(o.betrag))} · ${esc(o.name || '')} ${esc(o.text)}</li>`).join('')}</ul>
+    </details>` : ''}`;
+}
+
+/** Datei wählen, beim Server abgleichen, Ergebnis zeigen; markieren gruppiert nach Buchungsdatum */
+function kontoauszugBinden(inhalt, { store, neuLaden }) {
+  const box = inhalt.querySelector('#ka-ergebnis');
+  const eingabe = inhalt.querySelector('#ka-datei');
+  if (!box || !eingabe) return;
+  inhalt.querySelector('#ka-waehlen').addEventListener('click', () => eingabe.click());
+  eingabe.addEventListener('change', async () => {
+    const datei = eingabe.files[0];
+    eingabe.value = '';
+    if (!datei) return;
+    box.hidden = false;
+    box.innerHTML = '<p class="laden">Kontoauszug wird gelesen …</p>';
+    let r;
+    try {
+      r = await store.kontoauszugAbgleichen(await datei.text());
+    } catch (e) {
+      box.innerHTML = `<p class="fehlerbox">${esc(fehlerText(e))}</p>`;
+      return;
+    }
+    box.innerHTML = kontoauszugHtml(r, datei.name);
+    box.querySelector('h2')?.setAttribute('tabindex', '-1');
+    box.querySelector('h2')?.focus();
+    box.querySelector('[data-ka-schliessen]').addEventListener('click', () => { box.hidden = true; box.innerHTML = ''; });
+    box.querySelector('#ka-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const gewaehlt = [...ev.currentTarget.querySelectorAll('input[name=note]:checked')];
+      if (!gewaehlt.length) { meldung('Bitte mindestens eine Prämienabrechnung auswählen.', 'fehler'); return; }
+      const nachDatum = new Map();
+      for (const c of gewaehlt) {
+        const d = c.dataset.datum && c.dataset.datum <= heuteIso() ? c.dataset.datum : heuteIso();
+        nachDatum.set(d, [...(nachDatum.get(d) ?? []), c.value]);
+      }
+      mitSperre(ev.currentTarget.querySelector('button[type=submit]'), async () => {
+        let fertig = 0;
+        try {
+          for (const [datum, ids] of nachDatum) {
+            await store.alleAlsBezahltMarkieren(ids, datum);
+            fertig += ids.length;
+          }
+          meldung(`${fertig} ${fertig === 1 ? 'Prämienabrechnung' : 'Prämienabrechnungen'} als bezahlt markiert.`, 'erfolg');
+        } catch (e) {
+          meldung(`${fertig ? `${fertig} markiert, dann: ` : ''}${fehlerText(e)}`, 'fehler');
+        }
+        await neuLaden();
+      });
+    });
+  });
 }
 
 /** SEPA-Datei (pain.001) für die Noten einer Woche: Ausführungsdatum abfragen, dann herunterladen */
@@ -118,6 +201,15 @@ async function anzeigen(inhalt, ctx, bezahlt) {
       <div class="kennzahl"><span class="kennzahl-titel">Zahlungskonto</span>
         ${konto.iban ? `<strong class="kennzahl-text">${esc(konto.name)}</strong><span class="klein mono">…${esc(konto.iban.slice(-4))}</span>`
           : '<span class="klein">Noch nicht eingetragen (Admin → Einstellungen). Nötig für die SEPA-Datei.</span>'}</div>
+    </section>
+    <section class="karte kontoauszug">
+      <h2>Kontoauszug einlesen</h2>
+      <p>Den Kontoauszug aus dem Online-Banking (George, ELBA …) als <strong>CAMT-Datei</strong> (XML, z. B. „CAMT.053“)
+        herunterladen und hier auswählen. Die App findet die Überweisungen zu den Prämienabrechnungen und markiert sie
+        mit dem Buchungsdatum als bezahlt. Vorher siehst du, was passt.</p>
+      <button type="button" class="btn" id="ka-waehlen">Kontoauszug auswählen …</button>
+      <input type="file" id="ka-datei" accept=".xml,application/xml,text/xml" hidden>
+      <div id="ka-ergebnis" class="abstand-oben" aria-live="polite" hidden></div>
     </section>`}
     ${wochen.length ? `
       <div class="kopfzeile">
@@ -130,6 +222,7 @@ async function anzeigen(inhalt, ctx, bezahlt) {
       ${wochen.map((g) => wochenKarte(g, bezahlt)).join('')}`
     : `<section class="karte"><p>${bezahlt ? `In den letzten ${WOCHEN_ZURUECK} Wochen wurde nichts bezahlt.` : 'Keine offenen Abrechnungen. 🎉'}</p></section>`}`;
 
+  if (!bezahlt) kontoauszugBinden(inhalt, ctx);
   const pdfFehler = (e) => { console.error(e); meldung(`PDF konnte nicht erstellt werden: ${fehlerText(e)}`, 'fehler'); };
   inhalt.querySelector('#z-alle-pdf')?.addEventListener('click', (ev) => mitSperre(ev.currentTarget,
     () => honorarnotenPdfHerunterladen(noten, `Praemienabrechnungen_${bezahlt ? 'bezahlt' : 'offen'}_${heuteIso()}.pdf`).catch(pdfFehler)));

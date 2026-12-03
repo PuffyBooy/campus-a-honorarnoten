@@ -2,6 +2,12 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-03d', datum: '2026-12-03', titel: 'Kontoauszug einlesen',
+    punkte: [
+      ['buchhaltung', 'Unter Zahlung → Offen den Kontoauszug als CAMT.053-Datei aus dem Online-Banking wählen. Überweisungen mit der Nummer einer Prämienabrechnung im Verwendungszweck werden erkannt und lassen sich mit dem Buchungsdatum als bezahlt markieren.'],
+    ],
+  },
+  {
     id: '2026-12-03c', datum: '2026-12-03', titel: 'Anmelden mit Passkey',
     punkte: [
       ['', 'Unter Mein Profil → „Passkeys“ einen Passkey anlegen. Danach meldest du dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an – ohne Passwort und ohne Code aus der Authenticator-App.'],
