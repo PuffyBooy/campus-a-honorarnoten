@@ -307,7 +307,7 @@ input:focus, select:focus, textarea:focus { outline-offset: 0; }
 }
 .btn:hover { background: var(--marke-hell); }
 .btn:disabled { opacity: .6; cursor: progress; }
-.btn-primaer { background: var(--marke); border-color: var(--marke); color: var(--marke-kontrast); text-transform: uppercase; letter-spacing: .03em; }
+.btn-primaer { background: var(--marke); border-color: var(--marke); color: var(--marke-kontrast); }
 .btn-primaer:hover { background: var(--marke-dunkel); border-color: var(--marke-dunkel); }
 .btn-erfolg { background: var(--erfolg-fest); border-color: var(--erfolg-fest); color: #fff; }
 .btn-erfolg:hover { background: color-mix(in srgb, var(--erfolg-fest) 85%, #000); }
@@ -977,4 +977,149 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 /* weniger Bewegung, wenn am Gerät so eingestellt */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Übersichtlicher: Hinweise oben, Cookies, Ablauf, Erklärungen ---------- */
+/* Hinweise nach dem Anmelden: je eine schmale Zeile statt großer Kästen */
+.neu-banner { padding: .3rem .4rem .3rem .9rem; font-size: .92rem; }
+.neu-banner a { color: inherit; font-weight: 600; }
+.schliessen-knopf {
+  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: inherit;
+  font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; opacity: .75;
+}
+.schliessen-knopf:hover { opacity: 1; background: rgb(0 0 0 / 8%); }
+.banner-bereich .hinweis-betreiber { padding: .45rem .5rem .45rem .9rem; }
+.banner-bereich .hinweis-betreiber > details { flex: 1 1 26rem; }
+.hinweis-kurz summary { cursor: pointer; list-style: none; }
+.hinweis-kurz summary::-webkit-details-marker { display: none; }
+.hinweis-kurz .mehr-lesen { text-decoration: underline; white-space: nowrap; font-weight: 600; }
+.hinweis-kurz[open] .mehr-lesen { display: none; }
+.hinweis-kurz p { margin: .5rem 0 0; }
+/* Cookie-Auswahl: kleine Karte unten statt breiter Leiste */
+.cookie-banner {
+  inset: auto auto 1rem 1rem; max-width: 26rem; border-radius: var(--radius); border-top: 0;
+  border-left: 4px solid var(--marke); padding: .75rem 1rem; box-shadow: 0 6px 30px rgb(0 0 0 / 22%);
+}
+.cookie-banner h2 { font-size: 1rem; margin-bottom: .2rem; }
+.cookie-banner p { font-size: .88rem; }
+.cookie-details { font-size: .9rem; }
+@media (max-width: 599px) {
+  .cookie-banner { inset: auto .5rem calc(.5rem + env(safe-area-inset-bottom)) .5rem; max-width: none; }
+  body.mit-unterleiste .cookie-banner { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+.login-hinweis { margin: 1rem 0 0; font-size: .85rem; }
+/* ⓘ mit kurzer Erklärung */
+.info-knopf {
+  display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin: 0 .2rem; padding: 0; vertical-align: .05em;
+  border: 1.5px solid currentColor; border-radius: 50%; background: none; color: var(--marke); cursor: pointer;
+  font: italic 700 .75rem/1 Georgia, serif;
+}
+.info-knopf:hover { background: var(--marke-hell); }
+/* größere Tippfläche, ohne das Layout zu verschieben */
+.info-knopf { position: relative; }
+.info-knopf::after { content: ""; position: absolute; inset: -10px; }
+.info-text {
+  position: fixed; inset: auto; margin: 0; padding: .65rem .8rem; border: 1px solid var(--rand); border-radius: 10px;
+  background: var(--flaeche); color: var(--text); box-shadow: 0 8px 30px rgb(0 0 0 / 20%);
+  font-size: .88rem; font-weight: 400; font-style: normal; line-height: 1.45; text-align: left; white-space: normal; letter-spacing: 0; text-transform: none;
+}
+/* kurze Erklärung unter der Überschrift einer Seite */
+.seiten-intro { margin: -.25rem 0 1rem; color: var(--text-leise); max-width: 46rem; }
+
+/* ---- Mein Monat: Ablauf in vier Schritten */
+.ablauf {
+  list-style: none; counter-reset: schritt; padding: 0; margin: 0 0 1rem;
+  display: grid; gap: .5rem; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ablauf > li {
+  counter-increment: schritt; position: relative; display: flex; flex-direction: column; gap: .1rem;
+  background: var(--flaeche); border-radius: var(--radius); box-shadow: var(--schatten); padding: .8rem 1rem .8rem 3rem;
+}
+.ablauf > li::before {
+  content: counter(schritt); position: absolute; left: .9rem; top: .85rem; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: .85rem; font-weight: 700;
+  background: var(--flaeche-tief); color: var(--text-leise);
+}
+.ablauf > li.aktiv { background: var(--marke-fest); color: #fff; }
+.ablauf > li.aktiv::before { background: #fff; color: var(--marke-fest); }
+.ablauf > li.aktiv .klein, .ablauf > li.aktiv .ablauf-titel, .ablauf > li.aktiv a { color: rgb(255 255 255 / 88%); }
+.ablauf > li.erledigt::before { content: "✓"; background: var(--erfolg-hell); color: var(--erfolg-text); }
+.ablauf > li.laeuft::before { background: var(--warnung-hell); color: var(--warnung-text); }
+.ablauf-titel { font-size: .8rem; font-weight: 600; color: var(--text-leise); }
+.ablauf strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .ablauf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) {
+  .ablauf > li { padding: .6rem .7rem .6rem 2.5rem; }
+  .ablauf > li::before { left: .6rem; top: .65rem; width: 1.4rem; height: 1.4rem; font-size: .78rem; }
+  .ablauf strong { font-size: 1.1rem; }
+}
+.karte-intro { margin: -.25rem 0 .75rem; }
+.leer-klein { color: var(--erfolg-text); background: var(--erfolg-leise); border-radius: 8px; padding: .6rem .8rem; margin: 0 0 .5rem; }
+#artikel-alle { margin: .25rem 0 .5rem; }
+/* „von Hand erfassen“ klappt das Formular auf */
+.hand-erfassen { margin-top: 1rem; border-top: 1px solid var(--rand); padding-top: .75rem; }
+.hand-erfassen > summary {
+  cursor: pointer; font-weight: 700; color: var(--marke); display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem;
+  padding: .35rem 0; list-style: none;
+}
+.hand-erfassen > summary::-webkit-details-marker { display: none; }
+.hand-erfassen > summary::before { content: "＋"; font-weight: 700; }
+.hand-erfassen[open] > summary::before { content: "−"; }
+.hand-erfassen > summary .klein { font-weight: 400; color: var(--text-leise); }
+.hand-erfassen > form { margin-top: .75rem; }
+#artikel-karte > .klein:last-child, #artikel-inhalt > .link-knopf { font-size: .88rem; }
+/* gesammelte Beiträge: leise Aktionen statt vieler Knöpfe */
+.position-aktionen { gap: 1rem; font-size: .88rem; }
+.link-gefahr { color: var(--gefahr); }
+.leer-karte h2 { margin-bottom: .35rem; }
+/* am Handy: wer schon gesammelt hat, sieht zuerst die Liste mit „Einreichen“ */
+@media (max-width: 899px) { .spalten.gesammelt-zuerst > #abrechnungen { order: -1; } }
+/* Redaktion: nichts zu prüfen */
+.alles-geprueft ul { list-style: none; padding: 0; margin: .75rem 0 0; }
+.alles-geprueft li + li { margin-top: .25rem; }
+.leer-symbol { font-size: 2.25rem; margin: 0 0 .25rem; }
+#r-sammel-tipp { color: var(--text-leise); }
+
+/* ---- Handy: Leiste unten mit den wichtigsten Seiten */
+.unterleiste { display: none; }
+@media (max-width: 799px) {
+  body.mit-unterleiste .unterleiste {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--flaeche); border-top: 1px solid var(--rand); box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
+    padding: .2rem .25rem calc(.2rem + env(safe-area-inset-bottom));
+  }
+  .unterleiste > a, .unterleiste > button {
+    flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: .1rem;
+    padding: .35rem .1rem; min-height: 52px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+    color: var(--text-leise); font: inherit; font-size: .7rem; font-weight: 600; text-decoration: none;
+  }
+  .unterleiste > a span:not(.zaehler), .unterleiste > button span:not(.zaehler) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unterleiste [aria-current="page"], .unterleiste [aria-expanded="true"] { color: var(--marke); background: var(--marke-hell); }
+  .unterleiste .zaehler { position: absolute; top: .15rem; left: calc(50% + .45rem); background: var(--marke-fest); color: #fff; font-size: .68rem; }
+  body.mit-unterleiste { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  /* Kopfzeile ohne Menü-Knopf; „Mehr“ unten öffnet das ganze Menü als Blatt über der Leiste */
+  body.mit-unterleiste .menue-knopf { display: none; }
+  body.mit-unterleiste.menue-offen .nav {
+    position: fixed; left: 0; right: 0; bottom: calc(3.9rem + env(safe-area-inset-bottom)); z-index: 39;
+    max-height: 75vh; overflow: auto; padding: .75rem 1rem; background: var(--kopf);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
+  }
+  body.mit-unterleiste .tour { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+}
+@media print { .unterleiste { display: none !important; } }
+@media (max-width: 799px) { body.mit-unterleiste .meldungen { bottom: calc(4.75rem + env(safe-area-inset-bottom)); z-index: 45; } }
+/* Admin: Seiten eines Bereichs als kleine Reiter unter den Bereichen */
+.unterreiter { display: flex; flex-wrap: wrap; gap: .35rem; margin: -.4rem 0 1rem; }
+.unterreiter a {
+  padding: .35rem .8rem; border-radius: 999px; background: var(--flaeche-tief); color: var(--text);
+  font-size: .88rem; font-weight: 600; text-decoration: none;
+}
+.unterreiter a:hover { background: var(--marke-hell); }
+.unterreiter a[aria-current="page"] { background: var(--marke-fest); color: #fff; }
+.unterreiter a[aria-current="page"] .zaehler { background: #fff; color: var(--marke-fest); }
+.neu-banner { flex-wrap: nowrap; }
+@media (max-width: 799px) {
+  .unterleiste > a, .unterleiste > button { font-size: .66rem; letter-spacing: -.01em; padding-inline: 0; }
+  /* die Leiste unten führt schon dorthin */
+  body.mit-unterleiste .nur-breit { display: none; }
 }

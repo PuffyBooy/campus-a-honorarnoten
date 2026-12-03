@@ -10,7 +10,7 @@ import {
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { bestaetigen, fehlerText, meldung, mitSperre } from '../lib/ui.js';
+import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
 import { mitNummer, nummerAendern } from '../lib/nummer-aendern.js';
 import {
@@ -31,8 +31,8 @@ function tageBisMonatsende(iso) {
 function monatsHinweis(heute) {
   const tage = tageBisMonatsende(heute);
   const wann = tage === 0 ? 'Heute ist Monatsende.' : tage <= 3 ? `Noch ${anzahlText(tage, 'Tag', 'Tage')} bis Monatsende.` : '';
-  return `<p class="hinweisbox monat-hinweis"><strong>Bitte nur einmal am Monatsende einreichen.</strong>
-    Alles hier ist schon sicher am Server gespeichert. Du kannst den ganzen Monat weiter sammeln und ändern. ${esc(wann)}</p>`;
+  return `<p class="hinweisbox monat-hinweis"><strong>Erst am Monatsende einreichen.</strong>
+    Bis dahin ist alles sicher gespeichert und du kannst weiter sammeln und ändern. ${esc(wann)}</p>`;
 }
 
 const satzText = (satz) => (satz != null ? formatBetragPlain(satz) : '');
@@ -58,7 +58,8 @@ function waehlbareMedien(nutzer, p) {
 }
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
-const artikelFilter = { medium: '', suche: '', nurOffen: false };
+const artikelFilter = { medium: '', suche: '', nurOffen: true, alle: false };
+const ARTIKEL_ANFANG = 8; // so viele Artikel zuerst, der Rest auf Knopfdruck
 
 function artikelListeHtml(daten) {
   const q = artikelFilter.suche.trim().toLowerCase();
@@ -66,9 +67,14 @@ function artikelListeHtml(daten) {
     .filter(({ a }) => !artikelFilter.medium || a.medium === artikelFilter.medium)
     .filter(({ a }) => !artikelFilter.nurOffen || !a.erfasst)
     .filter(({ a }) => !q || [a.titel, a.ressort, a.kategorie].some((x) => String(x ?? '').toLowerCase().includes(q)));
-  if (!treffer.length) return '<p class="klein">Keine Artikel gefunden.</p>';
+  if (!treffer.length) {
+    return artikelFilter.nurOffen && !q
+      ? '<p class="leer-klein">✓ Alle deine Artikel sind schon erfasst.</p>'
+      : '<p class="klein">Keine Artikel gefunden.</p>';
+  }
+  const sichtbar = artikelFilter.alle || q ? treffer : treffer.slice(0, ARTIKEL_ANFANG);
   return `<ul class="artikel-liste">
-      ${treffer.map(({ a, i }) => `
+      ${sichtbar.map(({ a, i }) => `
         <li class="artikel${a.erfasst ? ' erfasst' : ''}">
           <span>
             <strong>${artikelLink(a.url, a.titel, '', a.medium)}</strong><br>
@@ -77,21 +83,24 @@ function artikelListeHtml(daten) {
           ${a.erfasst ? '<span class="badge badge-bezahlt">erfasst</span>'
             : `<button type="button" class="btn btn-klein" data-uebernehmen="${i}">Übernehmen</button>`}
         </li>`).join('')}
-    </ul>`;
+    </ul>
+    ${sichtbar.length < treffer.length ? `<button type="button" class="btn btn-klein" id="artikel-alle">Alle ${treffer.length} anzeigen</button>` : ''}`;
 }
 
 function artikelKarteHtml(daten) {
   if (!daten) return '<p class="klein" role="status">Artikel werden geladen … Beim ersten Mal kann das bis zu einer Minute dauern.</p>';
   if (daten.fehler) return `<p class="fehlerbox" role="alert">${esc(daten.fehler)}</p><button type="button" class="link-knopf" id="artikel-neu">Erneut versuchen</button>`;
   if (!daten.verknuepft) {
-    return '<p class="klein">Trag im <a href="#/profil">Profil</a> den Link zu deiner Profilseite auf campus-a-college.at oder campus-a.at ein, dann erscheinen hier alle deine Artikel.</p>';
+    return `<p class="klein">Trag im <a href="#/profil">Profil</a> den Link zu deiner Autor:innen-Seite auf campus-a-college.at
+      oder campus-a.at ein. Dann erscheinen hier alle deine Artikel und du übernimmst sie mit einem Klick.</p>`;
   }
   const offen = daten.artikel.filter((a) => !a.erfasst).length;
   const medien = daten.medien ?? [];
   const seiten = medien.map((m) => MEDIEN[m].seite).join(' und ');
   return `
     ${daten.warnung ? `<p class="hinweisbox">${esc(daten.warnung)}</p>` : ''}
-    <p class="klein">${daten.artikel.length} Artikel von ${esc(seiten)}, davon ${offen} noch nicht erfasst.</p>
+    <p class="klein">${offen ? `<strong>${offen} von ${daten.artikel.length}</strong> Artikeln auf ${esc(seiten)} sind noch nicht erfasst.`
+      : `Alle ${daten.artikel.length} Artikel auf ${esc(seiten)} sind erfasst.`}</p>
     ${daten.artikel.length ? `<div class="artikel-filter">
       <label class="sr-only" for="artikel-suche">Artikel suchen</label>
       <input id="artikel-suche" type="search" placeholder="Titel suchen …" autocomplete="off" value="${esc(artikelFilter.suche)}">
@@ -144,10 +153,9 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
   // Redigieren nur mit der Rolle vom Admin (oder beim Bearbeiten einer vorhandenen Redigier-Leistung)
   const redigierenMoeglich = darfRedigieren(nutzer) || red;
   return `
-    <form class="karte" id="l-form" novalidate>
-      <h2>${p ? 'Leistung bearbeiten' : 'Neue Leistung speichern'}</h2>
+    <form id="l-form" novalidate>
       ${!p && vorlagen.length ? `<div class="wiederholen" aria-label="Wie letzten Monat">
-        <span class="klein">Wie letzten Monat:</span>
+        <span class="klein">Schnell wie letzten Monat:</span>
         ${vorlagen.map((v, i) => `<button type="button" class="vorlage" data-wiederholen="${i}" title="Übernehmen – nur noch Titel und Datum eintragen">
           ${new Set(vorlagen.map((x) => x.medium)).size > 1 ? mediumBadge(v.medium) : ''} ${esc(vorlageText(v))}</button>`).join('')}
       </div>` : ''}
@@ -169,9 +177,10 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       <fieldset class="kategorie">
         <legend class="sr-only">Kategorie</legend>
         <label class="radio"><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
-          <span><strong>Kolumne</strong></span></label>
+          <span><strong>Kolumne</strong><br><span class="klein">Dein regelmäßiger Beitrag, zum Standardsatz</span></span></label>
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
-          <span><strong>Außerordentliche Anerkennungsprämie</strong></span></label>
+          <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Interview oder
+            Reportage, vorher mit der Redaktion vereinbart</span></span></label>
         ${redigierenMoeglich ? `
         <label class="radio"><input type="radio" name="kategorie" value="redigieren" ${red ? 'checked' : ''}>
           <span><strong>Redigieren</strong><br><span class="klein">campus a college · ${esc(formatEuro(satzFuer(saetze, 'college', 'redigieren')))} pro Text</span></span></label>` : ''}
@@ -243,7 +252,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       </details>
       <p class="feldfehler" data-fehler="formular" role="alert"></p>
       <div class="aktionen">
-        <button class="btn btn-primaer" type="submit">${p ? 'Änderung speichern' : 'Leistung speichern'}</button>
+        <button class="btn btn-primaer" type="submit">${p ? 'Änderung speichern' : 'Beitrag speichern'}</button>
         ${p ? '<button class="btn" type="button" id="l-abbrechen">Abbrechen</button>' : ''}
       </div>
     </form>`;
@@ -269,46 +278,65 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const gruppen = MEDIUM_KEYS.map((m) => ({ medium: m, positionen: liste.filter((p) => mediumOder(p.medium) === m) }))
     .filter((g) => g.positionen.length);
 
+  const tage = tageBisMonatsende(heute);
+  // Schritt 2 hervorheben, sobald das Monatsende naht und etwas gesammelt ist
+  const einreichenJetzt = liste.length > 0 && tage <= 3;
+  const artikelVerknuepft = Boolean(nutzer.profil?.campus_profil || nutzer.profil?.campus_a_profil);
+  const handOffen = Boolean(bearbeite) || !artikelVerknuepft;
+
   el.innerHTML = `
     <div class="kopfzeile">
       <h1>Mein Monat <span class="h1-zusatz">${esc(formatMonat(heute))}</span></h1>
-      <a href="#/noten" class="btn">Meine Abrechnungen</a>
+      <a href="#/noten" class="btn nur-breit">Meine Abrechnungen</a>
     </div>
-    <section class="kennzahlen" aria-label="Überblick">
-      <div class="kennzahl kennzahl-marke"><span class="kennzahl-titel">Gespeichert, noch nicht eingereicht</span>
+    <p class="seiten-intro">Hier sammelst du, was du diesen Monat geschrieben hast. Am Monatsende reichst du alles
+      einmal als Abrechnung ein. Die Redaktion prüft sie, danach wird überwiesen.</p>
+    <ol class="ablauf" aria-label="So läuft es ab">
+      <li class="${einreichenJetzt ? 'erledigt' : 'aktiv'}"${einreichenJetzt ? '' : ' aria-current="step"'}>
+        <span class="ablauf-titel">Beiträge sammeln</span>
         <strong>${esc(formatEuro(summe(liste)))}</strong>
-        <span class="klein">${esc(anzahlText(liste.length, 'Leistung', 'Leistungen'))}${gruppen.length > 1
-          ? ` · ${gruppen.map((g) => `${g.positionen.length} ${mediumName(g.medium)}`).map(esc).join(', ')}` : ''}</span></div>
-      <div class="kennzahl"><span class="kennzahl-titel">Eingereicht, noch nicht bezahlt</span>
+        <span class="klein">${esc(anzahlText(liste.length, 'Beitrag', 'Beiträge'))} gespeichert${gruppen.length > 1
+          ? ` (${gruppen.map((g) => `${g.positionen.length} ${mediumName(g.medium)}`).map(esc).join(', ')})` : ''}</span></li>
+      <li class="${einreichenJetzt ? 'aktiv' : ''}"${einreichenJetzt ? ' aria-current="step"' : ''}>
+        <span class="ablauf-titel">Monat einreichen</span>
+        <strong>${tage === 0 ? 'heute' : esc(anzahlText(tage, 'Tag', 'Tage'))}</strong>
+        <span class="klein">${tage === 0 ? 'Heute ist Monatsende' : 'bis Monatsende'}</span></li>
+      <li${unterwegs.length ? ' class="laeuft"' : ''}>
+        <span class="ablauf-titel">Prüfung und Auszahlung</span>
         <strong>${esc(formatEuro(euroSumme(unterwegs)))}</strong>
-        <span class="klein">${esc(anzahlText(unterwegs.length, 'Abrechnung', 'Abrechnungen'))}</span></div>
-      <div class="kennzahl"><span class="kennzahl-titel">${esc(heute.slice(0, 4))} ausgezahlt</span>
+        <span class="klein">${unterwegs.length ? `${esc(anzahlText(unterwegs.length, 'Abrechnung', 'Abrechnungen'))} unterwegs` : 'nichts unterwegs'}</span></li>
+      <li>
+        <span class="ablauf-titel">Bezahlt ${esc(heute.slice(0, 4))}</span>
         <strong>${esc(formatEuro(euroSumme(ausgezahlt)))}</strong>
-        <a class="klein" href="#/noten">alle Abrechnungen</a></div>
-    </section>
+        <a class="klein" href="#/noten">alle Abrechnungen</a></li>
+    </ol>
     ${zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: true }) : ''}
-    <p class="tipp">Beiträge speichern, sobald sie erschienen sind. Am Monatsende einmal einreichen,
-      getrennt für campus a college und campus a.</p>
 
-    <div class="spalten">
+    <div class="spalten mein-monat${gruppen.length ? ' gesammelt-zuerst' : ''}">
       <div>
-        ${formularHtml(bearbeite, einstellungen, nutzer, vorlagen)}
-        <section class="karte" id="artikel-karte" aria-live="polite">
-          <h2>Meine Artikel</h2>
-          <div id="artikel-inhalt">${artikelKarteHtml(null)}</div>
+        <section class="karte" id="artikel-karte">
+          <h2>Beitrag hinzufügen</h2>
+          ${artikelVerknuepft ? '<p class="klein karte-intro">Übernimm einen deiner veröffentlichten Artikel. Titel, Datum und Medium sind dann schon ausgefüllt.</p>' : ''}
+          <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(null)}</div>
+          <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
+            <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
+              <span class="klein">${bearbeite ? esc(bearbeite.titel) : 'z. B. Redigieren, Interview, Fotostrecke'}</span></summary>
+            ${formularHtml(bearbeite, einstellungen, nutzer, vorlagen)}
+          </details>
         </section>
       </div>
       <div id="abrechnungen">
         ${gruppen.length > 1 ? `<section class="karte beide-einreichen">
           <p><strong>Beide auf einmal einreichen?</strong><br>
-            <span class="klein">Es werden zwei getrennte Prämienabrechnungen – eine für ${gruppen.map((g) => esc(mediumName(g.medium))).join(', eine für ')}.</span></p>
+            <span class="klein">Es werden zwei getrennte Abrechnungen – eine für ${gruppen.map((g) => esc(mediumName(g.medium))).join(', eine für ')}.</span></p>
           <button type="button" class="btn btn-primaer btn-breit" data-beide>Beide einreichen …</button>
         </section>` : ''}
         ${gruppen.length ? gruppen.map(({ medium, positionen }, i) => {
           const schon = diesenMonat.filter((n) => mediumOder(n.medium) === medium);
           return `
         <section class="karte abschicken" data-medium="${esc(medium)}">
-          <h2>${mediumBadge(medium)} Noch nicht abgerechnet</h2>
+          <h2>${mediumBadge(medium)} Gesammelt, noch nicht eingereicht</h2>
+          <p class="klein karte-intro">Ohne Häkchen bleibt ein Beitrag für später liegen.</p>
           <ul class="positionen">
             ${positionen.map((p) => `
               <li class="position${p.id === bearbeiteId ? ' in-bearbeitung' : ''}">
@@ -326,36 +354,46 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
                 </label>
                 <span class="position-betrag">${esc(formatEuro(p.betrag))}</span>
                 <span class="position-aktionen">
-                  <button type="button" class="btn btn-klein" data-bearbeiten="${esc(p.id)}">Bearbeiten</button>
-                  <button type="button" class="btn btn-klein btn-gefahr" data-loeschen="${esc(p.id)}">Löschen</button>
+                  <button type="button" class="link-knopf" data-bearbeiten="${esc(p.id)}">Bearbeiten</button>
+                  <button type="button" class="link-knopf link-gefahr" data-loeschen="${esc(p.id)}"
+                          aria-label="${esc(p.titel)} löschen">Löschen</button>
                 </span>
               </li>`).join('')}
           </ul>
-          <p class="summenzeile">Ausgewählt: <strong data-summe>${esc(formatEuro(summe(positionen)))}</strong></p>
-          <h3>Monat abschließen · ${esc(mediumName(medium))}</h3>
+          <p class="summenzeile">Zum Einreichen ausgewählt: <strong data-summe>${esc(formatEuro(summe(positionen)))}</strong></p>
+          <h3>Monat einreichen · ${esc(mediumName(medium))}</h3>
           ${monatsHinweis(heute)}
           ${schon.length ? `<p class="hinweisbox">Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}</p>` : ''}
           <dl class="angaben kompakt">
             <dt>Nummer</dt><dd><span class="nummer">${esc(mitNummer(naechste.nummer, naechste.laufendeNummer + i))}</span>
               ${i ? `<br><span class="klein">nach ${esc(gruppen.slice(0, i).map((g) => mediumName(g.medium)).join(', '))}</span>` : ''}
-              <button type="button" class="link-knopf klein" data-nummer title="Wenn du vor der App schon Prämienabrechnungen geschrieben hast">ändern</button></dd>
+              <button type="button" class="link-knopf klein" data-nummer title="Wenn du vor der App schon Abrechnungen geschrieben hast">ändern</button>
+              ${infoHtml('Die Nummer steht auf deiner Abrechnung. Sie zählt automatisch weiter. Ändern musst du sie nur, wenn du vor der App schon Abrechnungen mit eigenen Nummern geschrieben hast.')}</dd>
             <dt>An</dt><dd>${esc(einstellungen.empfaenger.name)}</dd>
             <dt>Überweisung an</dt><dd>${esc(nutzer.profil.kontoinhaber)}<br><span class="mono">${esc(formatIban(nutzer.profil.iban))}</span></dd>
           </dl>
           <button type="button" class="btn btn-primaer btn-breit" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>
         </section>`;
-        }).join('') : '<section class="karte"><h2>Noch nicht abgerechnet</h2><p class="klein">Noch keine Leistungen gespeichert.</p></section>'}
+        }).join('') : `<section class="karte leer-karte"><h2>Noch nichts gesammelt</h2>
+          <p class="klein">${artikelVerknuepft ? 'Übernimm einen deiner Artikel oder erfasse einen Beitrag von Hand.' : 'Erfasse deinen ersten Beitrag mit dem Formular.'}
+            Gesammelte Beiträge erscheinen hier, und am Monatsende reichst du sie mit einem Klick ein.</p></section>`}
       </div>
     </div>
     ${unterwegs.length ? `
     <section class="unterwegs">
-      <div class="kopfzeile"><h2>Eingereicht und unterwegs</h2><a href="#/noten" class="klein">Alle Abrechnungen</a></div>
+      <div class="kopfzeile"><h2>Eingereicht, noch nicht bezahlt</h2><a href="#/noten" class="klein">Alle Abrechnungen</a></div>
       <ul class="liste" id="unterwegs">${unterwegs.map((n) => noteKarte(n, { kompakt: true, zeiten })).join('')}</ul>
     </section>` : ''}`;
   notenAktionen(el.querySelector('#unterwegs'), unterwegs, { store, neuLaden, navigate });
 
-  // ---- Formular
+  // ---- Formular (steckt im Aufklapper „von Hand erfassen“)
   const form = el.querySelector('#l-form');
+  const handErfassen = el.querySelector('#hand-erfassen');
+  const zumFormular = (feld) => {
+    handErfassen.open = true;
+    handErfassen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    feld.focus({ preventScroll: true });
+  };
   const fehler = (name, t) => { const e = form.querySelector(`[data-fehler="${name}"]`); if (e) e.textContent = t || ''; };
   form.addEventListener('input', (ev) => ev.target.name && fehler(ev.target.name, ''));
   // Medium oder Kategorie gewechselt: Standardsatz übernehmen, solange der Betrag nicht selbst geändert wurde
@@ -415,8 +453,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
       if (!form.titel.value.trim()) form.titel.value = `Redigieren ${formatMonat(st.monat).split(' ')[0]}`;
       fehler('anzahl', '');
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      form.anzahl.focus({ preventScroll: true });
+      zumFormular(form.anzahl);
       meldung(`${st.anzahl} gezählte Texte übernommen – bitte prüfen und speichern.`);
     },
   }) : null;
@@ -456,7 +493,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const vorhandeneNachweise = () => el.querySelectorAll('#l-nachweise [data-nachweis]').length;
   const nachweiseFehler = () => nachweisDateien().map(nachweisFehler).find(Boolean)
     || (vorhandeneNachweise() + nachweisDateien().length > NACHWEISE_PRO_LEISTUNG
-      ? `Höchstens ${NACHWEISE_PRO_LEISTUNG} Nachweise pro Leistung.` : '');
+      ? `Höchstens ${NACHWEISE_PRO_LEISTUNG} Nachweise pro Beitrag.` : '');
   form.nachweis.addEventListener('change', () => fehler('nachweis', nachweiseFehler()));
   el.querySelector('#l-nachweise').addEventListener('click', async (ev) => {
     const knopf = ev.target.closest('[data-nachweis-loeschen]');
@@ -514,6 +551,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       artikelLaden(true);
       return;
     }
+    if (ev.target.closest('#artikel-alle')) {
+      artikelFilter.alle = true;
+      filterAnwenden();
+      return;
+    }
     const knopf = ev.target.closest('[data-uebernehmen]');
     const a = knopf && artikelDaten?.artikel?.[Number(knopf.dataset.uebernehmen)];
     if (!a) return;
@@ -529,8 +571,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     }
     artikelSetzen(a.url, a.medium);
     ['titel', 'veroeffentlichung', 'formular'].forEach((n) => fehler(n, ''));
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    form.titel.focus({ preventScroll: true });
+    zumFormular(form.titel);
     meldung('Artikel übernommen – bitte prüfen und speichern.');
   });
   artikelLaden();
@@ -571,13 +612,13 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           await nachweiseHochladen(store, positionId, nachweisDateien());
         } catch (e) {
           // Leistung ist gespeichert – zum Nachreichen offen lassen
-          meldung(`Leistung gespeichert, aber der Nachweis fehlt: ${fehlerText(e)}`, 'fehler');
+          meldung(`Beitrag gespeichert, aber der Nachweis fehlt: ${fehlerText(e)}`, 'fehler');
           bearbeiteId = positionId;
           neuLaden();
           return;
         }
       }
-      meldung(bearbeiteId ? 'Änderung gespeichert.' : 'Leistung gespeichert.', 'erfolg');
+      meldung(bearbeiteId ? 'Änderung gespeichert.' : 'Beitrag gespeichert.', 'erfolg');
       bearbeiteId = null;
       neuLaden();
     } catch (e) {
@@ -611,7 +652,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       if (!confirm(`„${p.titel}“ wirklich löschen?`)) return;
       try {
         await store.leistungLoeschen(p.id);
-        meldung('Leistung gelöscht.');
+        meldung('Beitrag gelöscht.');
       } catch (e) {
         meldung(fehlerText(e), 'fehler');
       }
@@ -624,22 +665,22 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
         .filter((t) => t.ids.length)
         .map((t) => ({ ...t, auswahl: liste.filter((p) => t.ids.includes(p.id)) }));
       if (teile.length < 2) {
-        meldung('Bitte bei beiden Medien mindestens eine Leistung auswählen – oder einzeln einreichen.', 'fehler');
+        meldung('Bitte bei beiden Medien mindestens einen Beitrag auswählen – oder einzeln einreichen.', 'fehler');
         return;
       }
       const tage = tageBisMonatsende(heute);
       const ok = await bestaetigen({
-        titel: 'Beide Prämienabrechnungen einreichen?',
+        titel: 'Beide Abrechnungen einreichen?',
         html: `${teile.map((t, i) => `
           <h3>${mediumBadge(t.medium)} <span class="nummer">${esc(mitNummer(naechste.nummer, naechste.laufendeNummer + i))}</span>
-            · ${esc(anzahlText(t.auswahl.length, 'Leistung', 'Leistungen'))}</h3>
+            · ${esc(anzahlText(t.auswahl.length, 'Beitrag', 'Beiträge'))}</h3>
           <ul class="dialog-liste">${t.auswahl.map((p) => `<li><span>${esc(p.titel)}<br><span class="klein">${
             esc([KATEGORIE_LABEL[p.kategorie], formatDatum(p.veroeffentlichung)].join(' · '))}</span></span>
             <span class="mono">${esc(formatEuro(p.betrag))}</span></li>`).join('')}</ul>
           <p class="summenzeile">${esc(mediumName(t.medium))}: <strong>${esc(formatEuro(summe(t.auswahl)))}</strong></p>`).join('')}
           <p class="summenzeile">Zusammen: <strong>${esc(formatEuro(summe(teile.flatMap((t) => t.auswahl))))}</strong></p>
-          ${tage > 3 ? `<p class="hinweisbox">Es sind noch ${esc(anzahlText(tage, 'Tag', 'Tage'))} bis Monatsende. Leistungen, die danach dazukommen, brauchen eine eigene Abrechnung.</p>` : ''}
-          <p class="klein">Es entstehen zwei Prämienabrechnungen ${esc(formatMonat(heute))} mit eigenen Nummern. Bis die Redaktion sie annimmt, kannst du sie noch zurückziehen und ändern.</p>`,
+          ${tage > 3 ? `<p class="hinweisbox">Es sind noch ${esc(anzahlText(tage, 'Tag', 'Tage'))} bis Monatsende. Beiträge, die danach dazukommen, brauchen eine eigene Abrechnung.</p>` : ''}
+          <p class="klein">Es entstehen zwei Abrechnungen ${esc(formatMonat(heute))} mit eigenen Nummern. Bis die Redaktion sie annimmt, kannst du sie noch zurückziehen und ändern.</p>`,
         ja: 'Beide einreichen',
       });
       if (!ok) return;
@@ -667,7 +708,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       const schon = diesenMonat.some((n) => mediumOder(n.medium) === medium);
       const tage = tageBisMonatsende(heute);
       const ok = await bestaetigen({
-        titel: `Prämienabrechnung ${mediumName(medium)} einreichen?`,
+        titel: `Abrechnung ${mediumName(medium)} einreichen?`,
         html: `
           <dl class="angaben kompakt"><dt>Nummer</dt><dd class="nummer">${esc(naechste.nummer)}</dd>
             <dt>Monat</dt><dd>${esc(formatMonat(heute))}</dd></dl>
@@ -675,8 +716,8 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
             esc([KATEGORIE_LABEL[p.kategorie], formatDatum(p.veroeffentlichung)].join(' · '))}</span></span>
             <span class="mono">${esc(formatEuro(p.betrag))}</span></li>`).join('')}</ul>
           <p class="summenzeile">Gesamt: <strong>${esc(formatEuro(summe(auswahl)))}</strong></p>
-          ${tage > 3 ? `<p class="hinweisbox">Es sind noch ${esc(anzahlText(tage, 'Tag', 'Tage'))} bis Monatsende. Leistungen, die danach dazukommen, brauchen eine eigene Abrechnung.</p>` : ''}
-          ${schon ? `<p class="hinweisbox">Du hast diesen Monat schon eine Prämienabrechnung für ${esc(mediumName(medium))} eingereicht.</p>` : ''}
+          ${tage > 3 ? `<p class="hinweisbox">Es sind noch ${esc(anzahlText(tage, 'Tag', 'Tage'))} bis Monatsende. Beiträge, die danach dazukommen, brauchen eine eigene Abrechnung.</p>` : ''}
+          ${schon ? `<p class="hinweisbox">Du hast diesen Monat schon eine Abrechnung für ${esc(mediumName(medium))} eingereicht.</p>` : ''}
           <p class="klein">Bis die Redaktion sie annimmt, kannst du sie noch zurückziehen und ändern.</p>`,
         ja: 'Jetzt einreichen',
       });

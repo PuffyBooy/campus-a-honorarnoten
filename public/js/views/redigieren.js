@@ -98,13 +98,15 @@ export async function render(el, { store, params, istAktuell }) {
   const monate = u.verlauf.map((v) => v.monat).reverse();
   el.innerHTML = `
     <div class="kopfzeile">
-      <h1>Redigieren live${fenster ? '' : ' <span class="badge">Test</span>'}</h1>
+      <h1>Redigier-Übersicht${fenster ? '' : ' <span class="badge">Test</span>'}</h1>
       <div class="rl-kopf-aktionen">
         <label class="sr-only" for="rl-monat">Monat</label>
         <select id="rl-monat">${monate.map((m) => `<option value="${m}" ${m === gewaehlt ? 'selected' : ''}>${esc(formatMonat(m))}</option>`).join('')}</select>
         ${fenster ? '' : '<button type="button" class="btn" id="rl-fenster" title="Kleines Fenster, das neben der Arbeit offen bleiben kann">Als eigenes Fenster öffnen</button>'}
       </div>
     </div>
+    ${fenster ? '' : `<p class="seiten-intro">Wie viele Texte diesen Monat schon redigiert wurden, je Person. Die Zahlen kommen live aus dem
+      Knopf „＋1 redigiert“. Abgerechnet wird wie gewohnt am Monatsende über „Mein Monat“.</p>`}
     <div id="rl-inhalt"${fenster ? ' class="rl-fenster"' : ''}>${inhaltHtml(u, fenster)}</div>
     <p class="klein rl-stand" aria-live="off">Stand <span id="rl-zeit">${esc(formatZeitpunkt(u.stand))}</span> · aktualisiert sich alle 30 Sekunden
       · <button type="button" class="link-knopf" id="rl-jetzt">jetzt aktualisieren</button></p>`;

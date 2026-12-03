@@ -183,9 +183,11 @@ export function render(el, { nutzer }) {
 
   el.innerHTML = `
     <div class="kopfzeile">
-      <h1>Externe Honorarnote</h1>
+      <h1>Rechnung an andere</h1>
     </div>
-    <p class="tipp">Für Honorarnoten an andere Firmen. Der Entwurf bleibt nur in diesem Browser${komfortErlaubt() ? ''
+    <p class="seiten-intro">Du schreibst auch für andere Auftraggeber? Hier erstellst du dafür eine Honorarnote als
+      Word oder PDF. Mit campus a hat das nichts zu tun, deine campus-a-Beiträge sammelst du in <a href="#/leistungen">Mein Monat</a>.</p>
+    <p class="tipp">Der Entwurf bleibt nur in diesem Browser${komfortErlaubt() ? ''
       : ', bis du die Seite schließt. Damit er auf diesem Gerät gemerkt wird, in den <button type="button" class="link-knopf" data-cookie-einstellungen>Cookie-Einstellungen</button> „Komfort“ erlauben'}.</p>
     <div class="spalten gen-spalten">
       <form id="gen-form" class="gen-formular" novalidate>

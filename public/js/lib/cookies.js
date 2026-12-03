@@ -53,12 +53,11 @@ export function cookieBanner({ details = false } = {}) {
   el.setAttribute('aria-labelledby', 'cookie-titel');
   el.innerHTML = `
     <div class="cookie-innen">
-      <h2 id="cookie-titel">Cookies und Speicher</h2>
-      <p>Diese App verwendet <strong>keine Werbung, kein Tracking und keine Analyse</strong>. Notwendig ist nur ein
-        Cookie für die Anmeldung. Optional kann sich dein Browser Entwürfe merken. Mehr in der
-        <a href="#/datenschutz">Datenschutzerklärung</a>.</p>
+      <h2 id="cookie-titel">Cookies</h2>
+      <p>Kein Tracking, keine Werbung. Nötig ist nur ein Cookie für die Anmeldung. Optional merkt sich dein Browser
+        Entwürfe. <a href="#/datenschutz">Datenschutz</a></p>
       <details class="cookie-details" ${details ? 'open' : ''}>
-        <summary>Einstellungen und Details</summary>
+        <summary>Details</summary>
         <ul class="cookie-liste">${COOKIES.map((c) => `
           <li><label class="check"><input type="checkbox" ${c.notwendig ? 'checked disabled' : `name="komfort" ${komfort ? 'checked' : ''}`}>
             <span><strong>${esc(c.name)}</strong> <span class="klein">(${esc(c.art)}, ${c.notwendig ? 'notwendig' : 'optional'})</span><br>
@@ -67,8 +66,8 @@ export function cookieBanner({ details = false } = {}) {
         <button type="button" class="btn btn-klein" data-wahl="auswahl">Auswahl speichern</button>
       </details>
       <div class="aktionen">
-        <button type="button" class="btn" data-wahl="notwendig">Nur notwendige</button>
-        <button type="button" class="btn" data-wahl="alle">Alle erlauben</button>
+        <button type="button" class="btn btn-klein" data-wahl="notwendig">Nur notwendige</button>
+        <button type="button" class="btn btn-klein" data-wahl="alle">Alle erlauben</button>
       </div>
     </div>`;
   el.addEventListener('click', (ev) => {
