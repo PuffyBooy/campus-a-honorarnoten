@@ -71,7 +71,9 @@ trait HonorareKonto
     public function rechtliches(): array
     {
         $e = einstellungen_laden($this->db());
-        return ['betreiber' => $e['betreiber'], 'empfaenger' => $e['empfaenger'], 'datenschutzKontakt' => $e['datenschutzKontakt']];
+        $f = Fehlerberichte::einstellungen();
+        return ['betreiber' => $e['betreiber'], 'empfaenger' => $e['empfaenger'], 'datenschutzKontakt' => $e['datenschutzKontakt'],
+            'fehlerberichte' => $f['dsn'] !== '' || $f['dsn_browser'] !== '']; // Sentry eingeschaltet -> in der Datenschutzerklärung nennen
     }
 
     /** Hinweis zum Betreiber zur Kenntnis genommen (auch beim ersten Anmelden mit dem Startpasswort) */

@@ -30,7 +30,7 @@ async function aufruf(name, ...args) {
     if (body.abgemeldet) { vorratLeeren(); window.dispatchEvent(new CustomEvent('honorare:abgemeldet')); }
     // Wartungsmodus: App zeigt den Hinweis statt der Seite
     if (body.wartung && name !== 'aktuellerNutzer') window.dispatchEvent(new CustomEvent('honorare:wartung'));
-    throw Object.assign(new Fehler(body.fehler || `Fehler ${res.status}. Bitte später erneut versuchen.`), { wartung: body.wartung });
+    throw Object.assign(new Fehler(body.fehler || `Fehler ${res.status}. Bitte später erneut versuchen.`), { wartung: body.wartung, vomServer: true });
   }
   return body.daten;
 }

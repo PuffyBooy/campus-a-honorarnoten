@@ -348,6 +348,24 @@ Datenbank gesichert, `app/daten` bleibt unangetastet. Nichts mehr von Hand hochl
 Die private Schlüsseldatei danach sicher aufbewahren oder löschen – GitHub speichert sie verschlüsselt.
 Wird der Schlüssel nicht mehr gebraucht, im World4You-Kundenbereich wieder entfernen.
 
+### Fehlerberichte (Sentry, optional)
+
+Fehler in der App und am Server, Ladezeiten und Warnungen aus dem Protokoll landen auf Wunsch bei
+[Sentry](https://sentry.io) (Datenregion EU). Einschalten: in GitHub unter *Settings → Secrets and variables →
+Actions → Variables* `SENTRY_DSN_SERVER` und `SENTRY_DSN_BROWSER` eintragen (die DSNs der beiden Sentry-Projekte);
+das nächste Paket bzw. Veröffentlichen schaltet sie ein. Optional: `SENTRY_UMGEBUNG` (Standard `production`) und
+`SENTRY_STICHPROBE` (Anteil der Anfragen mit Zeitmessung, 0–1, Standard 1). Ohne Variablen bleibt alles aus.
+Von Hand geht es auch in `app/konfig.php` (`'sentry_dsn' => …`, `'sentry_dsn_browser' => …`).
+
+- Ohne Fremdbibliothek am Server (`server/lib/fehlerberichte.php`); im Browser das offizielle SDK, das erst
+  nachgeladen wird, wenn die Berichte eingeschaltet sind (`public/vendor/sentry.mjs`).
+- Die Berichte aus dem Browser gehen an den eigenen Server (`api/fehlerbericht`) und von dort zu Sentry: Sentry
+  sieht keine IP-Adressen, die Sicherheitsregeln (CSP) bleiben streng.
+- Keine Bildschirmaufnahmen (Session Replay), keine Benutzerdaten, Cookies, Header, Formular-Inhalte oder
+  Funktionsargumente; E-Mail-Adressen und IBANs werden aus allen Texten entfernt.
+- Ist Sentry eingeschaltet, nennt die Datenschutzerklärung es automatisch als Auftragsverarbeiter. Den
+  Auftragsverarbeitungsvertrag (DPA) von Sentry unter *Settings → Legal & Compliance* annehmen.
+
 ### Hochladen und Updates per SSH (statt FTP)
 
 SSH gibt es bei World4You in allen Webhosting-Paketen (im Kundenbereich aktivieren; Server, Benutzer
