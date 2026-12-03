@@ -3,6 +3,7 @@
 import { esc } from '../lib/format.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
 import { ZUSTIMMUNG_TEXT, hinweisKurzHtml } from '../lib/rechtliches.js';
+import { passkeyAnmelden, passkeyFehler, passkeyMoeglich } from '../lib/passkey.js';
 
 export function render(el, { store, recht, nachAnmeldung }) {
   el.innerHTML = `
@@ -28,6 +29,8 @@ export function render(el, { store, recht, nachAnmeldung }) {
           <input id="a-pw" name="passwort" type="password" autocomplete="current-password" required>
           <p class="feldfehler" role="alert"></p>
           <button class="btn btn-primaer btn-breit" type="submit">Anmelden</button>
+          ${passkeyMoeglich() ? `<p class="login-oder"><span>oder</span></p>
+          <button class="btn btn-breit" type="button" id="a-passkey">🔑 Mit Passkey anmelden</button>` : ''}
           <p class="login-vergessen"><button type="button" class="link-knopf" id="a-vergessen">Passwort vergessen?</button></p>
         </form>
 
@@ -110,6 +113,18 @@ export function render(el, { store, recht, nachAnmeldung }) {
         else nachAnmeldung();
       } catch (e) {
         fehler.textContent = fehlerText(e);
+      }
+    });
+  });
+  el.querySelector('#a-passkey')?.addEventListener('click', (ev) => {
+    const fehler = panels.anmelden.querySelector('.feldfehler');
+    fehler.textContent = '';
+    mitSperre(ev.currentTarget, async () => {
+      try {
+        await passkeyAnmelden(store);
+        nachAnmeldung();
+      } catch (e) {
+        fehler.textContent = passkeyFehler(e) ?? fehlerText(e);
       }
     });
   });

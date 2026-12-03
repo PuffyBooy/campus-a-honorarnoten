@@ -1123,3 +1123,9 @@ body.tour-an .inhalt { padding-bottom: 240px; }
   /* die Leiste unten führt schon dorthin */
   body.mit-unterleiste .nur-breit { display: none; }
 }
+
+/* Anmelden: „oder“ zwischen Passwort und Passkey */
+.login-oder { display: flex; align-items: center; gap: .75rem; margin: .75rem 0; color: var(--text-leise); font-size: .85rem; }
+.login-oder::before, .login-oder::after { content: ""; flex: 1; border-top: 1px solid var(--rand); }
+.passkey-liste { list-style: none; padding: 0; margin: .5rem 0; }
+.passkey-liste li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--rand); }

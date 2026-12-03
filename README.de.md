@@ -421,6 +421,9 @@ npm run admin -- deine@email.at    # erstes Admin-Konto, zeigt das Startpasswort
   ([`server/lib/honorare.php`](server/lib/honorare.php)); die Redaktion bekommt IBAN und Adresse gar
   nicht erst ausgeliefert – auch nicht in den E-Mails.
 - Passwörter mit bcrypt gehasht, Startpasswörter müssen beim ersten Login geändert werden.
+- Freiwillig: Zwei-Faktor-Anmeldung (Authenticator-App) und **Passkeys** (Fingerabdruck, Gesicht oder PIN des
+  Geräts; [`server/lib/webauthn.php`](server/lib/webauthn.php), ohne Zusatzpakete). Ein Passkey ersetzt Passwort
+  und Code, verlangt aber immer die Bestätigung am Gerät.
 - Anmeldung über ein Sitzungs-Cookie (`HttpOnly`, `Secure`, `SameSite=Strict`), in der Datenbank
   nur als Hash gespeichert; Abmelden, Deaktivieren und Passwort-Reset beenden Sitzungen.
 - Schutz vor gefälschten Anfragen fremder Seiten (CSRF), Begrenzung von Anmeldeversuchen,

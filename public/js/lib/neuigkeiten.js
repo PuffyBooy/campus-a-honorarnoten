@@ -8,6 +8,12 @@ export const NEUIGKEITEN = [
     ],
   },
   {
+    id: '2026-12-03c', datum: '2026-12-03', titel: 'Anmelden mit Passkey',
+    punkte: [
+      ['', 'Unter Mein Profil → „Passkeys“ einen Passkey anlegen. Danach meldest du dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an – ohne Passwort und ohne Code aus der Authenticator-App.'],
+    ],
+  },
+  {
     id: '2026-12-03b', datum: '2026-12-03', titel: 'Besser mit Tastatur und Screenreader',
     punkte: [
       ['', 'Der Fokus ist beim Arbeiten mit der Tastatur deutlich sichtbar, „Zum Inhalt springen“ funktioniert und nach einem Seitenwechsel geht es direkt beim Inhalt weiter.'],

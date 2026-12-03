@@ -27,6 +27,11 @@ jobs:
           extensions: pdo_sqlite, pdo_mysql, mbstring, curl, openssl
           coverage: none
       - run: npm test
+      # dieselben Tests noch einmal mit MySQL (wie bei World4You)
+      - run: sudo systemctl start mysql
+      - run: npm test
+        env:
+          HONORARE_TEST_MYSQL: '{"host":"127.0.0.1","benutzer":"root","passwort":"root"}'
 
   barrierefreiheit:
     runs-on: ubuntu-latest
