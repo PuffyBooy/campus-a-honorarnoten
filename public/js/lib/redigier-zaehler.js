@@ -38,7 +38,7 @@ function inhaltHtml(s) {
 export function zaehlerKarteHtml(s, { gross = false, uebernehmen = false } = {}) {
   return `
     <section class="karte redigier-zaehler${gross ? ' zaehler-gross' : ''}" id="zaehler" aria-labelledby="zaehler-titel">
-      <div class="kopfzeile eng"><h2 id="zaehler-titel">Redigieren mitzählen <span class="badge">Test</span></h2></div>
+      <div class="kopfzeile eng"><${gross ? 'h1' : 'h2'} id="zaehler-titel">Redigieren mitzählen <span class="badge">Test</span></${gross ? 'h1' : 'h2'}></div>
       <div data-zaehler-inhalt aria-live="polite">${inhaltHtml(s)}</div>
       <div class="zaehler-knoepfe">
         <button type="button" class="btn btn-primaer zaehler-plus" data-plus>＋1 redigiert</button>

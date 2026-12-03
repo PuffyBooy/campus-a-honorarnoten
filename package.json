@@ -9,7 +9,8 @@
     "admin": "HONORARE_DATENBANK=daten/honorarnoten.sqlite php server/cli.php admin",
     "paket": "scripts/world4you-paket.sh",
     "lasttest": "php scripts/lasttest.php",
-    "modulepreload": "node scripts/modulepreload.mjs"
+    "modulepreload": "node scripts/modulepreload.mjs",
+    "barrierefreiheit": "node scripts/barrierefreiheit.mjs"
   },
   "engines": {
     "node": ">=22.13",

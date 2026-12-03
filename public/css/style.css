@@ -21,7 +21,7 @@
   --flaeche: #ffffff;
   --rand: #dbe3e0;
 
-  --erfolg: #1a7f37;
+  --erfolg: #17752f;
   --erfolg-hell: #e6f4ea;
   --gefahr: #b42318;
   --gefahr-hell: #fdecea;
@@ -189,8 +189,8 @@ code { font-family: var(--mono); font-size: .9em; }
   color: inherit; text-decoration: none; padding: .45rem .65rem; border-radius: var(--radius-klein);
   font-weight: 600; font-size: .92rem;
 }
-.nav a:hover { background: rgb(255 255 255 / 12%); }
-.nav a[aria-current="page"] { background: rgb(255 255 255 / 20%); color: var(--kopf-text); }
+.nav a:hover { background: rgb(0 0 0 / 18%); }
+.nav a[aria-current="page"] { background: rgb(0 0 0 / 28%); color: var(--kopf-text); box-shadow: inset 0 -2px 0 var(--kopf-text); }
 .nav .zaehler { background: var(--kopf-text); color: var(--kopf); }
 .nav .nav-user {
   display: inline-flex; align-items: center; gap: .5rem;
@@ -199,7 +199,7 @@ code { font-family: var(--mono); font-size: .9em; }
 }
 .avatar {
   flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center;
-  background: rgb(255 255 255 / 22%); font-size: .75rem; font-weight: 700; letter-spacing: .02em;
+  background: rgb(0 0 0 / 28%); font-size: .75rem; font-weight: 700; letter-spacing: .02em;
 }
 .nav .btn-link { color: var(--kopf-text); opacity: .9; }
 .kopf a:focus-visible, .kopf button:focus-visible { outline-color: var(--kopf-text); }
@@ -281,9 +281,12 @@ select {
   background: var(--eingabe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230f6b66' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .8rem center;
 }
 textarea { resize: vertical; }
-input:focus, select:focus, textarea:focus, .btn:focus-visible, a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--marke) 45%, transparent); outline-offset: 1px;
+/* Fokus gut sichtbar für alle, die mit der Tastatur arbeiten (WCAG 2.4.7, Kontrast mind. 3:1) */
+:focus-visible, input:focus, select:focus, textarea:focus {
+  outline: 3px solid var(--marke); outline-offset: 2px;
 }
+input:focus, select:focus, textarea:focus { outline-offset: 0; }
+.inhalt:focus-visible { outline: none; }
 [aria-invalid="true"] { border-color: var(--gefahr); }
 .pflicht { color: var(--gefahr); }
 .optional { font-weight: 400; color: var(--text-leise); font-size: .85rem; }
@@ -566,7 +569,7 @@ section.fehlerbox { border: 0; }
 .prognose { margin: .25rem 0 .5rem; color: var(--text-leise); }
 .nav-suche { background: rgb(255 255 255 / 12%); color: var(--kopf-text); border: 1px solid rgb(255 255 255 / 25%); border-radius: 8px;
   padding: .3rem .6rem; font: inherit; font-size: .9rem; cursor: pointer; }
-.nav-suche:hover { background: rgb(255 255 255 / 22%); }
+.nav-suche:hover { background: rgb(0 0 0 / 18%); }
 @media (max-width: 799px) { .nav-suche { color: inherit; border-color: var(--rand); background: none; } }
 .suche-dialog { padding: .75rem; top: 10vh; margin-top: 0; width: min(640px, calc(100vw - 2rem)); }
 .suche-dialog input[type=search] { font-size: 1.1rem; padding: .7rem .8rem; }
@@ -851,7 +854,7 @@ a.kennzahl-link:hover { box-shadow: 0 0 0 2px var(--marke-hell), 0 4px 18px rgb(
 .chip { font: inherit; font-size: .85rem; font-weight: 600; padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--rand); background: var(--flaeche); cursor: pointer; }
 .chip span { color: var(--text-leise); font-weight: 500; margin-left: .2rem; }
 .chip[aria-pressed="true"] { background: var(--marke); border-color: var(--marke); color: var(--marke-kontrast); }
-.chip[aria-pressed="true"] span { color: rgb(255 255 255 / 85%); }
+.chip[aria-pressed="true"] span { color: inherit; opacity: .85; }
 .chip-warnung[aria-pressed="true"] { background: var(--warnung); border-color: var(--warnung); }
 .chip-fehler[aria-pressed="true"] { background: var(--gefahr); border-color: var(--gefahr); }
 .protokoll-tabelle tr.zeile-fehler td { background: var(--gefahr-leise); }
@@ -892,7 +895,8 @@ kbd { font-family: var(--mono); font-size: .78rem; padding: .05rem .35rem; borde
 @media (hover: none) { .kuerzel-hinweis { display: none; } }
 
 /* ---- Redigier-Zähler (Mein Monat, Handy-Seite #/zaehlen) */
-.redigier-zaehler .kopfzeile h2 { margin: 0; }
+.redigier-zaehler .kopfzeile h2, .redigier-zaehler .kopfzeile h1 { margin: 0; }
+.zaehler-gross .kopfzeile h1 { font-size: 1.15rem; }
 .zaehler-haupt { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: .25rem 0 1rem; }
 .zaehler-zahl { display: flex; flex-direction: column; }
 .zaehler-zahl strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--marke-dunkel); }
@@ -978,3 +982,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .darstellung-wahl { border: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; }
 .darstellung-wahl legend { float: left; width: 100%; padding: 0; }
 .darstellung-wahl .tipp { width: 100%; margin: .25rem 0 0; }
+/* weniger Bewegung, wenn am Gerät so eingestellt */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
