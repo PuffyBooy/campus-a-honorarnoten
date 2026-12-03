@@ -21,8 +21,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - uses: shivammathur/setup-php@v2
@@ -42,9 +42,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: scripts/world4you-paket.sh "${GITHUB_SHA::8}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: honorarnoten-world4you
           path: dist/world4you/
@@ -71,7 +71,7 @@ jobs:
           else
             echo "::notice::Keine World4You-Zugangsdaten hinterlegt – Veröffentlichen übersprungen (README.de.md → Automatisch veröffentlichen)."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.pruefen.outputs.an == '1'
       - name: Auf World4You veröffentlichen
         if: steps.pruefen.outputs.an == '1'
@@ -84,13 +84,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
       # Versionsnummer an JS/CSS anhängen, damit Browser nach einem Update
       # nicht mehr die alten Dateien aus dem Cache verwenden.
       - run: scripts/cache-bust.sh public "${GITHUB_SHA::8}"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
