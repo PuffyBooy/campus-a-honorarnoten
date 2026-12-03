@@ -38,6 +38,12 @@ jobs:
   world4you:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      # Fehlerberichte (Sentry) – optional, unter Settings → Secrets and variables → Actions → Variables
+      SENTRY_DSN_SERVER: ${{ vars.SENTRY_DSN_SERVER }}
+      SENTRY_DSN_BROWSER: ${{ vars.SENTRY_DSN_BROWSER }}
+      SENTRY_UMGEBUNG: ${{ vars.SENTRY_UMGEBUNG }}
+      SENTRY_STICHPROBE: ${{ vars.SENTRY_STICHPROBE }}
     steps:
       - uses: actions/checkout@v7
       - run: scripts/world4you-paket.sh "${GITHUB_SHA::8}"
@@ -59,6 +65,10 @@ jobs:
       W4Y_ZIEL: ${{ secrets.W4Y_ZIEL || vars.W4Y_ZIEL }}
       W4Y_PORT: ${{ secrets.W4Y_PORT || vars.W4Y_PORT }}
       W4Y_ADRESSE: ${{ secrets.W4Y_ADRESSE || vars.W4Y_ADRESSE }}
+      SENTRY_DSN_SERVER: ${{ vars.SENTRY_DSN_SERVER }}
+      SENTRY_DSN_BROWSER: ${{ vars.SENTRY_DSN_BROWSER }}
+      SENTRY_UMGEBUNG: ${{ vars.SENTRY_UMGEBUNG }}
+      SENTRY_STICHPROBE: ${{ vars.SENTRY_STICHPROBE }}
     steps:
       - name: Zugangsdaten vorhanden?
         id: pruefen

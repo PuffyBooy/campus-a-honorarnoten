@@ -17,6 +17,8 @@ export const BETREIBER_STANDARD = {
   stand: '',              // Zeitpunkt der letzten Änderung (Hinweis muss danach neu bestätigt werden)
 };
 
+const SENTRY = 'Sentry (Functional Software, Inc., San Francisco, USA)';
+
 export const betreiberOder = (b) => ({ ...BETREIBER_STANDARD, ...(b ?? {}) });
 
 /** Muss allen der Hinweis „Betreiber nicht bei campus a angestellt“ gezeigt werden? */
@@ -125,7 +127,13 @@ export function datenschutzHtml(r) {
       <li><strong>Technisch:</strong> ein Sitzungs-Cookie für die Anmeldung; IP-Adressen kurzzeitig (höchstens
         3 Stunden) zum Schutz vor dem Erraten von Passwörtern; ein Protokoll wichtiger Vorgänge (z. B. Anmeldungen,
         Fehlversuche, Änderungen an Konten und Abrechnungen) mit Name bzw. E-Mail-Adresse und <em>gekürzter</em>
-        IP-Adresse (letzter Teil entfernt); Zugriffsprotokolle des Hosters.</li>
+        IP-Adresse (letzter Teil entfernt); Zugriffsprotokolle des Hosters.</li>${r.fehlerberichte ? `
+      <li><strong>Fehlerberichte:</strong> Tritt in der App oder am Server ein Fehler auf, geht ein Bericht an
+        ${SENTRY}: Fehlermeldung und Programmstelle, Browser und Betriebssystem, welche Seite bzw. Funktion aufgerufen
+        wurde, Ladezeiten und Warnungen aus dem Protokoll. <em>Nicht</em> enthalten sind Name, E-Mail-Adresse,
+        Bankverbindung, Beträge, Eingaben in Formularen, Cookies und deine IP-Adresse (die Berichte aus dem Browser
+        laufen über unseren Server; E-Mail-Adressen und IBANs werden vorher automatisch entfernt). Es gibt keine
+        Bildschirmaufnahmen und keine Auswertung deines Verhaltens.</li>` : ''}
     </ul>
 
     <h2>3. Wofür und auf welcher Grundlage?</h2>
@@ -134,8 +142,8 @@ export function datenschutzHtml(r) {
         (Art. 6 Abs. 1 lit. b DSGVO).</li>
       <li>Aufbewahrung der Prämienabrechnungen als Buchhaltungsbelege – gesetzliche Pflicht (Art. 6 Abs. 1 lit. c DSGVO,
         § 132 BAO).</li>
-      <li>Sicherheit der App (Anmeldung, Schutz vor Missbrauch, Sicherungskopien) – berechtigtes Interesse
-        (Art. 6 Abs. 1 lit. f DSGVO).</li>
+      <li>Sicherheit der App (Anmeldung, Schutz vor Missbrauch, Sicherungskopien)${r.fehlerberichte ? ' und das Finden und Beheben von Fehlern (Fehlerberichte)' : ''}
+        – berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</li>
     </ul>
 
     <h2>4. Wer sieht die Daten?</h2>
@@ -145,12 +153,15 @@ export function datenschutzHtml(r) {
       <li><strong>Admin und Betreiber:in (${esc(name)}):</strong> alle Daten, weil sie die App verwalten
         (Konten, Sicherungen, Fehlerbehebung)${b.extern ? ` – <strong>auch wenn sie nicht bei der ${esc(firma)} angestellt sind</strong>` : ''}.</li>
       <li><strong>Hosting und E-Mail-Versand:</strong> ${esc(b.hoster || STANDARD_HOSTER)}. Die Daten liegen
-        auf deren Servern in Österreich; der Hoster verarbeitet sie nur als Auftragsverarbeiter.</li>
+        auf deren Servern in Österreich; der Hoster verarbeitet sie nur als Auftragsverarbeiter.</li>${r.fehlerberichte ? `
+      <li><strong>Fehlerberichte:</strong> ${SENTRY}, als Auftragsverarbeiter. Gespeichert wird in der EU (Frankfurt am Main).
+        Weil das Unternehmen in den USA sitzt, ist ein Zugriff von dort (z. B. für Support) nicht ganz auszuschließen;
+        abgesichert ist das durch das EU-US Data Privacy Framework und Standardvertragsklauseln (Art. 45 und 46 DSGVO).</li>` : ''}
       <li><strong>${esc(firma)}:</strong> bekommt die Prämienabrechnungen als Rechnungsempfänger.</li>
     </ul>
     <p>Es gibt keine Werbung, kein Tracking, keine Analyse-Dienste und keine eingebundenen fremden Inhalte
       (Schriften und Programmteile liegen auf demselben Server). Daten werden nicht in Länder außerhalb der EU übermittelt
-      – einzige Ausnahme sind freiwillig eingeschaltete Push-Mitteilungen (siehe 5).</p>
+      – einzige Ausnahme sind freiwillig eingeschaltete Push-Mitteilungen (siehe 5)${r.fehlerberichte ? ' und der mögliche Zugriff bei den Fehlerberichten (siehe oben)' : ''}.</p>
 
     <h2>5. E-Mails und Push-Mitteilungen</h2>
     <p>Die App verschickt automatische E-Mails (Zugangsdaten, Eingangsbestätigung, Annahme, Rückgabe, Zahlung;
@@ -172,7 +183,7 @@ export function datenschutzHtml(r) {
       <li>Abgelehnte Zugangsanfragen und gespeicherte, nicht abgeschickte Leistungen: bis zur Löschung.</li>
       <li>Nachweise: solange die zugehörige Leistung bzw. Prämienabrechnung gespeichert ist.</li>
       <li>Protokoll wichtiger Vorgänge: 1 Jahr. Sicherungskopien: 30 Tage. Anmelde-Sitzungen: 14 Tage.
-        Versandprotokoll der E-Mails: 90 Tage. Push-Mitteilungen: 7 Tage.</li>
+        Versandprotokoll der E-Mails: 90 Tage. Push-Mitteilungen: 7 Tage.${r.fehlerberichte ? ' Fehlerberichte bei Sentry: höchstens 90 Tage.' : ''}</li>
     </ul>
 
     <h2>7. Cookies und Speicher im Browser</h2>

@@ -29,6 +29,7 @@ import { vorratLeeren } from './views/redaktion-detail.js';
 import { pushAusschalten, swRegistrieren } from './lib/push.js';
 import { wechselEnde, wechselStart } from './lib/messung.js';
 import { darstellungStarten } from './lib/darstellung.js';
+import { fehlerberichteStarten, fehlerMelden } from './lib/fehlerberichte.js';
 
 
 const main = document.getElementById('app');
@@ -550,6 +551,7 @@ async function render({ schnell = false } = {}) {
     }
   } catch (e) {
     console.error(e);
+    fehlerMelden(e, 'seite');
     if (lauf !== renderZaehler) return;
     ladenFertig();
     main.innerHTML = `<section class="karte fehlerbox" role="alert">
@@ -559,6 +561,7 @@ async function render({ schnell = false } = {}) {
 }
 
 async function start() {
+  fehlerberichteStarten(); // Sentry – nur wenn eingeschaltet, lädt im Hintergrund nach
   darstellungStarten();
   await store.initialisieren();
   swRegistrieren(); // Handy-App: installierbar, Offline-Hinweis, Push-Mitteilungen

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/basis.php';
+require_once __DIR__ . '/fehlerberichte.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/regeln.php';
 require_once __DIR__ . '/auth.php';
@@ -29,13 +30,15 @@ mb_internal_encoding('UTF-8');
  *   datenbank     Pfad einer SQLite-Datei (Standard: app/daten/honorarnoten.sqlite) oder
  *                 ['typ' => 'mysql', 'host' => …, 'port' => 3306, 'name' => …, 'benutzer' => …, 'passwort' => …]
  *   backup_tage   wie lange automatische Sicherungen aufgehoben werden (Standard 30)
+ *   sentry_dsn, sentry_dsn_browser, sentry_umgebung, sentry_stichprobe   Fehlerberichte (siehe fehlerberichte.php);
+ *                 das Paket schreibt sie aus den GitHub-Variablen in app/fehlerberichte-konfig.php
  */
 function konfiguration(bool $neu = false): array
 {
     static $k = null;
     if ($k !== null && !$neu) return $k;
     $k = ['datenbank' => null, 'backup_tage' => 30];
-    foreach ([__DIR__ . '/../konfig.php', daten_ordner() . '/konfig.php'] as $datei) {
+    foreach ([__DIR__ . '/../fehlerberichte-konfig.php', __DIR__ . '/../konfig.php', daten_ordner() . '/konfig.php'] as $datei) {
         $eigene = is_file($datei) ? (require $datei) : [];
         if (is_array($eigene)) $k = array_merge($k, $eigene);
     }
@@ -102,22 +105,26 @@ function hintergrundarbeit(PDO $db): void
         Messung::hintergrund('erinnerung', fn () => monatserinnerung($db));
     } catch (Throwable $e) {
         error_log('Prämienabrechnungen: Warn-Mail/Erinnerung: ' . $e->getMessage());
+        Fehlerberichte::fehler($e, ['hintergrund' => 'warnmail']);
     }
     try {
         Messung::hintergrund('mails', fn () => mails_verschicken($db));
     } catch (Throwable $e) {
         error_log('Prämienabrechnungen: Mailversand: ' . $e->getMessage());
+        Fehlerberichte::fehler($e, ['hintergrund' => 'mails']);
     }
     try {
         Messung::hintergrund('push', fn () => pushes_verschicken($db));
     } catch (Throwable $e) {
         error_log('Prämienabrechnungen: Push-Mitteilungen: ' . $e->getMessage());
+        Fehlerberichte::fehler($e, ['hintergrund' => 'push']);
     }
     try {
         if (random_int(1, 50) === 1) Messung::hintergrund('aufraeumen', fn () => aufraeumen($db));
         Messung::hintergrund('sicherung', fn () => taegliche_sicherung($db));
     } catch (Throwable $e) {
         error_log('Prämienabrechnungen: Sicherung: ' . $e->getMessage());
+        Fehlerberichte::fehler($e, ['hintergrund' => 'sicherung']);
         protokoll($db, 'fehler', 'sicherung', 'Tägliche Sicherung fehlgeschlagen: ' . $e->getMessage());
     }
 }
