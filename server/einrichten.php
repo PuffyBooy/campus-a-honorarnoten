@@ -64,8 +64,15 @@ if ($grundlagenOk) {
             $db = datenbank();
             $anzahl = (int) wert($db, 'select count(*) from nutzer');
         } catch (Throwable $e) {
-            $fehler = ($mitMysql ? 'Keine Verbindung zur MySQL-Datenbank: ' : 'Die Datenbank konnte nicht angelegt werden: ') . $e->getMessage();
-            $mysqlFormular = $mitMysql;
+            // Details (Host, Benutzer …) nur ins Server-Log – die Seite ist öffentlich erreichbar
+            error_log('Anerkennungsprämien: Einrichtung: Datenbank: ' . $e->getMessage());
+            // Gibt es schon gespeicherte Zugangsdaten, darf diese öffentliche Seite sie NICHT ersetzen: sonst könnte
+            // bei einem kurzen Ausfall der Datenbank jede:r die App auf eine eigene Datenbank umleiten.
+            $fehler = is_array(konfiguration()['datenbank'])
+                ? 'Keine Verbindung zur MySQL-Datenbank. Läuft sie wieder, geht es von selbst weiter. Haben sich die Zugangsdaten geändert, '
+                    . 'bitte per FTP/SSH in app/daten/konfig.php anpassen (aus Sicherheitsgründen nicht über diese Seite).'
+                : ($mitMysql ? 'Keine Verbindung zur MySQL-Datenbank.' : 'Die Datenbank konnte nicht angelegt werden. Details stehen im Fehlerprotokoll des Servers.');
+            $mysqlFormular = false;
         }
     }
 }
@@ -87,7 +94,8 @@ if ($mysqlFormular && $istPost && $herkunftOk) {
     } catch (Fehler $e) {
         $fehler = $e->getMessage();
     } catch (Throwable $e) {
-        $fehler = 'Keine Verbindung zur MySQL-Datenbank: ' . $e->getMessage() . ' – bitte die Zugangsdaten prüfen.';
+        error_log('Anerkennungsprämien: Einrichtung: MySQL: ' . $e->getMessage());
+        $fehler = 'Keine Verbindung zur MySQL-Datenbank – bitte Server, Name der Datenbank, Benutzer und Passwort prüfen.';
     }
 }
 

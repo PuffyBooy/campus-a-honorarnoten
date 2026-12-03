@@ -1,0 +1,11 @@
+# Hält die GitHub Actions der Workflows aktuell (eigene npm-Pakete gibt es nicht; die Bibliotheken in
+# public/vendor werden mit scripts/vendor.sh von Hand erneuert).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
