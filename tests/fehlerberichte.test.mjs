@@ -14,7 +14,9 @@ const BROWSER_DSN = 'https://browserkey@o1.ingest.de.sentry.io/22';
 /** gesammelte Umschläge (statt ins Netz schreibt der Server sie in eine Datei) */
 async function umschlaege(datei, mindestens = 1) {
   for (let i = 0; i < 100; i++) {
-    const zeilen = existsSync(datei) ? readFileSync(datei, 'utf8').trim().split('\n').filter(Boolean) : [];
+    let text = '';
+    try { text = readFileSync(datei, 'utf8'); } catch { /* noch nichts geschrieben */ }
+    const zeilen = text.trim().split('\n').filter(Boolean);
     if (zeilen.length >= mindestens) {
       writeFileSync(datei, '');
       return zeilen.map((z) => {
