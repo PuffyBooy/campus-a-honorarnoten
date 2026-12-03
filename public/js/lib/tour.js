@@ -15,15 +15,16 @@ function schritteFuer(nutzer) {
   }];
   if (r.includes('autor')) {
     s.push(
-      { route: 'leistungen', ziel: '#l-form', titel: 'Leistung speichern',
-        text: 'Sobald ein Beitrag erschienen ist, trägst du ihn hier ein: Kategorie, Titel und Datum. Der übliche Betrag wird vorgeschlagen. '
-          + 'Bis zum Einreichen kannst du alles jederzeit ändern.' },
-      { route: 'leistungen', ziel: '#artikel-karte', titel: 'Deine Artikel',
+      { route: 'leistungen', ziel: '.ablauf', titel: 'So läuft es ab',
+        text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '
+          + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },
+      { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
         text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a.at (über den Profil-Link). '
-          + 'Mit „Übernehmen“ wird das Formular automatisch ausgefüllt – kein Abtippen.' },
+          + 'Mit „Übernehmen“ sind Titel, Datum und Betrag schon ausgefüllt – kein Abtippen. '
+          + 'Alles ohne Online-Artikel, etwa Redigieren, erfasst du unten unter „von Hand erfassen“.' },
       { route: 'leistungen', ziel: '#abrechnungen', titel: 'Einmal im Monat einreichen',
-        text: 'Alles Gespeicherte sammelt sich hier, getrennt für campus a college und campus a. Am Monatsende einmal auf „einreichen“ '
-          + 'tippen – daraus wird deine Prämienabrechnung mit Nummer. Bis die Redaktion sie annimmt, kannst du sie zurückziehen.' },
+        text: 'Alles Gesammelte landet hier, getrennt für campus a college und campus a. Am Monatsende einmal auf „einreichen“ '
+          + 'tippen – daraus wird deine Abrechnung mit Nummer. Bis die Redaktion sie annimmt, kannst du sie zurückziehen.' },
     );
     if (zaehler && darfRedigieren(nutzer)) {
       s.push({ route: 'leistungen', ziel: '#zaehler', titel: 'Redigieren mitzählen',
@@ -44,11 +45,11 @@ function schritteFuer(nutzer) {
       { route: 'redaktion', ziel: '.medium-schalter', titel: 'Redaktion: campus a oder college',
         text: 'Oben wählst du, für welches Medium du prüfst. Die Zahl zeigt, wie viele Abrechnungen dort auf dich warten.' },
       { route: 'redaktion', ziel: 'main nav.reiter', titel: 'Was zu tun ist',
-        text: '„Zu prüfen“ zeigt neue Abrechnungen. Eine antippen: die Prüfansicht zeigt alle Leistungen mit Artikel-Links. '
+        text: '„Zu prüfen“ zeigt neue Abrechnungen. Eine antippen: die Prüfansicht zeigt alle Beiträge mit Artikel-Links. '
           + 'Dann annehmen, mit Begründung zurückgeben oder eine Rückfrage stellen. Am Computer geht das auch mit Tastenkürzeln (Taste ?).' },
     );
     if (zaehler) {
-      s.push({ route: 'redigieren', ziel: 'main .kopfzeile', titel: 'Redigieren live',
+      s.push({ route: 'redigieren', ziel: 'main .kopfzeile', titel: 'Redigier-Übersicht',
         text: 'Wie viele Texte diesen Monat schon redigiert wurden – je Person, mit Verlauf. Lässt sich auch als kleines eigenes Fenster öffnen.' });
     }
   }
@@ -61,8 +62,8 @@ function schritteFuer(nutzer) {
     s.push(
       { route: 'admin/uebersicht', ziel: 'main nav.reiter', titel: 'Admin',
         text: 'Hier schaltest du Zugangsanfragen frei, lädst Leute mit einem Link ein oder legst Konten direkt an – auf Wunsch mit persönlicher Nachricht in der E-Mail. '
-          + 'Unter „Einstellungen“ stehen Prämiensätze, Rechnungsempfänger und Impressum.' },
-      { route: 'admin/uebersicht', ziel: 'a[href="#/admin/server"]', titel: 'Kommandozentrale',
+          + 'Das alles steht unter „Personen“. Unter „System → Einstellungen“ findest du Prämiensätze, Rechnungsempfänger und Impressum.' },
+      { route: 'admin/uebersicht', ziel: 'a[href="#/admin/server"]', titel: 'Systemzustand',
         text: 'Zustand des Servers: Sicherungen, E-Mail-Versand, Geschwindigkeit und Fehler – mit Leistungstest und Engpass-Analyse.' },
     );
   }

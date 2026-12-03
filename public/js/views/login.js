@@ -2,7 +2,7 @@
 // Selbst registrieren geht nur mit einem Registrierungslink vom Admin (views/registrieren.js), sonst schaltet ein Admin Anfragen frei.
 import { esc } from '../lib/format.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
-import { ZUSTIMMUNG_TEXT, hinweisHtml } from '../lib/rechtliches.js';
+import { ZUSTIMMUNG_TEXT, hinweisKurzHtml } from '../lib/rechtliches.js';
 import { passkeyAnmelden, passkeyFehler, passkeyMoeglich } from '../lib/passkey.js';
 
 export function render(el, { store, recht, nachAnmeldung }) {
@@ -13,7 +13,7 @@ export function render(el, { store, recht, nachAnmeldung }) {
           <img src="img/logo-campus-a.svg" width="112" height="40" alt="campus a – Das Studierendenmagazin">
           <img src="img/logo-campus-a-college.png" width="175" height="40" alt="campus a college – Die Schülerzeitung für alle Schüler*innen">
         </div>
-        <p>Hier erfasst ihr eure Beiträge für campus a und campus a college und reicht sie einmal im Monat als Prämienabrechnung ein.</p>
+        <p>Hier erfasst ihr eure Beiträge für campus a und campus a college und reicht sie einmal im Monat als Abrechnung ein.</p>
       </section>
       <section class="karte">
         <h1>Anmelden</h1>
@@ -74,7 +74,7 @@ export function render(el, { store, recht, nachAnmeldung }) {
           <button class="btn btn-primaer btn-breit" type="submit">Zugang anfragen</button>
           <p class="tipp">Die Redaktion schickt dir nach der Freischaltung ein Startpasswort.</p>
         </form>
-        ${recht && hinweisHtml(recht) ? `<aside class="hinweis-betreiber">${hinweisHtml(recht)}</aside>` : ''}
+        ${recht && hinweisKurzHtml(recht) ? `<aside class="hinweis-betreiber login-hinweis">${hinweisKurzHtml(recht)}</aside>` : ''}
       </section>
 
     </div>`;

@@ -55,6 +55,19 @@ export function hinweisHtml(r) {
     Mehr in der <a href="#/datenschutz">Datenschutzerklärung</a>.`;
 }
 
+/**
+ * Kurzfassung des Hinweises in einer Zeile, der volle Text zum Aufklappen (Banner nach dem Anmelden und Anmeldeseite).
+ * Die Kernaussage – wer betreibt die App, nicht campus a, sieht alle Daten – steht immer sichtbar da.
+ */
+export function hinweisKurzHtml(r) {
+  const b = betreiberOder(r.betreiber);
+  if (!hinweisAktiv(b)) return '';
+  return `<details class="hinweis-kurz"><summary><span><strong>Hinweis:</strong> Diese App betreibt
+    <strong>${esc(b.name)}</strong> – nicht die ${esc(unternehmen(r))}. ${esc(b.name)} sieht alle Daten, auch
+    Bankverbindungen.</span> <span class="mehr-lesen">Mehr lesen</span></summary>
+    <p>${hinweisHtml(r).replace('<strong>Wichtiger Hinweis:</strong> ', '')}</p></details>`;
+}
+
 export function impressumHtml(r) {
   const b = betreiberOder(r.betreiber);
   const name = b.name || '[Name des Betreibers – unter Admin → Einstellungen eintragen]';

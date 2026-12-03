@@ -39,7 +39,7 @@ export const AKTION_LABEL = {
   antwort: 'Antwort der Autor:in',
   rueckfrage_erledigt: 'Rückfrage als geklärt markiert',
   bezahlt: 'Als bezahlt markiert',
-  zurueckgeholt: 'Leistungen zur Überarbeitung an die Autor:in zurückgegeben',
+  zurueckgeholt: 'Beiträge zur Überarbeitung an die Autor:in zurückgegeben',
 };
 
 const MONATE = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August',

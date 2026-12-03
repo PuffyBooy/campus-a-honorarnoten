@@ -99,7 +99,7 @@ export async function erweiterungKarte(box, { store }) {
   box.innerHTML = `
     <h2>Automatisch zählen <span class="badge">Test</span></h2>
     <p>Statt selbst zu tippen: direkt aus dem CMS zählen, während der Artikel offen ist. Jeder Artikel zählt pro Monat nur einmal,
-      die Redaktion sieht es sofort in „Redigieren live“.</p>
+      die Redaktion sieht es sofort in „Redigier-Übersicht“.</p>
 
     <details class="aufklapp" data-teil="lesezeichen" ${offen.has('lesezeichen') ? 'open' : ''}>
       <summary>Lesezeichen – Safari, Chrome, Firefox, iPhone</summary>

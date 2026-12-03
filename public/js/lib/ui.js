@@ -113,3 +113,32 @@ export function bestaetigen({ titel, html = '', ja = 'Bestätigen', nein = 'Abbr
     (d.querySelector('[name=eingabe]') ?? d.querySelector('[value=ja]')).focus();
   });
 }
+
+let infoZaehler = 0;
+/**
+ * Kleines ⓘ neben einem Begriff: ein Tipp darauf zeigt eine kurze Erklärung (auch am Handy, ohne Hover).
+ * text ist schon HTML-sicher zu übergeben (esc), damit Hervorhebungen wie <strong> möglich bleiben.
+ */
+export function infoHtml(text, label = 'Was heißt das?') {
+  const id = `info-${++infoZaehler}`;
+  return `<button type="button" class="info-knopf" popovertarget="${id}" aria-label="${label}" title="${label}">i</button>`
+    + `<span popover id="${id}" class="info-text" role="tooltip">${text}</span>`;
+}
+
+// Erklärung neben dem ⓘ anzeigen (das Popover liegt sonst mitten im Fenster)
+if (typeof document !== 'undefined') document.addEventListener('toggle', (ev) => {
+  const box = ev.target;
+  if (!(box instanceof HTMLElement) || !box.classList?.contains('info-text') || ev.newState !== 'open') return;
+  const knopf = document.querySelector(`[popovertarget="${box.id}"]`);
+  if (!knopf) return;
+  const r = knopf.getBoundingClientRect();
+  const breite = Math.min(320, window.innerWidth - 24);
+  box.style.width = `${breite}px`;
+  box.style.left = `${Math.max(12, Math.min(r.left + r.width / 2 - breite / 2, window.innerWidth - breite - 12))}px`;
+  const unten = r.bottom + 8;
+  box.style.top = `${unten}px`;
+  // passt nicht mehr unter das ⓘ: darüber
+  requestAnimationFrame(() => {
+    if (unten + box.offsetHeight > window.innerHeight - 8) box.style.top = `${Math.max(8, r.top - box.offsetHeight - 8)}px`;
+  });
+}, true);

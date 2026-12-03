@@ -14,6 +14,26 @@ const REITER = {
   protokoll: 'Protokoll', einstellungen: 'Einstellungen', mail: 'E-Mail', daten: 'Daten',
 };
 
+// Reiter in Gruppen: oben vier Bereiche, darunter die Seiten des Bereichs
+const GRUPPEN = [
+  ['Übersicht', ['uebersicht']],
+  ['Personen', ['anfragen', 'benutzer', 'einladen']],
+  ['Abrechnungen', ['noten']],
+  ['System', ['einstellungen', 'mail', 'daten', 'protokoll']],
+];
+
+function reiterHtml(tab, anfragen) {
+  const zahl = (k) => (k === 'anfragen' && anfragen ? ` <span class="zaehler zaehler-wichtig">${anfragen}</span>` : '');
+  const gruppe = GRUPPEN.find(([, tabs]) => tabs.includes(tab)) ?? GRUPPEN[0];
+  return `<nav class="reiter" aria-label="Bereiche">
+      ${GRUPPEN.map(([name, tabs]) => `<a href="#/admin/${tabs[0]}"${tabs.includes(tab) ? ' aria-current="page"' : ''}>${esc(name)}${
+        tabs.includes('anfragen') ? zahl('anfragen') : ''}</a>`).join('')}
+    </nav>
+    ${gruppe[1].length > 1 ? `<nav class="unterreiter" aria-label="${esc(gruppe[0])}">
+      ${gruppe[1].map((k) => `<a href="#/admin/${k}"${k === tab ? ' aria-current="page"' : ''}>${esc(REITER[k])}${zahl(k)}</a>`).join('')}
+    </nav>` : ''}`;
+}
+
 const STUFE_LABEL = { info: 'Info', warnung: 'Warnung', fehler: 'Fehler' };
 const stufeBadge = (s) => `<span class="stufe stufe-${esc(s)}">${esc(STUFE_LABEL[s] ?? s)}</span>`;
 const groesse = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1).replace('.', ',')} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`);
@@ -31,7 +51,7 @@ async function uebersicht(inhalt, { store }) {
       ${karte('#/redaktion', 'Zu prüfen', z.zu_pruefen, 'Abrechnungen bei der Redaktion', z.zu_pruefen ? ' kennzahl-marke' : '')}
       ${karte('#/zahlung', 'Offen zur Zahlung', formatEuro(z.zur_zahlung_summe), `${z.zur_zahlung} angenommen`)}
       ${karte('#/admin/anfragen', 'Zugangsanfragen', z.anfragen, 'offen', z.anfragen ? ' kennzahl-achtung' : '')}
-      ${karte('#/admin/benutzer', 'Konten', z.konten, `aktiv · ${z.entwuerfe} gespeicherte Leistungen`)}
+      ${karte('#/admin/benutzer', 'Konten', z.konten, `aktiv · ${z.entwuerfe} gesammelte Beiträge`)}
       ${karte('#/admin/protokoll', 'Letzte 7 Tage', `${z.fehler} / ${z.warnungen}`, 'Fehler / Warnungen',
         z.fehler ? ' kennzahl-fehler' : z.warnungen ? ' kennzahl-achtung' : '')}
     </section>
@@ -168,7 +188,7 @@ function mailStatusHtml(z, { gesendet, fehler }) {
   }
   if (z.mail_status === 'dauert') {
     return `<p class="hinweisbox">Die E-Mail an <strong>${esc(z.email)}</strong> ist noch in der Warteschlange – die App verschickt sie
-      in Kürze. Den Stand zeigt die <a href="#/admin/server">Kommandozentrale</a> (Mail-Warteschlange).</p>`;
+      in Kürze. Den Stand zeigt der <a href="#/admin/server">Systemzustand</a> (Mail-Warteschlange).</p>`;
   }
   return `<p class="hinweisbox mail-unterwegs" role="status">⏳ Die E-Mail an <strong>${esc(z.email)}</strong> wird gerade verschickt …</p>`;
 }
@@ -476,8 +496,8 @@ async function benutzer(inhalt, { store, nutzer: ich, neuLaden }) {
     if (knopf.dataset.aktion === 'aktiv') {
       mitSperre(knopf, () => versuche(() => store.nutzerAktivSetzen(n.id, !n.aktiv), n.aktiv ? 'Konto deaktiviert.' : 'Konto aktiviert.', neuLaden));
     } else if (knopf.dataset.aktion === 'loeschen') {
-      if (!confirm(`Konto von ${vollerName(n)} löschen?\n\nGespeicherte, nicht abgeschickte Leistungen werden mitgelöscht. `
-        + 'Abgeschickte Prämienabrechnungen bleiben für die Buchhaltung erhalten.')) return;
+      if (!confirm(`Konto von ${vollerName(n)} löschen?\n\nGesammelte, nicht eingereichte Beiträge werden mitgelöscht. `
+        + 'Eingereichte Abrechnungen bleiben für die Buchhaltung erhalten.')) return;
       mitSperre(knopf, () => versuche(() => store.nutzerLoeschen(n.id), 'Konto gelöscht.', neuLaden));
     } else if (knopf.dataset.aktion === 'email') {
       const neu = await emailAbfragen(n);
@@ -549,8 +569,8 @@ async function noten(inhalt, { store, neuLaden }) {
       <thead><tr><th>Nummer</th><th>Name</th><th>Abrechnung</th><th class="rechts">Betrag</th><th>Status</th><th></th></tr></thead>
       <tbody>${zeilen(liste)}</tbody></table>
       ${daten.anzahl > liste.length ? '<p><button type="button" class="btn" id="n-mehr">Weitere laden</button></p>' : ''}`
-    : '<section class="karte"><p>Keine Prämienabrechnungen gefunden.</p></section>'}
-    <p class="tipp">Löschen ist endgültig – bezahlte Prämienabrechnungen vorher sichern.</p>
+    : '<section class="karte"><p>Keine Abrechnungen gefunden.</p></section>'}
+    <p class="tipp">Löschen ist endgültig – bezahlte Abrechnungen vorher sichern.</p>
     <section class="karte">
       <h2>Löschprotokoll</h2>
       ${protokoll.length ? `<ul class="verlauf">${protokoll.map((p) => `<li><strong class="nummer">${esc(p.nummer)}</strong>
@@ -643,7 +663,7 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
       <label for="e-vorlagen" class="sr-only">Vorlagen</label>
       <textarea id="e-vorlagen" name="vorlagen" rows="6">${esc((e.rueckgabe_vorlagen ?? []).join('\n'))}</textarea>
       <h2 class="abstand-oben">Erinnerung zum Monatsende</h2>
-      <p class="tipp">Wer Leistungen gespeichert, aber noch nicht eingereicht hat, bekommt einmal pro Monat eine E-Mail.
+      <p class="tipp">Wer Beiträge gesammelt, aber noch nicht eingereicht hat, bekommt einmal pro Monat eine E-Mail.
         Jede Person kann das im Profil abschalten.</p>
       <label for="e-erinnerung">Tage vor Monatsende (0 = keine Erinnerung)</label>
       <input id="e-erinnerung" name="erinnerung" type="number" min="0" max="31" step="1" inputmode="numeric" value="${esc(e.erinnerung_tage ?? 3)}">
@@ -776,7 +796,7 @@ async function mail(inhalt, { store, nutzer: ich, neuLaden }) {
         <h2>E-Mail-Benachrichtigungen</h2>
         <label class="check"><input type="checkbox" name="aktiv" ${e.aktiv ? 'checked' : ''}> E-Mails automatisch verschicken</label>
         <h3>Wer bekommt was?</h3>
-        <p class="tipp">Benachrichtigungen gehen an die <strong>Konten selbst</strong>: neue Prämienabrechnungen an alle mit der
+        <p class="tipp">Benachrichtigungen gehen an die <strong>Konten selbst</strong>: neue Abrechnungen an alle mit der
           Rolle Redaktion, angenommene an die Buchhaltung, Zugangsanfragen an Admins, Bestätigungen an die Autor:innen.
           Jede:r kann im <a href="#/profil">Profil</a> auswählen, welche E-Mails sie bekommen will.</p>
         <label class="check"><input type="checkbox" name="zugangsdaten" ${e.zugangsdaten ? 'checked' : ''}> Startpasswörter neuer Konten automatisch per E-Mail schicken</label>
@@ -920,19 +940,17 @@ export async function render(el, ctx) {
   // Zähler „offene Anfragen“: der zuletzt bekannte sofort, der frische wird nachgetragen (die Seite wartet nicht darauf)
   const s = ctx.zaehlerStand?.() ?? {};
   Promise.resolve(ctx.navZaehler?.()).then((z) => {
-    const a = el.querySelector('.reiter a[href="#/admin/anfragen"]');
-    if (!z || !a) return;
-    a.querySelector('.zaehler')?.remove();
-    if (z.anfragen) a.insertAdjacentHTML('beforeend', ` <span class="zaehler zaehler-wichtig">${Number(z.anfragen)}</span>`);
+    if (!z) return;
+    for (const a of el.querySelectorAll(':is(.reiter, .unterreiter) a[href="#/admin/anfragen"]')) {
+      a.querySelector('.zaehler')?.remove();
+      if (z.anfragen) a.insertAdjacentHTML('beforeend', ` <span class="zaehler zaehler-wichtig">${Number(z.anfragen)}</span>`);
+    }
   }).catch(() => {});
   el.innerHTML = `
     <div class="kopfzeile"><h1>Admin${tab === 'server' ? ' <span class="h1-zusatz">Server</span>' : ''}</h1>
       ${tab === 'server' ? '<a href="#/admin/uebersicht" class="btn btn-klein">← Zurück zum Admin</a>'
-        : '<a href="#/admin/server" class="btn btn-klein" title="Zustand und Leistung des Servers">🖥 Kommandozentrale</a>'}</div>
-    ${tab === 'server' ? '' : `<nav class="reiter" aria-label="Bereiche">
-      ${Object.entries(REITER).map(([k, l]) => `<a href="#/admin/${k}"${k === tab ? ' aria-current="page"' : ''}>${esc(l)}${
-        k === 'anfragen' && s.anfragen ? ` <span class="zaehler zaehler-wichtig">${s.anfragen}</span>` : ''}</a>`).join('')}
-    </nav>`}
+        : '<a href="#/admin/server" class="btn btn-klein" title="Zustand und Leistung des Servers">🖥 Systemzustand</a>'}</div>
+    ${tab === 'server' ? '' : reiterHtml(tab, s.anfragen)}
     <div id="a-zugang">${zugangsdaten ? zugangsdatenHtml(zugangsdaten) : ''}</div>
     <div id="a-inhalt"></div>`;
   const zugang = el.querySelector('#a-zugang');
