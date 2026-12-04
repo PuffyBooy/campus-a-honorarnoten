@@ -95,6 +95,9 @@ const cookieWahl = () => {
 async function pruefen(seite, name) {
   await seite.waitForTimeout(400);
   await seite.waitForFunction(() => !document.querySelector('.laden'), null, { timeout: 5000 }).catch(() => {});
+  // Seiten ohne Lade-Anzeige zeichnen erst nach der Antwort des Servers – auf langsamen CI-Rechnern dauert das
+  // länger als die 400 ms oben; sonst fehlt beim Zählen die h1 (fehlt sie wirklich, schlägt der Test weiter fehl)
+  await seite.waitForSelector('main h1', { timeout: 5000 }).catch(() => {});
   await seite.addScriptTag({ content: AXE });
   const ergebnis = await seite.evaluate(async () => window.axe.run(document, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
