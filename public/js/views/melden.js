@@ -22,7 +22,7 @@ export async function render(el, { store, params, istAktuell }) {
       <p class="melden-symbol" aria-hidden="true">${s.neu ? '✓' : '＝'}</p>
       <h1>${s.neu ? 'Gezählt' : 'Schon gezählt'}</h1>
       ${titel ? `<p><strong>${esc(titel)}</strong></p>` : ''}
-      <p>${s.neu ? '' : 'Dieser Artikel zählt diesen Monat schon. '}<strong>${s.anzahl}</strong> ${s.anzahl === 1 ? 'Text' : 'Texte'} diesen Monat.</p>
+      <p>${s.neu ? '' : 'Dieser Artikel zählt diesen Monat schon. '}<strong>${s.anzahl}</strong> ${s.anzahl === 1 ? 'Text' : 'Texte'} noch nicht abgerechnet.</p>
       <p class="klein" id="melden-zu">Das Fenster schließt sich gleich.</p>
     </section>`;
   // vom Lesezeichen geöffnet: wieder zu (geht nur bei Fenstern, die ein Skript geöffnet hat – sonst Hinweis)

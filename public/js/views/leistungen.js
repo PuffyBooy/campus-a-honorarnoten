@@ -9,7 +9,7 @@ import {
 } from '../lib/campus.js';
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
-import { zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
+import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
 import { mitNummer, nummerAendern } from '../lib/nummer-aendern.js';
@@ -442,7 +442,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   });
   el.querySelector('#l-abbrechen')?.addEventListener('click', () => { bearbeiteId = null; neuLaden(); });
 
-  // ---- Redigier-Zähler: Anzahl dieses Monats als Redigier-Leistung ins Formular übernehmen
+  // ---- Redigier-Zähler: gezählte Texte seit der letzten Abrechnung als Redigier-Leistung ins Formular übernehmen
   const zaehlerKarte = el.querySelector('#zaehler');
   const zaehler = zaehlerKarte ? zaehlerBinden(zaehlerKarte, {
     store, stand: zaehlStand, nutzerId: nutzer.id,
@@ -451,7 +451,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       auswahlAnpassen();
       form.anzahl.value = st.anzahl;
       form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
-      if (!form.titel.value.trim()) form.titel.value = `Redigieren ${formatMonat(st.monat).split(' ')[0]}`;
+      if (!form.titel.value.trim()) form.titel.value = redigierTitel(st);
       fehler('anzahl', '');
       zumFormular(form.anzahl);
       meldung(`${st.anzahl} gezählte Texte übernommen – bitte prüfen und speichern.`);

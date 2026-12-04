@@ -2,16 +2,30 @@
 // Redigieren mitzählen (Knopf, Chrome-Erweiterung, Übersicht für die Redaktion). Teil der Geschäftslogik, eingebunden von lib/honorare.php.
 declare(strict_types=1);
 
-/** Mein Stand diesen Monat: Anzahl, heute, die letzten Einträge, Betrag (Anzahl × Satz) */
+/** Wann die Person zuletzt eine Abrechnung mit Redigieren eingereicht hat (zurückgegebene zählen nicht), sonst null */
+function redigier_letzte_abrechnung(PDO $db, string $nutzerId): ?string
+{
+    $am = wert($db, "select max(n.eingereicht_am) from noten n where n.autor_id = ? and n.status <> 'abgelehnt'
+        and exists (select 1 from note_positionen np where np.note_id = n.id and np.kategorie = 'redigieren')", [$nutzerId]);
+    return $am ? (string) $am : null;
+}
+
+/**
+ * Mein Stand seit der letzten Abrechnung mit Redigieren (nicht seit Monatsbeginn – manche rechnen mehrere Monate
+ * auf einmal ab): Anzahl, heute, die letzten Einträge, Betrag (Anzahl × Satz), ab wann gezählt wird.
+ */
 function redigier_stand(PDO $db, array $n): array
 {
-    $monat = substr(heute_iso(), 0, 7);
     $satz = (float) (einstellungen_laden($db)['honorarsaetze']['college']['redigieren'] ?? SATZ_STANDARD['redigieren']);
-    $anzahl = (int) wert($db, 'select count(*) from redigier_eintraege where nutzer_id = ? and monat = ?', [$n['id'], $monat]);
-    $letzte = zeilen($db, 'select titel, artikel_id, quelle, erstellt_am from redigier_eintraege where nutzer_id = ? and monat = ? order by erstellt_am desc limit 8',
-        [$n['id'], $monat]);
-    $heute = (int) wert($db, 'select count(*) from redigier_eintraege where nutzer_id = ? and erstellt_am >= ?', [$n['id'], zeit_iso(strtotime('today'))]);
-    return ['monat' => $monat, 'anzahl' => $anzahl, 'heute' => $heute, 'satz' => $satz, 'betrag' => round($anzahl * $satz, 2), 'letzte' => $letzte];
+    $seit = redigier_letzte_abrechnung($db, $n['id']);
+    $ab = $seit ?? '';
+    $z = zeile($db, 'select count(*) anzahl, min(erstellt_am) erster, sum(case when erstellt_am >= ? then 1 else 0 end) heute
+        from redigier_eintraege where nutzer_id = ? and erstellt_am > ?', [zeit_iso(strtotime('today')), $n['id'], $ab]);
+    $anzahl = (int) $z['anzahl'];
+    $letzte = zeilen($db, 'select titel, artikel_id, quelle, erstellt_am from redigier_eintraege where nutzer_id = ? and erstellt_am > ? order by erstellt_am desc limit 8',
+        [$n['id'], $ab]);
+    return ['monat' => substr(heute_iso(), 0, 7), 'seit' => $seit, 'erster' => $z['erster'], 'anzahl' => $anzahl, 'heute' => (int) $z['heute'],
+        'satz' => $satz, 'betrag' => round($anzahl * $satz, 2), 'letzte' => $letzte];
 }
 
 /**
@@ -109,13 +123,14 @@ trait HonorareRedigieren
         return redigier_stand($db, $n);
     }
 
-    /** Den zuletzt gezählten Text dieses Monats wieder abziehen (vertippt) */
+    /** Den zuletzt gezählten Text wieder abziehen (vertippt) – nur, was noch nicht abgerechnet ist */
     public function redigiertRueckgaengig(): array
     {
         $db = $this->db();
         $n = $this->redigierer();
-        $id = wert($db, 'select id from redigier_eintraege where nutzer_id = ? and monat = ? order by erstellt_am desc limit 1', [$n['id'], substr(heute_iso(), 0, 7)]);
-        pruefe($id, 'Diesen Monat ist noch nichts gezählt.');
+        $id = wert($db, 'select id from redigier_eintraege where nutzer_id = ? and erstellt_am > ? order by erstellt_am desc limit 1',
+            [$n['id'], redigier_letzte_abrechnung($db, $n['id']) ?? '']);
+        pruefe($id, 'Seit der letzten Abrechnung ist noch nichts gezählt.');
         q($db, 'delete from redigier_eintraege where id = ?', [$id]);
         return redigier_stand($db, $n);
     }

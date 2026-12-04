@@ -959,7 +959,12 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   let v = await k.rita.ok('redigierUebersicht');
   assert.deepEqual([rudiP(v).offen, rudiP(v).anzahl, rudiP(v).letzte_abrechnung], [0, 3, { am: rnote.eingereicht_am, anzahl: 12 }],
     'nach dem Einreichen nichts mehr offen, der Monat zählt weiter alles');
-  await rudi.ok('redigiertZaehlen');
+  // auch der eigene Zähler beginnt nach dem Einreichen wieder bei 0
+  let eigen = await rudi.ok('redigierStand');
+  assert.deepEqual([eigen.anzahl, eigen.seit, eigen.letzte.length], [0, rnote.eingereicht_am, 0]);
+  assert.match((await rudi.aufruf('redigiertRueckgaengig')).fehler, /Seit der letzten Abrechnung ist noch nichts gezählt/, 'Abgerechnetes bleibt');
+  eigen = await rudi.ok('redigiertZaehlen');
+  assert.deepEqual([eigen.anzahl, eigen.heute, eigen.letzte.length], [1, 1, 1]);
   v = await k.rita.ok('redigierUebersicht');
   assert.deepEqual([rudiP(v).offen, rudiP(v).offen_betrag, rudiP(v).anzahl], [1, v.satz, 4]);
   assert.equal(k.rita.sql.letzte, abfragen, 'gleich viele Abfragen mit mehr Abrechnungen (nicht pro Person)');
@@ -971,6 +976,9 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   await k.rita.ok('ablehnen', rnote.id, 'Bitte Zeitraum angeben');
   v = await k.rita.ok('redigierUebersicht');
   assert.deepEqual([rudiP(v).offen, rudiP(v).letzte_abrechnung], [4, null]);
+  eigen = await rudi.ok('redigierStand');
+  assert.deepEqual([eigen.anzahl, eigen.seit], [4, null], 'zurückgegeben: wieder alles offen');
+  assert.ok(eigen.erster < rnote.eingereicht_am);
   await rudi.ok('redigiertRueckgaengig');
 
   // neuer Schlüssel (z. B. für Claude oder eine neu installierte Erweiterung): der alte gilt dann nicht mehr

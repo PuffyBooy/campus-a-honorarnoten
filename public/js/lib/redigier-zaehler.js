@@ -1,6 +1,19 @@
 // Redigier-Zähler für die Person, die redigiert: jeden Text mit einem Knopf mitzählen (in „Mein Monat“ und
-// als eigene Handy-Seite #/zaehlen). Nur zum Mitzählen – abgerechnet wird weiter am Monatsende.
+// als eigene Handy-Seite #/zaehlen). Gezählt wird seit der letzten Abrechnung mit Redigieren (auch über mehrere Monate);
+// nach dem Einreichen beginnt der Zähler wieder bei 0.
 import { esc, formatEuro, formatMonat, formatZeitpunkt } from './format.js';
+
+/** „seit der Abrechnung am 03.12.2026“ bzw. „noch nie abgerechnet“ */
+export const seitText = (s) => (s.seit ? `seit der Abrechnung am ${formatZeitpunkt(s.seit).slice(0, 10)}` : 'noch nie abgerechnet');
+
+/** Titel für die Leistung: „Redigieren Dezember“ oder über mehrere Monate „Redigieren Oktober bis Dezember“ */
+export function redigierTitel(s) {
+  const bis = s.monat;
+  const von = (s.erster ?? '').slice(0, 7) || bis;
+  const name = (m) => formatMonat(m).split(' ')[0];
+  if (von >= bis) return `Redigieren ${name(bis)}`;
+  return `Redigieren ${name(von)}${von.slice(0, 4) !== bis.slice(0, 4) ? ` ${von.slice(0, 4)}` : ''} bis ${name(bis)}`;
+}
 import { fehlerText, meldung } from './ui.js';
 
 const MAX_BLAETTER = 60; // so viele Blätter zeigt der Stapel, darüber „+ n“
@@ -17,7 +30,7 @@ function stapelHtml(anzahl) {
 const quelleText = { knopf: 'Knopf', kurzbefehl: 'Handy', erweiterung: 'Artikel' };
 
 function letzteHtml(letzte) {
-  if (!letzte.length) return '<li class="klein">Diesen Monat noch nichts gezählt.</li>';
+  if (!letzte.length) return '<li class="klein">Seit der letzten Abrechnung noch nichts gezählt.</li>';
   return letzte.map((e) => `<li><span>${e.titel ? esc(e.titel) : `<span class="klein">${esc(quelleText[e.quelle] ?? 'Knopf')}</span>`}</span>
     <span class="klein">${esc(formatZeitpunkt(e.erstellt_am))}</span></li>`).join('');
 }
@@ -27,7 +40,8 @@ function inhaltHtml(s) {
     <div class="zaehler-haupt">
       <div class="zaehler-zahl">
         <strong data-anzahl>${esc(s.anzahl)}</strong>
-        <span>${esc(s.anzahl === 1 ? 'Text' : 'Texte')} im ${esc(formatMonat(s.monat).split(' ')[0])}</span>
+        <span>${esc(s.anzahl === 1 ? 'Text' : 'Texte')} noch nicht abgerechnet</span>
+        <span class="klein">${esc(seitText(s))}</span>
         <span class="klein">heute ${esc(s.heute)} · ${esc(formatEuro(s.betrag))}</span>
       </div>
       <div class="stapel" aria-hidden="true">${stapelHtml(s.anzahl)}</div>
@@ -38,20 +52,21 @@ function inhaltHtml(s) {
 export function zaehlerKarteHtml(s, { gross = false, uebernehmen = false } = {}) {
   return `
     <section class="karte redigier-zaehler${gross ? ' zaehler-gross' : ''}" id="zaehler" aria-labelledby="zaehler-titel">
-      <div class="kopfzeile eng"><${gross ? 'h1' : 'h2'} id="zaehler-titel">Redigieren mitzählen <span class="badge">Test</span></${gross ? 'h1' : 'h2'}></div>
+      <div class="kopfzeile eng"><${gross ? 'h1' : 'h2'} id="zaehler-titel">Redigieren mitzählen <span class="badge badge-test">Test</span></${gross ? 'h1' : 'h2'}></div>
       <div data-zaehler-inhalt aria-live="polite">${inhaltHtml(s)}</div>
       <div class="zaehler-knoepfe">
         <button type="button" class="btn btn-primaer zaehler-plus" data-plus>＋1 redigiert</button>
         <button type="button" class="btn" data-zurueck ${s.anzahl ? '' : 'disabled'}>↶ Rückgängig</button>
         ${uebernehmen ? `<button type="button" class="link-knopf" data-uebernehmen ${s.anzahl ? '' : 'hidden'}
-          title="Anzahl dieses Monats als Beitrag „Redigieren“ ins Formular übernehmen">Als Beitrag übernehmen</button>` : ''}
+          title="Gezählte Texte seit der letzten Abrechnung als Beitrag „Redigieren“ ins Formular übernehmen">Als Beitrag übernehmen</button>` : ''}
       </div>
       <p class="klein zaehler-offen" data-offen role="status" hidden></p>
       <details class="aufklapp zaehler-details">
         <summary>Zuletzt gezählt</summary>
         <ul class="zaehler-letzte" data-letzte>${letzteHtml(s.letzte)}</ul>
       </details>
-      <p class="klein zaehler-fuss">Nur zum Mitzählen – die Redaktion sieht den Stand live. Abgerechnet wird wie bisher am Monatsende.
+      <p class="klein zaehler-fuss">Nur zum Mitzählen – die Redaktion sieht den Stand live. Abgerechnet wird wie bisher über „Mein Monat“, auch für
+        mehrere Monate auf einmal; danach beginnt der Zähler wieder bei 0.
         ${gross ? '' : 'Am Handy: <a href="#/zaehlen">Zähler als eigene Seite</a> (zum Startbildschirm hinzufügen).'}</p>
     </section>`;
 }
@@ -145,7 +160,7 @@ export function zaehlerBinden(karte, { store, stand, nutzerId, uebernehmen = nul
     offenSchreiben(nutzerId, [...offenLesen(nutzerId), { vorgang: neueKennung(), quelle, zeit: new Date().toISOString() }]);
     zeichnen({ plus: true });
     navigator.vibrate?.(15);
-    meldung(`Gezählt – ${texte(anzeige().anzahl)} diesen Monat.`, 'erfolg');
+    meldung(`Gezählt – ${texte(anzeige().anzahl)} noch nicht abgerechnet.`, 'erfolg');
     return schicken();
   };
   let laeuft = false;
@@ -170,7 +185,7 @@ export function zaehlerBinden(karte, { store, stand, nutzerId, uebernehmen = nul
     }
     zeichnen();
     navigator.vibrate?.([10, 40, 10]);
-    meldung(`Zurückgenommen – ${texte(anzeige().anzahl)} diesen Monat.`, 'erfolg');
+    meldung(`Zurückgenommen – ${texte(anzeige().anzahl)} noch nicht abgerechnet.`, 'erfolg');
   };
   karte.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-uebernehmen]')) uebernehmen?.(anzeige());
