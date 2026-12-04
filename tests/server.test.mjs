@@ -941,13 +941,37 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   assert.equal((await k.anna.aufruf('redigierUebersicht')).status, 403);
   const u = await k.rita.ok('redigierUebersicht');
   const p = u.personen.find((x) => x.name === 'Rudi Rotstift');
-  assert.deepEqual([p.anzahl, p.automatisch], [3, 1]);
+  assert.deepEqual([p.anzahl, p.offen, p.automatisch, p.letzte_abrechnung], [3, 3, 1, null], 'noch nie abgerechnet: alles offen');
+  assert.equal(u.offen.anzahl, u.personen.reduce((s, x) => s + x.offen, 0));
   assert.ok(u.personen.some((x) => x.name === 'Nina Nachweis' || x.name === 'Ida Lektor'), 'auch wer noch nichts gezählt hat');
   assert.ok(u.summe.anzahl >= 3);
   assert.equal(u.verlauf.length, 12);
   assert.equal(u.verlauf.at(-1).monat, u.monat);
   assert.ok(u.verlauf.at(-1).anzahl >= 3);
   assert.match((await k.rita.aufruf('redigierUebersicht', '2026-13')).fehler, /Monat/);
+  await k.rita.ok('redigierUebersicht');
+  const abfragen = k.rita.sql.letzte;
+
+  // offen = seit der letzten Abrechnung mit Redigieren (nicht seit Monatsbeginn): manche rechnen z. B. am 3. für drei Monate ab
+  const rudiP = (x) => x.personen.find((y) => y.name === 'Rudi Rotstift');
+  const lid = await rudi.ok('leistungSpeichern', { kategorie: 'redigieren', anzahl: 12, veroeffentlichung: '2026-09-30', titel: 'September bis November' });
+  const rnote = await rudi.ok('abrechnungAbschicken', [lid]);
+  let v = await k.rita.ok('redigierUebersicht');
+  assert.deepEqual([rudiP(v).offen, rudiP(v).anzahl, rudiP(v).letzte_abrechnung], [0, 3, { am: rnote.eingereicht_am, anzahl: 12 }],
+    'nach dem Einreichen nichts mehr offen, der Monat zählt weiter alles');
+  await rudi.ok('redigiertZaehlen');
+  v = await k.rita.ok('redigierUebersicht');
+  assert.deepEqual([rudiP(v).offen, rudiP(v).offen_betrag, rudiP(v).anzahl], [1, v.satz, 4]);
+  assert.equal(k.rita.sql.letzte, abfragen, 'gleich viele Abfragen mit mehr Abrechnungen (nicht pro Person)');
+  // eine Abrechnung ohne Redigieren setzt nichts zurück
+  const knote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'kolumne', titel: 'Kolumne', veroeffentlichung: '2026-10-01', betrag: 15 })]);
+  assert.equal(rudiP(await k.rita.ok('redigierUebersicht')).offen, 1);
+  await k.rita.ok('ablehnen', knote.id, 'Nur zum Testen');
+  // zurückgegeben: zählt nicht als abgerechnet, alles wieder offen
+  await k.rita.ok('ablehnen', rnote.id, 'Bitte Zeitraum angeben');
+  v = await k.rita.ok('redigierUebersicht');
+  assert.deepEqual([rudiP(v).offen, rudiP(v).letzte_abrechnung], [4, null]);
+  await rudi.ok('redigiertRueckgaengig');
 
   // neuer Schlüssel (z. B. für Claude oder eine neu installierte Erweiterung): der alte gilt dann nicht mehr
   const { schluessel: zweiter } = await rudi.ok('redigierSchluesselErstellen');

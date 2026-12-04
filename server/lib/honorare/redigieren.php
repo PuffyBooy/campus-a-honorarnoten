@@ -14,29 +14,48 @@ function redigier_stand(PDO $db, array $n): array
     return ['monat' => $monat, 'anzahl' => $anzahl, 'heute' => $heute, 'satz' => $satz, 'betrag' => round($anzahl * $satz, 2), 'letzte' => $letzte];
 }
 
-/** Übersicht für die Redaktion: pro Person (alle mit Redigier-Berechtigung), Summe, und die letzten 12 Monate */
+/**
+ * Übersicht für die Redaktion, pro Person (alle mit Redigier-Berechtigung):
+ * - offen: gezählt seit der letzten eingereichten Abrechnung mit Redigieren (manche rechnen mehrere Monate auf einmal ab,
+ *   z. B. am 3. für drei Monate) – zurückgegebene Abrechnungen zählen nicht als abgerechnet
+ * - anzahl: im gewählten Monat gezählt; dazu Summe und die letzten 12 Monate.
+ * Feste Anzahl an Abfragen, egal wie viele Personen.
+ */
 function redigier_uebersicht(PDO $db, string $monat): array
 {
     $satz = (float) (einstellungen_laden($db)['honorarsaetze']['college']['redigieren'] ?? SATZ_STANDARD['redigieren']);
+    // je Person die letzte Abrechnung mit Redigieren (Zeitpunkt der Einreichung)
+    $letzte_sql = "select n.autor_id, max(n.eingereicht_am) bis from noten n
+            where n.status <> 'abgelehnt' and exists (select 1 from note_positionen np where np.note_id = n.id and np.kategorie = 'redigieren')
+            group by n.autor_id";
+    $letzte = [];
+    foreach (zeilen($db, "select n.autor_id, n.eingereicht_am bis, coalesce(sum(np.anzahl), 0) anzahl
+            from noten n join note_positionen np on np.note_id = n.id and np.kategorie = 'redigieren'
+            join ($letzte_sql) l on l.autor_id = n.autor_id and l.bis = n.eingereicht_am
+            where n.status <> 'abgelehnt' group by n.autor_id, n.eingereicht_am") as $z) {
+        $letzte[$z['autor_id']] = ['am' => $z['bis'], 'anzahl' => (int) $z['anzahl']];
+    }
+    $offen = [];
+    foreach (zeilen($db, "select e.nutzer_id, count(*) anzahl, max(e.erstellt_am) zuletzt, sum(case when e.quelle = 'erweiterung' then 1 else 0 end) automatisch
+            from redigier_eintraege e left join ($letzte_sql) l on l.autor_id = e.nutzer_id
+            where l.bis is null or e.erstellt_am > l.bis group by e.nutzer_id") as $z) $offen[$z['nutzer_id']] = $z;
     $gezaehlt = [];
-    foreach (zeilen($db, 'select nutzer_id, count(*) anzahl, max(erstellt_am) zuletzt, sum(case when quelle = \'erweiterung\' then 1 else 0 end) automatisch
-            from redigier_eintraege where monat = ? group by nutzer_id', [$monat]) as $z) $gezaehlt[$z['nutzer_id']] = $z;
-    // schon abgerechnet: Redigieren-Positionen in Abrechnungen dieses Monats (nicht zurückgegeben)
-    $abgerechnet = [];
-    foreach (zeilen($db, "select n.autor_id, coalesce(sum(np.anzahl), 0) anzahl from note_positionen np join noten n on n.id = np.note_id
-            where np.kategorie = 'redigieren' and n.monat = ? and n.status <> 'abgelehnt' group by n.autor_id", [$monat]) as $z) {
-        $abgerechnet[$z['autor_id']] = (int) $z['anzahl'];
+    foreach (zeilen($db, 'select nutzer_id, count(*) anzahl from redigier_eintraege where monat = ? group by nutzer_id', [$monat]) as $z) {
+        $gezaehlt[$z['nutzer_id']] = (int) $z['anzahl'];
     }
     $personen = [];
     foreach (zeilen($db, 'select * from nutzer where aktiv = 1') as $z) {
         $n = nutzer_aus_zeile($z);
-        if (!darf_redigieren($n) && !isset($gezaehlt[$n['id']])) continue;
-        $g = $gezaehlt[$n['id']] ?? null;
-        $anzahl = (int) ($g['anzahl'] ?? 0);
-        $personen[] = ['nutzer_id' => $n['id'], 'name' => anzeigename($n), 'anzahl' => $anzahl, 'betrag' => round($anzahl * $satz, 2),
-            'automatisch' => (int) ($g['automatisch'] ?? 0), 'zuletzt' => $g['zuletzt'] ?? null, 'abgerechnet' => $abgerechnet[$n['id']] ?? null];
+        if (!darf_redigieren($n) && !isset($offen[$n['id']]) && !isset($gezaehlt[$n['id']])) continue;
+        $o = $offen[$n['id']] ?? null;
+        $anzahl = $gezaehlt[$n['id']] ?? 0;
+        $offenAnzahl = (int) ($o['anzahl'] ?? 0);
+        $personen[] = ['nutzer_id' => $n['id'], 'name' => anzeigename($n),
+            'offen' => $offenAnzahl, 'offen_betrag' => round($offenAnzahl * $satz, 2), 'automatisch' => (int) ($o['automatisch'] ?? 0),
+            'zuletzt' => $o['zuletzt'] ?? null, 'letzte_abrechnung' => $letzte[$n['id']] ?? null,
+            'anzahl' => $anzahl, 'betrag' => round($anzahl * $satz, 2)];
     }
-    usort($personen, fn ($a, $b) => $b['anzahl'] <=> $a['anzahl'] ?: strcmp($a['name'], $b['name']));
+    usort($personen, fn ($a, $b) => $b['offen'] <=> $a['offen'] ?: $b['anzahl'] <=> $a['anzahl'] ?: strcmp($a['name'], $b['name']));
     // Verlauf: 12 Monate bis zum gewählten
     $monate = [];
     $t = strtotime($monat . '-01');
@@ -46,7 +65,10 @@ function redigier_uebersicht(PDO $db, string $monat): array
         [$monate[0], $monat]) as $z) $proMonat[$z['monat']] = $z;
     $verlauf = array_map(fn ($m) => ['monat' => $m, 'anzahl' => (int) ($proMonat[$m]['anzahl'] ?? 0), 'personen' => (int) ($proMonat[$m]['personen'] ?? 0)], $monate);
     $summe = array_sum(array_column($personen, 'anzahl'));
-    return ['monat' => $monat, 'satz' => $satz, 'personen' => $personen, 'summe' => ['anzahl' => $summe, 'betrag' => round($summe * $satz, 2)],
+    $summeOffen = array_sum(array_column($personen, 'offen'));
+    return ['monat' => $monat, 'satz' => $satz, 'personen' => $personen,
+        'summe' => ['anzahl' => $summe, 'betrag' => round($summe * $satz, 2)],
+        'offen' => ['anzahl' => $summeOffen, 'betrag' => round($summeOffen * $satz, 2)],
         'verlauf' => $verlauf, 'stand' => jetzt()];
 }
 
