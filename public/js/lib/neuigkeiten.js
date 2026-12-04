@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-04a', datum: '2026-12-04', titel: 'Redigier-Zähler: zählt seit der letzten Abrechnung', nur: 'redigier_zaehler',
+    punkte: [
+      ['redaktion', 'Je Person zählt die Redigier-Übersicht jetzt alles seit der letzten eingereichten Abrechnung mit Redigieren – nicht mehr nur den Monat. Wer am 3. für drei Monate abrechnet, steht danach wieder bei null.'],
+      ['redaktion', 'Aufgeräumtes Design: klare Spalten, Datum der letzten Abrechnung bei jeder Person, Monatsauswahl direkt beim Verlauf.'],
+      ['redigieren', 'Dein Zähler in „Mein Monat“ zählt jetzt auch seit deiner letzten Abrechnung mit Redigieren statt nur den Monat. Rechnest du mehrere Monate auf einmal ab, übernimmt „Als Beitrag übernehmen“ alles mit passendem Titel (z. B. „Redigieren September bis Dezember“). Nach dem Einreichen beginnt er wieder bei 0.'],
+    ],
+  },
+  {
     id: '2026-12-03d', datum: '2026-12-03', titel: 'Kontoauszug einlesen',
     punkte: [
       ['buchhaltung', 'Unter Zahlung → Offen den Kontoauszug als CAMT.053-Datei aus dem Online-Banking wählen. Überweisungen mit der Nummer einer Prämienabrechnung im Verwendungszweck werden erkannt und lassen sich mit dem Buchungsdatum als bezahlt markieren.'],

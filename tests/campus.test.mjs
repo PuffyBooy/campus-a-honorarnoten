@@ -180,3 +180,11 @@ test('Redigieren: Bezeichnung auf der Prämienabrechnung', async () => {
     'Redigieren steht bei den außerordentlichen Anerkennungsprämien');
   assert.equal(artText({ kategorie: 'redigieren', anzahl: 7 }), '7 Texte');
 });
+
+test('Redigier-Zähler: Titel der Leistung über mehrere Monate', async () => {
+  const { redigierTitel } = await import('../public/js/lib/redigier-zaehler.js');
+  assert.equal(redigierTitel({ monat: '2026-12', erster: '2026-12-02T10:00:00.000Z' }), 'Redigieren Dezember');
+  assert.equal(redigierTitel({ monat: '2026-12', erster: null }), 'Redigieren Dezember');
+  assert.equal(redigierTitel({ monat: '2026-12', erster: '2026-09-05T10:00:00.000Z' }), 'Redigieren September bis Dezember');
+  assert.equal(redigierTitel({ monat: '2027-01', erster: '2026-11-05T10:00:00.000Z' }), 'Redigieren November 2026 bis Jänner');
+});

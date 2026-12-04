@@ -4,7 +4,7 @@ const fragen = (art, tab = null) => new Promise((ok, fehler) => chrome.runtime.s
 
 function zeigen(s) {
   $('anzahl').textContent = s.anzahl;
-  $('einheit').textContent = `${s.anzahl === 1 ? 'Text' : 'Texte'} diesen Monat · heute ${s.heute}`;
+  $('einheit').textContent = `${s.anzahl === 1 ? 'Text' : 'Texte'} noch nicht abgerechnet · heute ${s.heute}`;
   $('letzte').replaceChildren(...s.letzte.slice(0, 5).map((e) => {
     const li = document.createElement('li');
     li.textContent = e.titel || (e.quelle === 'erweiterung' ? `Artikel ${e.artikel_id}` : 'mit dem Knopf gezählt');

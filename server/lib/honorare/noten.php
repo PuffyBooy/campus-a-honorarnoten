@@ -19,10 +19,10 @@ function position_aus_zeile(array $p): array
  * $positionen: schon geladene Zeilen aus note_positionen (sonst werden sie hier geholt),
  * $nachrichten: Anzahl der Nachrichten zu Rückfragen (sonst wird sie hier gezählt)
  */
-function note_aus_zeile(PDO $db, array $z, ?array $positionen = null, ?int $nachrichten = null): array
+function note_aus_zeile(PDO $db, array $z, ?array $positionen = null, ?int $nachrichten = null, ?array $nachweise = null): array
 {
     $positionen = nachweise_anhaengen($db, array_map('position_aus_zeile',
-        $positionen ?? zeilen($db, 'select * from note_positionen where note_id = ? order by reihenfolge', [$z['id']])));
+        $positionen ?? zeilen($db, 'select * from note_positionen where note_id = ? order by reihenfolge', [$z['id']])), $nachweise);
     return [
         'id' => $z['id'], 'nummer' => $z['nummer'], 'jahr' => (int) $z['jahr'], 'laufende_nummer' => (int) $z['laufende_nummer'],
         'monat' => $z['monat'], 'medium' => medium_oder($z['medium']), 'autor_id' => $z['autor_id'], 'status' => $z['status'],
@@ -81,7 +81,11 @@ function noten_liste(PDO $db, array $n, string $where = '', array $params = [], 
             $nachrichten[$r['note_id']] = (int) $r['anzahl'];
         }
     }
-    return array_map(fn ($z) => sicht($n, note_aus_zeile($db, $z, $positionen[$z['id']] ?? [], $nachrichten[$z['id']] ?? 0)), $zeilen);
+    // Nachweise (Redigieren) ebenfalls gesammelt, nicht pro Abrechnung
+    $redigieren = [];
+    foreach ($positionen as $liste) foreach ($liste as $p) if ($p['kategorie'] === 'redigieren') $redigieren[] = $p['id'];
+    $nachweise = $redigieren ? nachweise_laden($db, $redigieren) : [];
+    return array_map(fn ($z) => sicht($n, note_aus_zeile($db, $z, $positionen[$z['id']] ?? [], $nachrichten[$z['id']] ?? 0, $nachweise)), $zeilen);
 }
 
 /** Aufbewahrungsfrist der Prämienabrechnungen (§ 132 BAO): 7 Jahre ab Ende des Kalenderjahres */

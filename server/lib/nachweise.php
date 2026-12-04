@@ -31,16 +31,25 @@ function nachweis_name(mixed $name): ?string
 }
 
 /** Nachweise (ohne Inhalt) an die Leistungen hängen – nur Redigieren hat welche */
-function nachweise_anhaengen(PDO $db, array $positionen): array
+function nachweise_anhaengen(PDO $db, array $positionen, ?array $geladen = null): array
 {
     $ids = array_column(array_filter($positionen, fn ($p) => $p['kategorie'] === 'redigieren'), 'id');
     if (!$ids) return $positionen;
-    $liste = [];
-    $platz = implode(',', array_fill(0, count($ids), '?'));
-    foreach (zeilen($db, "select id, position_id, name, groesse from nachweise where position_id in ($platz) order by erstellt_am", $ids) as $z) {
-        $liste[$z['position_id']][] = ['id' => $z['id'], 'name' => $z['name'], 'groesse' => (int) $z['groesse']];
-    }
+    $liste = $geladen ?? nachweise_laden($db, $ids);
     return array_map(fn ($p) => $p['kategorie'] === 'redigieren' ? $p + ['nachweise' => $liste[$p['id']] ?? []] : $p, $positionen);
+}
+
+/** Nachweise zu mehreren Leistungen in einer Abfrage: [position_id => [Nachweis, …]] */
+function nachweise_laden(PDO $db, array $positionIds): array
+{
+    $liste = [];
+    foreach (array_chunk(array_values(array_unique($positionIds)), 500) as $ids) {
+        $platz = implode(',', array_fill(0, count($ids), '?'));
+        foreach (zeilen($db, "select id, position_id, name, groesse from nachweise where position_id in ($platz) order by erstellt_am", $ids) as $z) {
+            $liste[$z['position_id']][] = ['id' => $z['id'], 'name' => $z['name'], 'groesse' => (int) $z['groesse']];
+        }
+    }
+    return $liste;
 }
 
 /** Leistung kommt zurück zur Autor:in (neue Id): Nachweise mitnehmen */
