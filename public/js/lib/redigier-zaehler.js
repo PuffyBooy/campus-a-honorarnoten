@@ -1,10 +1,11 @@
 // Redigier-Zähler für die Person, die redigiert: jeden Text mit einem Knopf mitzählen (in „Mein Monat“ und
 // als eigene Handy-Seite #/zaehlen). Gezählt wird seit der letzten Abrechnung mit Redigieren (auch über mehrere Monate);
 // nach dem Einreichen beginnt der Zähler wieder bei 0.
-import { esc, formatEuro, formatMonat, formatZeitpunkt } from './format.js';
+import { esc, formatDatum, formatEuro, formatMonat, formatZeitpunkt } from './format.js';
 
-/** „seit der Abrechnung am 03.12.2026“ bzw. „noch nie abgerechnet“ */
-export const seitText = (s) => (s.seit ? `seit der Abrechnung am ${formatZeitpunkt(s.seit).slice(0, 10)}` : 'noch nie abgerechnet');
+/** „abgerechnet bis 30.11.2026“ (Datum „Redigiert bis“ der letzten Abrechnung) bzw. „noch nie abgerechnet“ */
+export const seitText = (s) => (!s.seit ? 'noch nie abgerechnet'
+  : s.abgerechnet_bis ? `abgerechnet bis ${formatDatum(s.abgerechnet_bis)}` : `seit der Abrechnung am ${formatZeitpunkt(s.seit).slice(0, 10)}`);
 
 /** Titel für die Leistung: „Redigieren Dezember“ oder über mehrere Monate „Redigieren Oktober bis Dezember“ */
 export function redigierTitel(s) {
@@ -27,11 +28,16 @@ function stapelHtml(anzahl) {
     anzahl > MAX_BLAETTER ? `<span class="stapel-mehr">+ ${anzahl - MAX_BLAETTER}</span>` : ''}`;
 }
 
-const quelleText = { knopf: 'Knopf', kurzbefehl: 'Handy', erweiterung: 'Artikel' };
+const quelleText = { knopf: 'Knopf', kurzbefehl: 'Handy', erweiterung: 'Artikel', nachtrag: 'Nachtrag' };
+
+/** Nachtrag vom Admin: „+3 nachgetragen von Alex: Kommentar“ */
+const nachtragText = (e) => `${e.anzahl > 0 ? '+' : '−'}${Math.abs(e.anzahl)} ${e.anzahl > 0 ? 'nachgetragen' : 'abgezogen'}${
+  e.nachgetragen_von ? ` von ${e.nachgetragen_von}` : ''}${e.kommentar ? `: ${e.kommentar}` : ''}`;
 
 function letzteHtml(letzte) {
   if (!letzte.length) return '<li class="klein">Seit der letzten Abrechnung noch nichts gezählt.</li>';
-  return letzte.map((e) => `<li><span>${e.titel ? esc(e.titel) : `<span class="klein">${esc(quelleText[e.quelle] ?? 'Knopf')}</span>`}</span>
+  return letzte.map((e) => `<li><span>${e.quelle === 'nachtrag' ? `<span class="klein">${esc(nachtragText(e))}</span>`
+    : e.titel ? esc(e.titel) : `<span class="klein">${esc(quelleText[e.quelle] ?? 'Knopf')}</span>`}</span>
     <span class="klein">${esc(formatZeitpunkt(e.erstellt_am))}</span></li>`).join('');
 }
 

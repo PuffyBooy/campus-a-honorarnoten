@@ -417,6 +417,12 @@ const MIGRATIONEN = [
       laeuft_ab   integer not null
     );
     SQL,
+    // v27: Redigier-Zähler – Admins tragen manuell nach oder ziehen ab (Anzahl, Pflicht-Kommentar, wer)
+    <<<'SQL'
+    alter table redigier_eintraege add column anzahl integer not null default 1;
+    alter table redigier_eintraege add column kommentar text;
+    alter table redigier_eintraege add column nachgetragen_von text;
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -808,6 +814,11 @@ const MYSQL_MIGRATIONEN = [
       nutzer_id   varchar(36) null,
       laeuft_ab   bigint not null
     ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+    SQL,
+    // v20 = SQLite-Version 27: manuelle Nachträge im Redigier-Zähler
+    <<<'SQL'
+    alter table redigier_eintraege add column anzahl int not null default 1,
+      add column kommentar varchar(500) null, add column nachgetragen_von varchar(200) null;
     SQL,
 ];
 

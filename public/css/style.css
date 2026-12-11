@@ -922,6 +922,12 @@ div.schmal { max-width: 440px; margin: 0 auto; }
 .rl-karte-kopf select { width: auto; margin: 0; }
 .redigier-tabelle td { vertical-align: middle; }
 .redigier-tabelle .rl-seit { display: block; margin-top: .1rem; font-size: .8rem; }
+.rl-nachtraege { list-style: none; margin: 0; padding: 0; }
+.rl-nachtraege li { display: flex; gap: .9rem; align-items: flex-start; padding: .7rem 0; border-top: 1px solid var(--rand); }
+.rl-nachtraege li:first-child { border-top: 0; }
+.rl-n-zahl { min-width: 2.6rem; text-align: right; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.rl-n-grund { margin: .15rem 0; }
+.rl-nachtrag .aktionen { margin-top: .5rem; }
 .redigier-tabelle .rl-anteil-zelle { width: 28%; }
 .rl-anteil { display: block; width: 100%; height: 6px; }
 .anteil-grund { fill: var(--rand); }

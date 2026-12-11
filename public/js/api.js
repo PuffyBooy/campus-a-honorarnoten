@@ -150,6 +150,7 @@ export const redigiertRueckgaengig = f('redigiertRueckgaengig');
 export const redigiertMelden = f('redigiertMelden');
 export const redigierStand = f('redigierStand');
 export const redigierUebersicht = f('redigierUebersicht');
+export const redigierNachtragen = f('redigierNachtragen');
 export const redigierSchluessel = f('redigierSchluessel');
 export const redigierSchluesselErstellen = f('redigierSchluesselErstellen');
 export const redigierSchluesselWiderrufen = f('redigierSchluesselWiderrufen');

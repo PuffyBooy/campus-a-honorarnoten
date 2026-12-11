@@ -1,8 +1,8 @@
 // Redaktion: „Redigier-Übersicht“ – wie viele Texte jede Person seit ihrer letzten Abrechnung redigiert hat, mit Verlauf
 // der letzten 12 Monate. Aktualisiert sich alle 30 Sekunden; lässt sich als kleines eigenes Fenster öffnen
 // (#/redigieren/fenster: ohne Kopfzeile und Menü).
-import { esc, formatEuro, formatMonat, formatZeitpunkt, heuteIso } from '../lib/format.js';
-import { fehlerText } from '../lib/ui.js';
+import { esc, formatDatum, formatEuro, formatMonat, formatZeitpunkt, heuteIso } from '../lib/format.js';
+import { fehlerText, meldung } from '../lib/ui.js';
 import { tippBinden } from '../lib/diagramm.js';
 
 const ALLE_MS = 30000;
@@ -52,9 +52,14 @@ function verlaufHtml(u) {
     </figure>`;
 }
 
-const abrechnungText = (p) => (p.letzte_abrechnung
-  ? `zuletzt abgerechnet am ${esc(tag(p.letzte_abrechnung.am))} (${texte(p.letzte_abrechnung.anzahl)})`
-  : 'noch nie abgerechnet');
+// „abgerechnet bis 30.11.2026 (eingereicht am 06.12.2026, 12 Texte)“ – gezählt wird ab dem Tag nach „Redigiert bis“
+const abrechnungText = (p) => {
+  const l = p.letzte_abrechnung;
+  if (!l) return 'noch nie abgerechnet';
+  return l.bis ? `abgerechnet bis ${esc(formatDatum(l.bis))} (eingereicht am ${esc(tag(l.am))}, ${texte(l.anzahl)})`
+    : `zuletzt abgerechnet am ${esc(tag(l.am))} (${texte(l.anzahl)})`;
+};
+const nachgetragenText = (p) => (p.nachgetragen ? ` · davon ${p.nachgetragen > 0 ? '+' : '−'}${Math.abs(p.nachgetragen)} von Hand` : '');
 
 function personenHtml(u) {
   const aktiv = u.personen.filter((p) => p.offen);
@@ -68,7 +73,7 @@ function personenHtml(u) {
         <th class="rechts nur-breit">Zuletzt gezählt</th></tr></thead>
       <tbody>${aktiv.map((p) => `
         <tr>
-          <td><strong>${esc(p.name)}</strong><span class="klein rl-seit">${abrechnungText(p)}</span></td>
+          <td><strong>${esc(p.name)}</strong><span class="klein rl-seit">${abrechnungText(p)}${nachgetragenText(p)}</span></td>
           <td class="nur-breit rl-anteil-zelle"><svg class="rl-anteil" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
             <rect class="anteil-grund" width="100" height="6" rx="3"/><rect class="anteil-wert" width="${Math.max(2, Math.round((p.offen / max) * 100))}" height="6" rx="3"/></svg></td>
           <td class="rechts gross-zahl">${p.offen}</td>
@@ -94,7 +99,44 @@ function inhaltHtml(u) {
         <strong>${u.summe.anzahl}</strong><span class="klein">${u.summe.anzahl === 1 ? 'Text' : 'Texte'}</span></div>
     </section>
     <section class="karte">${personenHtml(u)}</section>
-    <section class="karte">${verlaufHtml(u)}</section>`;
+    <section class="karte">${verlaufHtml(u)}</section>
+    ${nachtraegeHtml(u)}`;
+}
+
+/** Liste der Nachträge von Hand (wer, wann, warum) – sieht die ganze Redaktion */
+function nachtraegeHtml(u) {
+  if (!u.nachtraege?.length) return '';
+  return `<section class="karte"><div class="rl-karte-kopf"><h2>Von Hand geändert <span class="klein">die letzten Nachträge</span></h2></div>
+    <ul class="rl-nachtraege">${u.nachtraege.map((t) => `<li>
+      <span class="rl-n-zahl ${t.anzahl > 0 ? 'plus' : 'minus'}">${t.anzahl > 0 ? '+' : '−'}${Math.abs(t.anzahl)}</span>
+      <div><strong>${esc(t.name)}</strong> <span class="klein">· ${esc(formatMonat(t.monat))}</span>
+        <p class="rl-n-grund">${esc(t.kommentar ?? '')}</p>
+        <span class="klein">von ${esc(t.von ?? '–')} am ${esc(formatZeitpunkt(t.am))}</span></div></li>`).join('')}</ul></section>`;
+}
+
+/** Nur Admins: Texte bei einer Person nachtragen oder abziehen, mit Pflicht-Kommentar */
+function nachtragHtml(u) {
+  const jetzt = heuteIso().slice(0, 7);
+  return `<section class="karte rl-nachtrag" aria-labelledby="rl-nachtrag-titel">
+    <div class="rl-karte-kopf"><h2 id="rl-nachtrag-titel">Von Hand nachtragen <span class="badge badge-eingereicht">nur Admins</span></h2></div>
+    <p class="klein">Falls etwas falsch gezählt wurde: Anzahl nachtragen (z. B. 3) oder abziehen (z. B. -2). Der Grund ist Pflicht
+      und bleibt für die Redaktion und die Person sichtbar.</p>
+    <form id="rl-nachtrag-form" novalidate>
+      <div class="zeile">
+        <div class="feld"><label for="rl-n-person">Person <span class="pflicht" aria-hidden="true">*</span></label>
+          <select id="rl-n-person" name="person" required><option value="">Bitte wählen</option>
+            ${[...u.personen].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((p) => `<option value="${esc(p.nutzer_id)}">${esc(p.name)} (${p.offen} offen)</option>`).join('')}</select></div>
+        <div class="feld"><label for="rl-n-anzahl">Texte <span class="pflicht" aria-hidden="true">*</span></label>
+          <input id="rl-n-anzahl" name="anzahl" type="number" step="1" min="-500" max="500" inputmode="numeric" required placeholder="z. B. 3 oder -2"></div>
+        <div class="feld"><label for="rl-n-monat">Redigiert im Monat</label>
+          <select id="rl-n-monat" name="monat">${[...u.verlauf].reverse().filter((v) => v.monat <= jetzt)
+            .map((v) => `<option value="${esc(v.monat)}" ${v.monat === jetzt ? 'selected' : ''}>${esc(formatMonat(v.monat))}</option>`).join('')}</select></div>
+      </div>
+      <div class="feld"><label for="rl-n-kommentar">Grund <span class="pflicht" aria-hidden="true">*</span></label>
+        <textarea id="rl-n-kommentar" name="kommentar" rows="2" maxlength="500" required placeholder="z. B. Abrechnung vom 6.12. reicht nur bis 30.11. – 4 Texte vom Dezember wieder offen"></textarea></div>
+      <p class="feldfehler" id="rl-n-fehler" role="alert"></p>
+      <div class="aktionen"><button type="submit" class="btn btn-primaer">Nachtragen</button></div>
+    </form></section>`;
 }
 
 export async function render(el, { store, params, istAktuell }) {
@@ -111,6 +153,7 @@ export async function render(el, { store, params, istAktuell }) {
     ${fenster ? '' : `<p class="seiten-intro">Wie viele Texte jede Person seit ihrer letzten Abrechnung redigiert hat – auch wenn sie
       mehrere Monate auf einmal abrechnet. Die Zahlen kommen live aus dem Knopf „＋1 redigiert“.</p>`}
     <div id="rl-inhalt"${fenster ? ' class="rl-fenster"' : ''}>${inhaltHtml(u)}</div>
+    ${!fenster && u.darf_nachtragen ? nachtragHtml(u) : ''}
     <p class="klein rl-stand" aria-live="off">Stand <span id="rl-zeit">${esc(formatZeitpunkt(u.stand))}</span> · aktualisiert sich alle 30 Sekunden
       · <button type="button" class="link-knopf" id="rl-jetzt">jetzt aktualisieren</button></p>`;
   const inhalt = el.querySelector('#rl-inhalt');
@@ -149,6 +192,38 @@ export async function render(el, { store, params, istAktuell }) {
   };
   inhalt.addEventListener('change', (ev) => { if (ev.target.id === 'rl-monat') monatWaehlen(ev.target.value); });
   el.querySelector('#rl-jetzt').addEventListener('click', auffrischen);
+  const nform = el.querySelector('#rl-nachtrag-form');
+  nform?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fehler = el.querySelector('#rl-n-fehler');
+    fehler.textContent = '';
+    const anzahl = Number(nform.anzahl.value);
+    const kommentar = nform.kommentar.value.trim();
+    let f = '';
+    if (!nform.person.value) f = 'Bitte die Person wählen.';
+    else if (!Number.isInteger(anzahl) || !anzahl || Math.abs(anzahl) > 500) f = 'Bitte eine ganze Zahl angeben (z. B. 3 oder -2), nicht 0.';
+    else if (kommentar.length < 3) f = 'Bitte kurz den Grund angeben – was war falsch?';
+    if (f) { fehler.textContent = f; return; }
+    const knopf = nform.querySelector('button[type=submit]');
+    knopf.disabled = true;
+    try {
+      const name = nform.person.selectedOptions[0].textContent.replace(/ \(\d+ offen\)$/, '');
+      u = await store.redigierNachtragen(nform.person.value, anzahl, kommentar, nform.monat.value);
+      gewaehlt = u.monat;
+      if (!istAktuell()) return;
+      zeichnen();
+      const opt = nform.person.selectedOptions[0];
+      const p = u.personen.find((x) => x.nutzer_id === nform.person.value);
+      if (p) opt.textContent = `${p.name} (${p.offen} offen)`;
+      nform.anzahl.value = '';
+      nform.kommentar.value = '';
+      meldung(`${anzahl > 0 ? `${texte(anzahl)} bei ${name} nachgetragen` : `${texte(-anzahl)} bei ${name} abgezogen`}.`, 'erfolg');
+    } catch (e) {
+      fehler.textContent = fehlerText(e);
+    } finally {
+      knopf.disabled = false;
+    }
+  });
   inhalt.addEventListener('click', (ev) => {
     const s = ev.target.closest('[data-monat]');
     if (s) monatWaehlen(s.dataset.monat);
