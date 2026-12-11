@@ -74,6 +74,7 @@ await redaktion('annehmen', note.id);
 await maria('abrechnungAbschicken', rest.map((p) => p.id));
 await maria('leistungSpeichern', { kategorie: 'kolumne', titel: 'Noch nicht eingereicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
 await maria('redigiertZaehlen');
+await admin('redigierNachtragen', (await maria('aktuellerNutzer')).id, 2, 'Zwei Texte vom Montag vergessen');
 await client()('zugangAnfragen', { vorname: 'Sophie', nachname: 'Neumann', email: 'sophie@beispiel.at', nachricht: 'Hallo!', zustimmung: true });
 
 // ------------------------------------------------------------------ Prüfen im Browser
@@ -82,7 +83,7 @@ const KONTEN = [
   ['maria@beispiel.at', ['leistungen', 'noten', 'extern', 'profil', 'hilfe', 'zaehlen']],
   ['redaktion@beispiel.at', ['redaktion', `redaktion/${note.id}`, 'redigieren']],
   ['buchhaltung@beispiel.at', ['zahlung', 'zahlung/bezahlt']],
-  ['admin@beispiel.at', ['admin', 'admin/anfragen', 'admin/einladen', 'admin/benutzer', 'admin/noten', 'admin/protokoll',
+  ['admin@beispiel.at', ['redigieren', 'admin', 'admin/anfragen', 'admin/einladen', 'admin/benutzer', 'admin/noten', 'admin/protokoll',
     'admin/einstellungen', 'admin/mail', 'admin/daten']],
 ];
 

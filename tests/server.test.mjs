@@ -954,14 +954,16 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
 
   // offen = seit der letzten Abrechnung mit Redigieren (nicht seit Monatsbeginn): manche rechnen z. B. am 3. für drei Monate ab
   const rudiP = (x) => x.personen.find((y) => y.name === 'Rudi Rotstift');
-  const lid = await rudi.ok('leistungSpeichern', { kategorie: 'redigieren', anzahl: 12, veroeffentlichung: '2026-09-30', titel: 'September bis November' });
+  const wien = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vienna' }).format(d);
+  const lid = await rudi.ok('leistungSpeichern', { kategorie: 'redigieren', anzahl: 12, veroeffentlichung: wien(), titel: 'September bis November' });
   const rnote = await rudi.ok('abrechnungAbschicken', [lid]);
   let v = await k.rita.ok('redigierUebersicht');
-  assert.deepEqual([rudiP(v).offen, rudiP(v).anzahl, rudiP(v).letzte_abrechnung], [0, 3, { am: rnote.eingereicht_am, anzahl: 12 }],
+  assert.deepEqual([rudiP(v).offen, rudiP(v).anzahl, rudiP(v).letzte_abrechnung], [0, 3, { am: rnote.eingereicht_am, bis: wien(), anzahl: 12 }],
     'nach dem Einreichen nichts mehr offen, der Monat zählt weiter alles');
   // auch der eigene Zähler beginnt nach dem Einreichen wieder bei 0
   let eigen = await rudi.ok('redigierStand');
-  assert.deepEqual([eigen.anzahl, eigen.seit, eigen.letzte.length], [0, rnote.eingereicht_am, 0]);
+  assert.deepEqual([eigen.anzahl, eigen.seit, eigen.letzte.length, eigen.abgerechnet_bis], [0, rnote.eingereicht_am, 0, wien()],
+    '„Redigiert bis“ heute: gilt bis zum Einreichen');
   assert.match((await rudi.aufruf('redigiertRueckgaengig')).fehler, /Seit der letzten Abrechnung ist noch nichts gezählt/, 'Abgerechnetes bleibt');
   eigen = await rudi.ok('redigiertZaehlen');
   assert.deepEqual([eigen.anzahl, eigen.heute, eigen.letzte.length], [1, 1, 1]);
@@ -980,6 +982,40 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   assert.deepEqual([eigen.anzahl, eigen.seit], [4, null], 'zurückgegeben: wieder alles offen');
   assert.ok(eigen.erster < rnote.eingereicht_am);
   await rudi.ok('redigiertRueckgaengig');
+
+  // Abrechnung am Tag X nur bis gestern („Redigiert bis“): was danach gezählt wurde, bleibt offen
+  const gestern = wien(new Date(Date.now() - 86400000));
+  const bnote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'redigieren', anzahl: 5, veroeffentlichung: gestern })]);
+  v = await k.rita.ok('redigierUebersicht');
+  assert.deepEqual([rudiP(v).offen, rudiP(v).letzte_abrechnung.bis, rudiP(v).letzte_abrechnung.am], [3, gestern, bnote.eingereicht_am]);
+  eigen = await rudi.ok('redigierStand');
+  assert.deepEqual([eigen.anzahl, eigen.abgerechnet_bis], [3, gestern]);
+  await k.rita.ok('ablehnen', bnote.id, 'Nur zum Testen');
+
+  // Admin trägt von Hand nach oder zieht ab – nur mit Grund, nachvollziehbar
+  const rudiId = rudiP(v).nutzer_id;
+  assert.equal(v.darf_nachtragen, false, 'Redaktion darf nicht nachtragen');
+  assert.equal((await k.rita.aufruf('redigierNachtragen', rudiId, 2, 'vergessen')).status, 403);
+  assert.match((await k.admin.aufruf('redigierNachtragen', rudiId, 2, ' ')).fehler, /Kommentar/);
+  assert.match((await k.admin.aufruf('redigierNachtragen', rudiId, 0, 'vergessen')).fehler, /nicht 0/);
+  assert.match((await k.admin.aufruf('redigierNachtragen', rudiId, 1.5, 'vergessen')).fehler, /ganze Zahl/);
+  assert.match((await k.admin.aufruf('redigierNachtragen', rudiId, -4, 'zu viel')).fehler, /nur 3 Texte offen/);
+  assert.match((await k.admin.aufruf('redigierNachtragen', rudiId, 2, 'vergessen', '2099-01')).fehler, /Monat/);
+  assert.match((await k.admin.aufruf('redigierNachtragen', 'gibtsnicht', 2, 'vergessen')).fehler, /Person/);
+  let nt = await k.admin.ok('redigierNachtragen', rudiId, 2, 'Zwei Texte vergessen');
+  assert.equal(nt.darf_nachtragen, true);
+  assert.deepEqual([rudiP(nt).offen, rudiP(nt).nachgetragen, rudiP(nt).anzahl], [5, 2, 5]);
+  assert.deepEqual([nt.nachtraege[0].name, nt.nachtraege[0].anzahl, nt.nachtraege[0].kommentar], ['Rudi Rotstift', 2, 'Zwei Texte vergessen']);
+  assert.ok(nt.nachtraege[0].von && nt.nachtraege[0].am, 'wer und wann');
+  eigen = await rudi.ok('redigierStand');
+  assert.deepEqual([eigen.anzahl, eigen.letzte[0].quelle, eigen.letzte[0].anzahl, eigen.letzte[0].kommentar], [5, 'nachtrag', 2, 'Zwei Texte vergessen']);
+  // „Rückgängig“ der Person nimmt nur Eigenes zurück, nicht den Nachtrag
+  st = await rudi.ok('redigiertRueckgaengig');
+  assert.deepEqual([st.anzahl, st.letzte[0].quelle], [4, 'nachtrag']);
+  await rudi.ok('redigiertZaehlen');
+  nt = await k.admin.ok('redigierNachtragen', rudiId, '-2', 'Doppelt gezählt');
+  assert.deepEqual([rudiP(nt).offen, rudiP(nt).nachgetragen, nt.nachtraege[0].anzahl], [3, 0, -2]);
+  assert.equal((await rudi.ok('redigierStand')).anzahl, 3);
 
   // neuer Schlüssel (z. B. für Claude oder eine neu installierte Erweiterung): der alte gilt dann nicht mehr
   const { schluessel: zweiter } = await rudi.ok('redigierSchluesselErstellen');

@@ -220,7 +220,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
           <p class="feldfehler" data-fehler="kolumnenart"></p>
         </div>
         <div class="feld">
-          <label for="l-datum"><span id="l-datum-label">${red ? 'Datum' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
+          <label for="l-datum"><span id="l-datum-label">${red ? 'Redigiert bis' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
           <input id="l-datum" name="veroeffentlichung" type="date" required value="${esc(p?.veroeffentlichung ?? heuteIso())}">
           <p class="feldfehler" data-fehler="veroeffentlichung"></p>
         </div>
@@ -415,7 +415,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     el.querySelector('label[for=l-titel] .pflicht').hidden = red;
     el.querySelector('label[for=l-titel] .optional').hidden = !red;
     form.titel.placeholder = red ? 'z. B. Redigieren September' : '';
-    el.querySelector('#l-datum-label').textContent = red ? 'Datum' : 'Veröffentlichung';
+    el.querySelector('#l-datum-label').textContent = red ? 'Redigiert bis' : 'Veröffentlichung';
     el.querySelector('#l-satz-hinweis').textContent = satzHinweis(medium, kat, saetze);
     form.betrag.readOnly = red;
     if (red) {
@@ -450,6 +450,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       form.kategorie.value = 'redigieren';
       auswahlAnpassen();
       form.anzahl.value = st.anzahl;
+      form.veroeffentlichung.value = heuteIso(); // gezählt bis heute – ab morgen zählt der Zähler für die nächste Abrechnung
       form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
       if (!form.titel.value.trim()) form.titel.value = redigierTitel(st);
       fehler('anzahl', '');

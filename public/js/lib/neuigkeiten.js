@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-11a', datum: '2026-12-11', titel: 'Redigier-Zähler: „Redigiert bis“ und Nachträge von Hand', nur: 'redigier_zaehler',
+    punkte: [
+      ['redigieren', 'Beim Beitrag „Redigieren“ heißt das Datum jetzt „Redigiert bis“. Rechnest du z. B. am 6. alles bis zum 30. ab, zählen die Texte ab dem 1. schon für die nächste Abrechnung.'],
+      ['redaktion', 'Die Redigier-Übersicht zeigt bei jeder Person, bis wann abgerechnet ist. Was danach gezählt wurde, bleibt offen – auch wenn die Abrechnung erst später eingereicht wurde.'],
+      ['admin', 'Falsch gezählt? In der Redigier-Übersicht unter „Von Hand nachtragen“ Texte nachtragen oder abziehen – mit Grund. Jeder Nachtrag bleibt mit Name, Zeit und Grund sichtbar.'],
+    ],
+  },
+  {
     id: '2026-12-04a', datum: '2026-12-04', titel: 'Redigier-Zähler: zählt seit der letzten Abrechnung', nur: 'redigier_zaehler',
     punkte: [
       ['redaktion', 'Je Person zählt die Redigier-Übersicht jetzt alles seit der letzten eingereichten Abrechnung mit Redigieren – nicht mehr nur den Monat. Wer am 3. für drei Monate abrechnet, steht danach wieder bei null.'],
