@@ -1,0 +1,11 @@
+# Nur die Startseite (Anmeldung) soll bei Google auffindbar sein.
+# CSS, JavaScript und Bilder bleiben erlaubt, damit Google die Seite richtig darstellen kann.
+User-agent: *
+Allow: /$
+Allow: /index.html$
+Allow: /css/
+Allow: /js/
+Allow: /vendor/
+Allow: /img/
+Allow: /manifest.webmanifest
+Disallow: /

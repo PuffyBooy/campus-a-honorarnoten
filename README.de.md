@@ -231,6 +231,7 @@ Kundenbereich unter *FTP*) in den Hauptordner der Domain hochladen – **auch di
 ```
 .htaccess            HTTPS erzwingen, api/… weiterleiten, Sicherheits-Header
 index.html, css/, js/, vendor/, img/, vorlage/   die App
+robots.txt           nur die Startseite (Anmeldung) ist bei Google auffindbar
 api.php              Schnittstelle (ruft app/api.php auf)
 einrichten.php       Einrichtung nach dem Hochladen
 app/                 PHP-Code – per .htaccess gesperrt, nie über das Web erreichbar
