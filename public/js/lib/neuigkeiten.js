@@ -58,8 +58,8 @@ export const NEUIGKEITEN = [
     ],
   },
   {
-    // nur, wo der Admin den Zähler eingeschaltet hat (noch im Test)
-    id: '2026-11-04a', datum: '2026-11-04', titel: 'Redigieren mitzählen (Test)', nur: 'redigier_zaehler',
+    // nur, wo der Admin den Zähler eingeschaltet hat
+    id: '2026-11-04a', datum: '2026-11-04', titel: 'Redigieren mitzählen', nur: 'redigier_zaehler',
     punkte: [
       ['redigieren', 'In „Mein Monat“: nach jedem redigierten Text auf „＋1 redigiert“ tippen – der Stapel wächst mit. Am Monatsende mit einem Klick als Leistung übernehmen.'],
       ['redigieren', 'Am Handy: Seite „Zähler“ mit großem Knopf; in der installierten App beim langen Drücken aufs Symbol „＋1 redigiert“.'],
