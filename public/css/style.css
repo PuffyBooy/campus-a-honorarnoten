@@ -915,7 +915,6 @@ kbd { font-family: var(--mono); font-size: .78rem; padding: .05rem .35rem; borde
 div.schmal { max-width: 440px; margin: 0 auto; }
 
 /* ---- Redigier-Übersicht (Redaktion) */
-.badge-test { background: var(--flaeche-tief); color: var(--text-leise); vertical-align: middle; font-size: .72rem; }
 .rl-karte-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
 .rl-karte-kopf h2 { margin: 0; font-size: 1.1rem; }
 .rl-karte-kopf h2 .klein { font-weight: 400; margin-left: .25rem; }

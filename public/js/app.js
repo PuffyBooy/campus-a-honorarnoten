@@ -43,7 +43,7 @@ const ROUTEN = [
   { pfad: 'extern', view: generator, rolle: ['autor'], titel: 'Rechnung an andere' },
   { pfad: 'redaktion', view: redaktion, rolle: ['redaktion', 'admin'], titel: 'Redaktion' },
   { pfad: 'redaktion/:id', view: redaktion, rolle: ['redaktion', 'admin'] },
-  // Redigier-Zähler (noch im Test): nur, wenn der Admin ihn eingeschaltet hat
+  // Redigier-Zähler: nur, wenn der Admin ihn eingeschaltet hat
   { pfad: 'redigieren', view: redigierenLive, rolle: ['redaktion', 'admin'], titel: 'Redigier-Übersicht', nur: (n) => n.redigier_zaehler },
   { pfad: 'redigieren/:ansicht', view: redigierenLive, rolle: ['redaktion', 'admin'], nur: (n) => n.redigier_zaehler },
   { pfad: 'zaehlen', view: zaehlen, rolle: ['redigieren'], nur: (n) => n.redigier_zaehler },

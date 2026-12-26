@@ -11,7 +11,7 @@ trait HonorareSitzung
         // Admins sehen oben, dass der Wartungsmodus an ist
         if (ist_admin($n) && ($this->ctx->wartung ?? wartung_laden($this->db()))['an']) $n['wartung'] = true;
         if ($n && $this->ctx->ansichtVon) $n['ansicht_von'] = anzeigename($this->ctx->ansichtVon);
-        // Redigier-Zähler (noch im Test): nur wer ihn braucht, erfährt, ob er eingeschaltet ist – fürs Menü
+        // Redigier-Zähler: nur wer ihn braucht, erfährt, ob er eingeschaltet ist – fürs Menü
         if ($n && array_intersect($n['rollen'], ['redigieren', 'redaktion', 'admin'])
             && ($this->ctx->redigierZaehler ?? json_decode((string) wert($this->db(), "select wert from einstellungen where schluessel = 'redigier_zaehler'"), true) === true)) {
             $n['redigier_zaehler'] = true;

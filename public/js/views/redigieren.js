@@ -147,7 +147,7 @@ export async function render(el, { store, params, istAktuell }) {
   if (!istAktuell()) return;
   el.innerHTML = `
     <div class="kopfzeile">
-      <h1>Redigier-Übersicht${fenster ? '' : ' <span class="badge badge-test">Test</span>'}</h1>
+      <h1>Redigier-Übersicht</h1>
       ${fenster ? '' : '<button type="button" class="btn" id="rl-fenster" title="Kleines Fenster, das neben der Arbeit offen bleiben kann">Als eigenes Fenster öffnen</button>'}
     </div>
     ${fenster ? '' : `<p class="seiten-intro">Wie viele Texte jede Person seit ihrer letzten Abrechnung redigiert hat – auch wenn sie
