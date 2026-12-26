@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, monatsSpalten, nachArt } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, monatsSpalten, nachArt, nachStand } from '../public/js/lib/monat.js';
+import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
 
 const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
@@ -23,6 +24,20 @@ test('Spalten: gesammelt und schon eingereicht, nur der laufende Monat zählt', 
   assert.deepEqual([s.kolumnen.length, s.andere.length], [1, 1]);
   // ohne Kolumne zählen frühere „Kolumnen“ zu den honorierten Beiträgen
   assert.deepEqual([monatsSpalten({ liste, noten: [], nutzer: mitKolumne(false), heute })].map((x) => [x.beitraege.length, x.kolumnen.length]), [[3, 0]]);
+});
+
+test('Schon Eingereichtes steht für sich und zählt nicht in die Summe', () => {
+  const liste = ['02', '04', '15'].map((t) => p('ausserordentlich', `2026-12-${t}`, { art: 'Video', betrag: 50 }));
+  const noten = [{ nummer: 'A-7', status: 'eingereicht', medium: 'college', positionen: [p('redigieren', '2026-12-02', { betrag: 348, anzahl: 174 })] }];
+  const { andere } = monatsSpalten({ liste, noten, nutzer: mitKolumne(true), heute });
+  const { offen, eingereicht } = nachStand(andere);
+  assert.deepEqual([offen.length, eingereicht.map((x) => x.eingereicht)], [3, ['A-7']]);
+  const html = spaltenHtml({ liste, noten, nutzer: mitKolumne(true), heute, mitMedium: true, bearbeiteId: null });
+  const spalte = html.slice(html.indexOf('id="spalte-andere"')).replace(/\s+/g, ' ');
+  assert.match(spalte, /1 schon eingereicht<\/span> <span class="kachel-betrag">€\s348,00/);
+  assert.match(spalte, /Noch nicht eingereicht<\/span> <strong>€\s150,00/);
+  assert.ok(spalte.indexOf('A-7') > spalte.indexOf('schon eingereicht'), 'steht nur im zugeklappten Teil');
+  assert.match(html, /<span>Zusammen<\/span>/, 'Spalten ohne Eingereichtes wie bisher');
 });
 
 test('Fortschritt: pro Monat und pro Woche', () => {

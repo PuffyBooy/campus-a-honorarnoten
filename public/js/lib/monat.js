@@ -32,6 +32,9 @@ export function monatsSpalten({ liste, noten, nutzer, heute }) {
   return spalten;
 }
 
+/** Was noch einzureichen ist, getrennt von dem, was schon in einer Abrechnung steckt */
+export const nachStand = (eintraege) => ({ offen: eintraege.filter((p) => !p.eingereicht), eingereicht: eintraege.filter((p) => p.eingereicht) });
+
 /** Wie viele sind geschafft? { anzahl, ziel, felder: [bool …] für den Balken, text } */
 export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', heute }) {
   const gezaehlt = eintraege.filter((p) => p.zaehlt);

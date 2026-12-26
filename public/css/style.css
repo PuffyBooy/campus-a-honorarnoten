@@ -1218,6 +1218,8 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .buendel > summary::after { content: ""; width: .5rem; height: .5rem; border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
 .buendel[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
 .buendel > .kacheln { gap: 0; padding: 0 .35rem .35rem; }
+.buendel-eingereicht { margin-bottom: .75rem; background: none; border: 1px solid var(--rand); color: var(--text-leise); }
+.buendel-eingereicht .kachel-betrag { font-weight: 400; }
 .buendel .kachel { background: var(--flaeche); border-radius: 0; border-top: 1px solid var(--rand); }
 /* am Handy: alle drei Zahlen auf einen Blick, darunter die Spalten untereinander */
 .monat-mini { display: none; }
