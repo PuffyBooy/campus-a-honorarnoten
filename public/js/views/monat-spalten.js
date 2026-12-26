@@ -1,7 +1,7 @@
 // „Mein Monat“, neue Ansicht: drei Spalten (Honorierte Beiträge, Kolumnen, Andere Beiträge) mit Zähler
 import { artText, esc, formatDatum, formatEuro, formatMonat, summe } from '../lib/format.js';
 import { hatArtikel, mediumBadge, titelLink } from '../lib/campus.js';
-import { fortschritt, kolumneVon, monatsSpalten, nachArt } from '../lib/monat.js';
+import { fortschritt, kolumneVon, monatsSpalten, nachArt, nachStand } from '../lib/monat.js';
 import { nachweiseHtml } from '../lib/nachweise.js';
 import { kolumneFelderHtml } from '../lib/kolumne.js';
 
@@ -24,18 +24,27 @@ function kachel(p, { mitMedium, bearbeiteId }) {
   </li>`;
 }
 
-const summenzeile = (eintraege) => `<p class="spalte-summe"><span>Zusammen</span> <strong>${esc(formatEuro(summe(eintraege)))}</strong></p>`;
+/** Schon Eingereichtes steht zugeklappt für sich und zählt nicht in die Summe: Die zeigt nur, was noch einzureichen ist */
+function fuss(art, { offen, eingereicht }, opt) {
+  const schluessel = `eingereicht-${art}`;
+  return `${eingereicht.length ? `<details class="buendel buendel-eingereicht" data-buendel="${schluessel}" ${offeneBuendel.has(schluessel) ? 'open' : ''}>
+      <summary><span>✓ ${eingereicht.length} schon eingereicht</span> <span class="kachel-betrag">${esc(formatEuro(summe(eingereicht)))}</span></summary>
+      <ul class="kacheln">${eingereicht.map((p) => kachel(p, opt)).join('')}</ul>
+    </details>` : ''}
+    <p class="spalte-summe"><span>${eingereicht.length ? 'Noch nicht eingereicht' : 'Zusammen'}</span> <strong>${esc(formatEuro(summe(offen)))}</strong></p>`;
+}
 
 function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategorie, opt }) {
+  const nach = nachStand(eintraege);
   return `<section class="karte monat-spalte spalte-${art}" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">${titel}</h2>
     <p class="klein spalte-unter">${untertitel}</p>
     <p class="spalte-zahl"><strong>${stand.anzahl}</strong> von ${stand.ziel}</p>
     <div class="spalte-balken" aria-hidden="true">${stand.felder.map((voll) => `<span${voll ? ' class="voll"' : ''}></span>`).join('')}</div>
     <p class="spalte-stand">${esc(stand.text)}</p>
-    <ul class="kacheln">${eintraege.map((p) => kachel(p, opt)).join('')}</ul>
+    <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
     <button type="button" class="kachel-neu" data-neu="${kategorie}">＋ ${knopf}</button>
-    ${summenzeile(eintraege)}
+    ${fuss(art, nach, opt)}
   </section>`;
 }
 
@@ -46,7 +55,8 @@ export function buendelMerken(details) {
 }
 
 function andereSpalte(eintraege, opt) {
-  const gruppen = nachArt(eintraege);
+  const nach = nachStand(eintraege);
+  const gruppen = nachArt(nach.offen);
   const inhalt = gruppen
     ? `<div class="kacheln">${gruppen.map((g) => `
       <details class="buendel" data-buendel="${esc(g.art.toLowerCase())}" ${
@@ -54,7 +64,7 @@ function andereSpalte(eintraege, opt) {
         <summary><span><strong>${g.eintraege.length} × ${esc(g.art)}</strong></span> <span class="kachel-betrag">${esc(formatEuro(summe(g.eintraege)))}</span></summary>
         <ul class="kacheln">${g.eintraege.map((p) => kachel(p, opt)).join('')}</ul>
       </details>`).join('')}</div>`
-    : `<ul class="kacheln">${eintraege.map((p) => kachel(p, opt)).join('')}</ul>`;
+    : `<ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>`;
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-andere">
     <h2 id="spalte-andere">Andere Beiträge</h2>
     <p class="klein spalte-unter">Videos, Interviews, Redigieren …</p>
@@ -62,7 +72,7 @@ function andereSpalte(eintraege, opt) {
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
     ${inhalt}
     <button type="button" class="kachel-neu" data-neu="ausserordentlich">＋ Anderen Beitrag hinzufügen</button>
-    ${summenzeile(eintraege)}
+    ${fuss('andere', nach, opt)}
   </section>`;
 }
 
