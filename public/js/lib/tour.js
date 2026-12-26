@@ -16,7 +16,7 @@ function schritteFuer(nutzer) {
   if (r.includes('autor')) {
     s.push(
       nutzer.ansicht !== 'klassisch' ? { route: 'leistungen', ziel: '#monat-spalten', titel: 'Dein Monat auf einen Blick',
-        text: 'Hier stehen deine honorierten Beiträge (4 im Monat, nur für Redakteur:innen), deine Kolumnen, falls du eine hast, und alles andere, etwa Videos. '
+        text: 'Hier stehen deine honorierten Beiträge (mindestens 4 im Monat, nur für Redakteur:innen), deine Kolumnen, falls du eine hast, und alles andere, etwa Videos. '
           + 'Der Balken zeigt, wie viele noch fehlen. Oben rechts kommst du zur alten Ansicht.' } : { route: 'leistungen', ziel: '.ablauf', titel: 'So läuft es ab',
         text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '
           + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },

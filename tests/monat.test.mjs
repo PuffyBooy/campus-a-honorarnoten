@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
 
@@ -37,7 +37,7 @@ test('Schon Eingereichtes steht für sich und zählt nicht in die Summe', () => 
   assert.match(spalte, /1 schon eingereicht<\/span> <span class="kachel-betrag">€\s348,00/);
   assert.match(spalte, /Noch nicht eingereicht<\/span> <strong>€\s150,00/);
   assert.ok(spalte.indexOf('A-7') > spalte.indexOf('schon eingereicht'), 'steht nur im zugeklappten Teil');
-  assert.match(spalte, /<strong>1<\/strong> <span class="zahl-gesammelt">\+3<\/span> diesen Monat/);
+  assert.match(spalte, /<strong>4<\/strong> diesen Monat/);
   assert.match(html, /<span>Zusammen<\/span>/, 'Spalten ohne Eingereichtes wie bisher');
 });
 
@@ -63,6 +63,18 @@ test('Honorierte Beiträge nur für Redakteur:innen', () => {
   assert.equal(v(true, true).kategorie, 'beitrag');
 });
 
+test('Gezähltes Redigieren steht gestrichelt da, bis es hinzugefügt ist', () => {
+  const stand = { anzahl: 12, satz: 2 };
+  const video = p('ausserordentlich', '2026-12-04', { art: 'Video', betrag: 50 });
+  const red = (anzahl) => p('redigieren', '2026-12-10', { anzahl, betrag: anzahl * 2 });
+  assert.deepEqual(gezaehltOffen(stand, [video]), { anzahl: 12, betrag: 24 });
+  assert.deepEqual(gezaehltOffen(stand, [red(10)]), { anzahl: 2, betrag: 4 }, 'nur der Rest');
+  assert.deepEqual([gezaehltOffen(stand, [red(12)]), gezaehltOffen({ anzahl: 0, satz: 2 }, []), gezaehltOffen(null, [])], [null, null, null]);
+  const html = (liste) => spaltenHtml({ liste, noten: [], nutzer: mitKolumne(true), heute, bearbeiteId: null, zaehlStand: stand });
+  assert.match(html([video]), /12 Texte, noch nicht hinzugefügt[\s\S]*Zusammen<\/span> <strong>€\s50,00[\s\S]*laut Zähler<\/span> <strong>€\s74,00/);
+  assert.doesNotMatch(html([video, red(12)]), /laut Zähler/);
+});
+
 test('Vor dem Einreichen: fehlt das Redigieren?', () => {
   const artikel = p('beitrag', '2026-12-03', { medium: 'college' });
   const red = p('redigieren', '2026-12-10', { medium: 'college' });
@@ -85,20 +97,17 @@ test('Vor dem Einreichen: fehlt das Redigieren?', () => {
 
 test('Fortschritt: pro Monat und pro Woche', () => {
   const e = (...tage) => tage.map((t) => ({ veroeffentlichung: `2026-12-${t}`, zaehlt: true }));
-  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, fest: 0, ziel: 4, felder: ['gesammelt', 'gesammelt', 'gesammelt', ''], text: 'Noch 1 bis Monatsende.' });
+  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, ziel: 4, felder: [true, true, true, false], text: 'Noch 1 bis Monatsende.' });
   assert.equal(fortschritt(e('01', '02', '03', '04'), { heute }).text, 'Alles geschafft.');
-  assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 mehr/);
+  assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 zusätzlich/);
   const w = fortschritt(e('02', '16'), { heute, takt: 'woche' });
-  assert.deepEqual(w.felder, ['gesammelt', '', 'gesammelt', '']);
+  assert.deepEqual(w.felder, [true, false, true, false]);
   assert.equal(w.text, 'Woche 2 ohne Kolumne. Diese Woche ist erledigt.');
   assert.match(fortschritt(e('02', '09'), { heute, takt: 'woche' }).text, /^Diese Woche fehlt noch eine/);
   assert.match(fortschritt([], { heute: '2026-12-26', takt: 'woche' }).text, /^Woche 1, 2 und 3 ohne Kolumne/);
-  assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, ['', '', '', 'gesammelt']);
-  // schon Eingereichtes zählt fest und steht im Balken vorne; pro Woche genügt ein eingereichter Beitrag
-  const gemischt = [...e('02', '09'), { ...e('10')[0], eingereicht: 'A-1' }];
-  const m = fortschritt(gemischt, { heute });
-  assert.deepEqual([m.anzahl, m.fest, m.felder], [3, 1, ['fest', 'gesammelt', 'gesammelt', '']]);
-  assert.deepEqual(fortschritt(gemischt, { heute, takt: 'woche' }).felder, ['gesammelt', 'fest', '', '']);
+  assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
+  // mehr als ausgemacht, z. B. Sonderkolumnen: eigene Felder nach dem Ziel
+  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).felder, [true, true, true]);
 });
 
 test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {

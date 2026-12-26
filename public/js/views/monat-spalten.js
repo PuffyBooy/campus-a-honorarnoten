@@ -1,7 +1,7 @@
 // „Mein Monat“, neue Ansicht: drei Spalten (Honorierte Beiträge, Kolumnen, Andere Beiträge) mit Zähler
 import { artText, esc, formatDatum, formatEuro, formatMonat, summe } from '../lib/format.js';
 import { hatArtikel, mediumBadge, titelLink } from '../lib/campus.js';
-import { andereArt, fortschritt, kolumneVon, monatsSpalten, nachArt, nachStand, offeneFragen } from '../lib/monat.js';
+import { andereArt, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, offeneFragen } from '../lib/monat.js';
 import { nachweiseHtml } from '../lib/nachweise.js';
 import { kolumneFelderHtml, redakteurFelderHtml } from '../lib/kolumne.js';
 
@@ -24,11 +24,6 @@ function kachel(p, { mitMedium, bearbeiteId, inAnderen }) {
   </li>`;
 }
 
-/** Eingereicht zählt fest, was erst gesammelt ist, steht gestrichelt daneben: „1 +2“ */
-const zahl = ({ anzahl, fest }) => `<strong>${fest}</strong>${anzahl > fest ? ` <span class="zahl-gesammelt">+${anzahl - fest}</span>` : ''}`;
-const legende = ({ anzahl, fest }) => (anzahl ? `<p class="klein spalte-legende"><span class="fest">${fest} eingereicht</span>${
-  anzahl > fest ? ` <span class="gesammelt">${anzahl - fest} gesammelt, noch nicht eingereicht</span>` : ''}</p>` : '');
-
 /** Schon Eingereichtes steht zugeklappt für sich und zählt nicht in die Summe: Die zeigt nur, was noch einzureichen ist */
 function fuss(art, { offen, eingereicht }, opt) {
   const schluessel = `eingereicht-${art}`;
@@ -39,17 +34,17 @@ function fuss(art, { offen, eingereicht }, opt) {
     <p class="spalte-summe"><span>${eingereicht.length ? 'Noch nicht eingereicht' : 'Zusammen'}</span> <strong>${esc(formatEuro(summe(offen)))}</strong></p>`;
 }
 
-function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategorie, opt }) {
+function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategorie, opt, hinweis = '' }) {
   const nach = nachStand(eintraege);
   return `<section class="karte monat-spalte spalte-${art}" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">${titel}</h2>
     <p class="klein spalte-unter">${untertitel}</p>
-    <p class="spalte-zahl">${zahl(stand)} von ${stand.ziel}</p>
-    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((f) => `<span${f ? ` class="${f}"` : ''}></span>`).join('')}</div>
-    ${legende(stand)}
+    <p class="spalte-zahl"><strong>${stand.anzahl}</strong> ${stand.anzahl > stand.ziel ? `mindestens ${stand.ziel} ausgemacht` : `von mindestens ${stand.ziel}`}</p>
+    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((voll, i) => `<span${voll ? ` class="voll${i >= stand.ziel ? ' extra' : ''}"` : ''}></span>`).join('')}</div>
     <p class="spalte-stand">${esc(stand.text)}</p>
     <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
     <button type="button" class="kachel-neu" data-neu="${kategorie}">＋ ${knopf}</button>
+    ${hinweis ? `<p class="klein spalte-hinweis">${hinweis}</p>` : ''}
     ${fuss(art, nach, opt)}
   </section>`;
 }
@@ -60,10 +55,35 @@ export function buendelMerken(details) {
   offeneBuendel[details.open ? 'add' : 'delete'](details.dataset.buendel);
 }
 
+/** Redigieren laut Zähler, noch nicht hinzugefügt: gestrichelt, dazu die Summe, die es damit wäre */
+function gezaehltHtml(stand, liste, offen) {
+  const g = gezaehltOffen(stand, liste);
+  if (!g) return { kachel: '', summe: '' };
+  return {
+    kachel: `<div class="kachel kachel-gezaehlt">
+      <span class="kachel-titel">Redigieren laut Zähler</span>
+      <span class="kachel-betrag">${esc(formatEuro(g.betrag))}</span>
+      <span class="klein kachel-zusatz">${g.anzahl} ${g.anzahl === 1 ? 'Text' : 'Texte'}, noch nicht hinzugefügt</span>
+      <span class="kachel-aktionen"><button type="button" class="link-knopf" data-gezaehlt-hinzu>Hinzufügen</button></span>
+    </div>`,
+    summe: `<p class="spalte-summe summe-gezaehlt"><span>Mit Redigieren laut Zähler</span> <strong>${esc(formatEuro(summe(offen) + g.betrag))}</strong></p>`,
+  };
+}
+
+/** Nach „＋1 redigiert“ oder „Rückgängig“: nur die gestrichelten Teile der Spalte neu schreiben */
+export function gezaehltZeichnen(el, stand, liste, k) {
+  const offen = monatsSpalten({ liste, noten: [], nutzer: k, heute: '' }).andere;
+  const teile = gezaehltHtml(stand, liste, offen);
+  for (const [name, html] of Object.entries(teile)) {
+    const box = el.querySelector(`[data-gezaehlt="${name}"]`);
+    if (box) box.innerHTML = html;
+  }
+}
+
 function andereSpalte(eintraege, optionen) {
   const opt = { ...optionen, inAnderen: true };
   const nach = nachStand(eintraege);
-  const stand = fortschritt(eintraege, {});
+  const gezaehlt = gezaehltHtml(opt.zaehlStand, opt.liste, nach.offen);
   const gruppen = nachArt(nach.offen);
   const inhalt = gruppen
     ? `<div class="kacheln">${gruppen.map((g) => `
@@ -76,12 +96,13 @@ function andereSpalte(eintraege, optionen) {
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-andere">
     <h2 id="spalte-andere">Andere Beiträge</h2>
     <p class="klein spalte-unter">Videos, Interviews, Redigieren …</p>
-    <p class="spalte-zahl">${zahl(stand)} diesen Monat</p>
-    ${legende(stand)}
+    <p class="spalte-zahl"><strong>${eintraege.filter((p) => p.zaehlt).length}</strong> diesen Monat</p>
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
     ${inhalt}
+    <div data-gezaehlt="kachel">${gezaehlt.kachel}</div>
     <button type="button" class="kachel-neu" data-neu="ausserordentlich">＋ Anderen Beitrag hinzufügen</button>
     ${fuss('andere', nach, opt)}
+    <div data-gezaehlt="summe">${gezaehlt.summe}</div>
   </section>`;
 }
 
@@ -96,28 +117,29 @@ const frageHtml = (kolumne, fragen) => `<form class="karte kolumne-frage" id="ko
   <button type="submit" class="btn btn-primaer">Speichern</button>
 </form>`;
 
-export function spaltenHtml({ liste, noten, nutzer, heute, mitMedium, bearbeiteId }) {
+export function spaltenHtml({ liste, noten, nutzer, heute, mitMedium, bearbeiteId, zaehlStand = null }) {
   const kolumne = kolumneVon(nutzer);
   const s = monatsSpalten({ liste, noten, nutzer, heute });
-  const opt = { mitMedium, bearbeiteId };
+  const opt = { mitMedium, bearbeiteId, zaehlStand, liste };
   const fragen = offeneFragen(kolumne);
   const mitBeitraegen = kolumne.redakteur !== false;
   const mitKolumnen = kolumne.hat === true || s.kolumnen.length > 0;
-  const mini = (art, titel, stand, ziel = '') => `<li class="spalte-${art}"><span class="mini-zahl">${zahl(stand)}${ziel && ` / ${ziel}`}</span><span>${titel}</span></li>`;
+  const mini = (art, titel, zahl) => `<li class="spalte-${art}"><strong>${zahl}</strong><span>${titel}</span></li>`;
   const b = fortschritt(s.beitraege, { heute });
   const k = fortschritt(s.kolumnen, { ziel: kolumne.anzahl, takt: kolumne.takt, heute });
   return `
     ${(fragen.redakteur || fragen.kolumne) && !nutzer.ansicht_von ? frageHtml(kolumne, fragen) : ''}
     <ul class="monat-mini" aria-hidden="true">
-      ${mitBeitraegen ? mini('beitraege', 'Honorierte', b, b.ziel) : ''}
-      ${mitKolumnen ? mini('kolumnen', 'Kolumnen', k, k.ziel) : ''}
-      ${mini('andere', 'Andere', fortschritt(s.andere, {}))}
+      ${mitBeitraegen ? mini('beitraege', 'Honorierte', `${b.anzahl}/${b.ziel}`) : ''}
+      ${mitKolumnen ? mini('kolumnen', 'Kolumnen', `${k.anzahl}/${k.ziel}`) : ''}
+      ${mini('andere', 'Andere', s.andere.filter((p) => p.zaehlt).length)}
     </ul>
     <div class="monat-spalten${[' eine', ' zwei', ''][mitBeitraegen + mitKolumnen]}" id="monat-spalten">
-      ${mitBeitraegen ? spalte({ art: 'beitraege', titel: 'Honorierte Beiträge', untertitel: 'Für Redakteur:innen, 4 im Monat', eintraege: s.beitraege, stand: b,
+      ${mitBeitraegen ? spalte({ art: 'beitraege', titel: 'Honorierte Beiträge', untertitel: 'Für Redakteur:innen, mindestens 4 im Monat', eintraege: s.beitraege, stand: b,
         knopf: 'Honorierten Beitrag hinzufügen', kategorie: 'beitrag', opt }) : ''}
       ${mitKolumnen ? spalte({ art: 'kolumnen', titel: 'Kolumnen', eintraege: s.kolumnen, stand: k, knopf: 'Kolumne hinzufügen', kategorie: 'kolumne', opt,
-        untertitel: `${kolumne.name ? `„${esc(kolumne.name)}“, ` : ''}${kolumne.takt === 'woche' ? '1 pro Woche' : `${kolumne.anzahl} im Monat`} · <a href="#/profil">ändern</a>` }) : ''}
+        hinweis: 'Sonderkolumnen kommen auch hier dazu, mehr geht immer.',
+        untertitel: `${kolumne.name ? `„${esc(kolumne.name)}“, ` : ''}${kolumne.takt === 'woche' ? 'mindestens 1 pro Woche' : `mindestens ${kolumne.anzahl} im Monat`} · <a href="#/profil">ändern</a>` }) : ''}
       ${andereSpalte(s.andere, opt)}
     </div>`;
 }

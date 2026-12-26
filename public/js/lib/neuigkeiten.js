@@ -4,9 +4,10 @@ export const NEUIGKEITEN = [
   {
     id: '2026-12-26b', datum: '2026-12-26', titel: '„Mein Monat“: klarer gezählt',
     punkte: [
-      ['autor', 'Die große Zahl zeigt, was du schon eingereicht hast. Was erst gesammelt ist, steht grau und gestrichelt daneben.'],
+      ['autor', 'Die ausgemachte Anzahl ist ein Mindestwert. Zusätzliche Beiträge, etwa Sonderkolumnen, zählen einfach dazu.'],
       ['autor', 'Schon eingereichte Beiträge stehen in jeder Spalte zugeklappt für sich und zählen nicht mehr in die Summe darunter.'],
       ['autor', 'Honorierte Beiträge siehst du nur, wenn du Redakteur:in bist. Das gibst du einmal in „Mein Monat“ oder im Profil an.'],
+      ['redigieren', 'Was im Redigier-Zähler steht, aber noch nicht hinzugefügt ist, siehst du gestrichelt bei den anderen Beiträgen, mit der Summe, die es damit wäre.'],
       ['redigieren', 'Fehlt beim Einreichen das Redigieren, fragt die App vorher nach. Du kannst es gleich eintragen oder ohne weitermachen.'],
     ],
   },

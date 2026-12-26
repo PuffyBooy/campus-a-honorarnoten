@@ -1189,14 +1189,9 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .spalte-zahl strong { font-size: 2.4rem; line-height: 1.1; color: var(--spalte-text); font-variant-numeric: tabular-nums; }
 .spalte-balken { display: flex; gap: 4px; margin: .4rem 0 .5rem; }
 .spalte-balken span { flex: 1; height: 8px; border-radius: 4px; background: var(--flaeche-tief); }
-.spalte-balken .fest { background: var(--spalte); }
-.spalte-balken .gesammelt { background: none; border: 1.5px dashed var(--spalte); }
-/* gesammelt, noch nicht eingereicht: grau und gestrichelt, Eingereichtes daneben fest */
-.zahl-gesammelt { display: inline-block; padding: 0 .4rem; border: 1.5px dashed var(--rand-eingabe); border-radius: 8px; font-size: 1.7rem; font-weight: 600; line-height: 1.25; color: var(--text-leise); font-variant-numeric: tabular-nums; }
-.spalte-legende { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: 0 0 .35rem; }
-.spalte-legende span::before { content: ""; display: inline-block; box-sizing: border-box; width: .75rem; height: .75rem; margin-right: .35rem; border-radius: 3px; vertical-align: -1px; }
-.spalte-legende .fest::before { background: var(--spalte); }
-.spalte-legende .gesammelt::before { border: 1.5px dashed var(--spalte); }
+.spalte-balken .voll { background: var(--spalte); }
+.spalte-balken .extra { opacity: .55; } /* zusätzlich, über das Ausgemachte hinaus */
+.spalte-hinweis { margin: 0 0 .75rem; text-align: center; }
 .spalte-stand { margin: 0 0 .75rem; font-size: .9rem; font-weight: 600; color: var(--spalte-text); }
 .spalte-andere .spalte-stand { font-weight: 400; color: var(--text-leise); }
 .kacheln { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
@@ -1212,6 +1207,10 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .kachel-aktionen .link-knopf { min-height: 32px; }
 .kachel.eingereicht { background: var(--flaeche-leise); border: 1px solid var(--rand); }
 .kachel.eingereicht .kachel-titel, .kachel.eingereicht .kachel-betrag { font-weight: 400; }
+/* Redigieren laut Zähler, noch nicht hinzugefügt */
+.kachel-gezaehlt { margin-top: .5rem; background: none; border: 1.5px dashed var(--rand-eingabe); color: var(--text-leise); }
+[data-gezaehlt="summe"] .spalte-summe { align-items: baseline; gap: .5rem; padding-top: .35rem; border-top: 0; color: var(--text-leise); }
+.summe-gezaehlt strong { padding: 0 .35rem; border: 1.5px dashed var(--rand-eingabe); border-radius: 6px; white-space: nowrap; }
 .kachel.in-bearbeitung { box-shadow: 0 0 0 2px var(--spalte); }
 .kachel-neu {
   width: 100%; min-height: 48px; margin: .5rem 0 .75rem; padding: .5rem; border: 2px dashed var(--rand-eingabe); border-radius: 10px;
@@ -1235,8 +1234,6 @@ body.tour-an .inhalt { padding-bottom: 240px; }
   .monat-mini { display: flex; gap: .5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
   .monat-mini li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: .5rem .25rem; border-radius: 10px; background: var(--spalte-hell); color: var(--spalte-text); font-size: .8rem; }
   .monat-mini strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-  .mini-zahl { white-space: nowrap; }
-  .monat-mini .zahl-gesammelt { padding: 0 .2rem; border-radius: 5px; font-size: 1rem; }
 }
 .einreichen-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .einreichen-kopf p { margin: .25rem 0; }

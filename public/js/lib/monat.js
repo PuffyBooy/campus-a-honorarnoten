@@ -50,29 +50,25 @@ export function monatsSpalten({ liste, noten, nutzer, heute }) {
 export const nachStand = (eintraege) => ({ offen: eintraege.filter((p) => !p.eingereicht), eingereicht: eintraege.filter((p) => p.eingereicht) });
 
 /**
- * Wie viele sind geschafft? { anzahl, fest, ziel, felder, text }: anzahl = alle dieses Monats, fest = davon schon
- * eingereicht. felder für den Balken: 'fest' (eingereicht), 'gesammelt' (noch nicht) oder '' (fehlt noch).
+ * Wie viele sind geschafft? { anzahl, ziel, felder: [bool …] für den Balken, text }. Das Ziel ist ein Mindestwert:
+ * Mehr geht immer (z. B. Sonderkolumnen), jeder zusätzliche Beitrag bekommt ein eigenes Feld nach den ausgemachten.
  */
 export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', heute }) {
   const gezaehlt = eintraege.filter((p) => p.zaehlt);
   const anzahl = gezaehlt.length;
-  const fest = nachStand(gezaehlt).eingereicht.length;
   if (takt === 'woche') {
-    const wochen = [0, 1, 2, 3].map((w) => {
-      const inWoche = gezaehlt.filter((p) => wocheVon(p.veroeffentlichung) === w);
-      return inWoche.some((p) => p.eingereicht) ? 'fest' : inWoche.length ? 'gesammelt' : '';
-    });
+    const wochen = [0, 1, 2, 3].map((w) => gezaehlt.some((p) => wocheVon(p.veroeffentlichung) === w));
     const jetzt = wocheVon(heute);
     const fehlt = wochen.map((da, w) => (!da && w < jetzt ? w + 1 : 0)).filter(Boolean);
     const teile = [
       fehlt.length ? `Woche ${fehlt.join(', ').replace(/, (\d)$/, ' und $1')} ohne Kolumne.` : '',
       wochen[jetzt] ? 'Diese Woche ist erledigt.' : 'Diese Woche fehlt noch eine.',
     ];
-    return { anzahl, fest, ziel: 4, felder: wochen, text: teile.filter(Boolean).join(' ') };
+    return { anzahl, ziel: 4, felder: wochen, text: teile.filter(Boolean).join(' ') };
   }
   const offen = ziel - anzahl;
-  const text = offen > 0 ? `Noch ${offen} bis Monatsende.` : offen === 0 ? 'Alles geschafft.' : `Alles geschafft, ${-offen} mehr als ausgemacht.`;
-  return { anzahl, fest, ziel, felder: Array.from({ length: ziel }, (_, i) => (i < fest ? 'fest' : i < anzahl ? 'gesammelt' : '')), text };
+  const text = offen > 0 ? `Noch ${offen} bis Monatsende.` : offen === 0 ? 'Alles geschafft.' : `Alles geschafft, ${-offen} zusätzlich.`;
+  return { anzahl, ziel, felder: Array.from({ length: Math.max(ziel, anzahl) }, (_, i) => i < anzahl), text };
 }
 
 /** Andere Beiträge bündeln: wenige einzeln, viele nach Art („6 × Video“): [{ art, eintraege }] oder null */
@@ -86,6 +82,16 @@ export function nachArt(eintraege) {
     gruppen.get(schluessel).eintraege.push(p);
   }
   return [...gruppen.values()].sort((a, b) => b.eintraege.length - a.eintraege.length || a.art.localeCompare(b.art, 'de'));
+}
+
+/**
+ * Redigieren, das im Zähler steht, aber noch nicht als Beitrag hinzugefügt ist: { anzahl, betrag } oder null.
+ * Der Zähler beginnt erst nach dem Einreichen wieder bei 0, darum zählt schon Gesammeltes ab.
+ */
+export function gezaehltOffen(stand, liste) {
+  const gesammelt = liste.filter((p) => p.kategorie === 'redigieren').reduce((s, p) => s + (Number(p.anzahl) || 0), 0);
+  const anzahl = (stand?.anzahl ?? 0) - gesammelt;
+  return anzahl > 0 ? { anzahl, betrag: Math.round(anzahl * stand.satz * 100) / 100 } : null;
 }
 
 /**

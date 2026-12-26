@@ -10,9 +10,9 @@ import {
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { artikelVorschlag, kolumneVon, offeneFragen, redigierenFehlt, standardKategorie } from '../lib/monat.js';
+import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardKategorie } from '../lib/monat.js';
 import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
-import { buendelMerken, spaltenHtml } from './monat-spalten.js';
+import { buendelMerken, gezaehltZeichnen, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
 import { mitNummer, nummerAendern } from '../lib/nummer-aendern.js';
@@ -400,7 +400,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     </section>` : '';
 
   el.innerHTML = spalten ? `${kopf}
-    ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, mitMedium, bearbeiteId })}
+    ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, mitMedium, bearbeiteId, zaehlStand })}
     ${abrechnungenHtml}
     ${zaehlerHtml}
     ${artikelKarte}
@@ -543,6 +543,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   };
   const zaehler = zaehlerKarte ? zaehlerBinden(zaehlerKarte, {
     store, stand: zaehlStand, nutzerId: nutzer.id, uebernehmen: zaehlungUebernehmen,
+    geaendert: (st) => spalten && gezaehltZeichnen(el, st, liste, nutzer),
   }) : null;
   // Kategorie Redigieren gewählt und noch keine Anzahl: gezählte Texte vorschlagen
   form.addEventListener('change', (ev) => {
@@ -751,6 +752,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const spaltenBox = el.querySelector('#monat-spalten');
   spaltenBox?.addEventListener('toggle', (ev) => ev.target.matches('[data-buendel]') && buendelMerken(ev.target), true);
   spaltenBox?.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-gezaehlt-hinzu]')) {
+      const st = zaehler?.stand() ?? zaehlStand;
+      zaehlungUebernehmen({ ...st, ...gezaehltOffen(st, liste) });
+      return;
+    }
     const neu = ev.target.closest('[data-neu]');
     if (!neu) {
       listenKlick(ev);
