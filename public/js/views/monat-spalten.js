@@ -5,9 +5,9 @@ import { andereArt, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachA
 import { nachweiseHtml } from '../lib/nachweise.js';
 import { kolumneFelderHtml, redakteurFelderHtml } from '../lib/kolumne.js';
 
-function kachel(p, { mitMedium, bearbeiteId, inAnderen }) {
+function kachel(p, { mitMedium, bearbeiteId, inAnderen, ohneArt }) {
   const zusatz = [
-    formatDatum(p.veroeffentlichung), inAnderen && p.kategorie !== 'redigieren' ? andereArt(p) : artText(p),
+    formatDatum(p.veroeffentlichung), ohneArt ? '' : inAnderen && p.kategorie !== 'redigieren' ? andereArt(p) : artText(p),
     p.vereinbart_mit ? `mit ${p.vereinbart_mit}` : '',
     p.zaehlt ? '' : `aus ${formatMonat(p.veroeffentlichung)}`,
   ].filter(Boolean).map(esc).join(' · ');
@@ -27,7 +27,7 @@ function kachel(p, { mitMedium, bearbeiteId, inAnderen }) {
 /** Schon Eingereichtes steht zugeklappt für sich und zählt nicht in die Summe: Die zeigt nur, was noch einzureichen ist */
 function fuss(art, { offen, eingereicht }, opt) {
   const schluessel = `eingereicht-${art}`;
-  return `${eingereicht.length ? `<details class="buendel buendel-eingereicht" data-buendel="${schluessel}" ${offeneBuendel.has(schluessel) ? 'open' : ''}>
+  return `${eingereicht.length ? `<details class="buendel buendel-eingereicht" data-buendel="${schluessel}" ${gemerkteBuendel.get(schluessel) ? 'open' : ''}>
       <summary><span>✓ ${eingereicht.length} schon eingereicht</span> <span class="kachel-betrag">${esc(formatEuro(summe(eingereicht)))}</span></summary>
       <ul class="kacheln">${eingereicht.map((p) => kachel(p, opt)).join('')}</ul>
     </details>` : ''}
@@ -48,10 +48,14 @@ function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategori
   </section>`;
 }
 
-/** Offene Bündel merken, damit sie beim Neuzeichnen (z. B. nach dem Löschen) offen bleiben */
-const offeneBuendel = new Set();
+const OFFEN_BIS = 4; // bis zu so vielen anderen Beiträgen sind die Kategorien aufgeklappt, darüber zugeklappt
+
+/** Auf- und Zugeklapptes merken, damit es beim Neuzeichnen (z. B. nach dem Löschen) so bleibt: nur, was vom Standard abweicht */
+const gemerkteBuendel = new Map();
 export function buendelMerken(details) {
-  offeneBuendel[details.open ? 'add' : 'delete'](details.dataset.buendel);
+  const { buendel, standard } = details.dataset;
+  if (details.open === (standard === 'offen')) gemerkteBuendel.delete(buendel);
+  else gemerkteBuendel.set(buendel, details.open);
 }
 
 /** Redigieren laut Zähler, noch nicht hinzugefügt: gestrichelt, dazu die Summe, die es damit wäre */
@@ -83,21 +87,22 @@ function andereSpalte(eintraege, optionen) {
   const opt = { ...optionen, inAnderen: true };
   const nach = nachStand(eintraege);
   const gezaehlt = gezaehltHtml(opt.zaehlStand, opt.liste, nach.offen);
-  const gruppen = nachArt(nach.offen);
-  const inhalt = gruppen
-    ? `<div class="kacheln">${gruppen.map((g) => `
-      <details class="buendel" data-buendel="${esc(g.art.toLowerCase())}" ${
-        offeneBuendel.has(g.art.toLowerCase()) || g.eintraege.some((p) => p.id === opt.bearbeiteId) ? 'open' : ''}>
-        <summary><span><strong>${g.eintraege.length} × ${esc(g.art)}</strong></span> <span class="kachel-betrag">${esc(formatEuro(summe(g.eintraege)))}</span></summary>
-        <ul class="kacheln">${g.eintraege.map((p) => kachel(p, opt)).join('')}</ul>
-      </details>`).join('')}</div>`
-    : `<ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>`;
+  const standard = nach.offen.length <= OFFEN_BIS;
+  const gruppen = nachArt(nach.offen).map(({ art, eintraege: teil }) => {
+    if (teil.length === 1) return `<ul class="kacheln">${kachel(teil[0], opt)}</ul>`;
+    const schluessel = art.toLowerCase();
+    const offen = (gemerkteBuendel.get(schluessel) ?? standard) || teil.some((p) => p.id === opt.bearbeiteId);
+    return `<details class="buendel" data-buendel="${esc(schluessel)}" data-standard="${standard ? 'offen' : 'zu'}" ${offen ? 'open' : ''}>
+        <summary><strong>${teil.length} × ${esc(art)}</strong> <span class="kachel-betrag">${esc(formatEuro(summe(teil)))}</span></summary>
+        <ul class="kacheln">${teil.map((p) => kachel(p, { ...opt, ohneArt: true })).join('')}</ul>
+      </details>`;
+  }).join('');
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-andere">
     <h2 id="spalte-andere">Andere Beiträge</h2>
     <p class="klein spalte-unter">Videos, Interviews, Autotests, Redigieren …</p>
     <p class="spalte-zahl"><strong>${eintraege.filter((p) => p.zaehlt).length}</strong> diesen Monat</p>
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
-    ${inhalt}
+    <div class="kacheln">${gruppen}</div>
     <div data-gezaehlt="kachel">${gezaehlt.kachel}</div>
     <button type="button" class="kachel-neu" data-neu="ausserordentlich">＋ Anderen Beitrag hinzufügen</button>
     ${fuss('andere', nach, opt)}

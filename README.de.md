@@ -66,7 +66,7 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    bei außerordentlichen Anerkennungsprämien die **Art der Anerkennungsprämie** (freier Text, Pflicht). Der Betrag ist mit dem **Prämiensatz** vorausgefüllt (z. B. Kolumne 15 €, vom Admin
    **pro Medium** einstellbar). Gespeicherte Leistungen kann man bearbeiten oder löschen.
    **Drei Spalten:** Honorierte Beiträge (nur Redakteur:innen, 4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
-   Woche) und andere Beiträge (Videos, Redigieren, unregelmäßige Kolumnen wie ein Autotest …, ab fünf nach Art gebündelt) mit Zähler. Gezählt wird, was im
+   Woche) und andere Beiträge (Videos, Redigieren, unregelmäßige Kolumnen wie ein Autotest …, ab zwei gleichen nach Kategorie gebündelt) mit Zähler. Gezählt wird, was im
    laufenden Monat erschienen ist: Eingereichtes und Gesammeltes. Redigieren laut Zähler, das noch nicht hinzugefügt ist, steht gestrichelt dabei. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
    bleibt am Konto gespeichert. Ob jemand Redakteur:in ist und eine Kolumne hat, steht im Profil. Fehlt beim Einreichen das
    Redigieren, fragt die App bei allen mit Redigier-Rolle vorher nach.

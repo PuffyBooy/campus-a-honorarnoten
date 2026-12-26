@@ -3,7 +3,6 @@
 import { artText, KATEGORIE_LABEL } from './format.js';
 
 export const ZIEL_BEITRAEGE = 4; // honorierte Beiträge pro Monat
-const EINZELN_BIS = 4;           // so viele andere Beiträge stehen einzeln da, ab dann nach Art gebündelt
 
 /** Angaben aus dem Profil: { redakteur, hat (Kolumne), name, takt, anzahl }; redakteur und hat: null = noch nicht gefragt */
 export const kolumneVon = (nutzer) => ({ hat: null, name: '', takt: 'monat', anzahl: 4, ...nutzer?.kolumne, redakteur: nutzer?.redakteur ?? null });
@@ -68,9 +67,8 @@ export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', 
   return { anzahl, ziel, felder: Array.from({ length: ziel }, (_, i) => i < anzahl), text };
 }
 
-/** Andere Beiträge bündeln: wenige einzeln, viele nach Art („6 × Video“): [{ art, eintraege }] oder null */
+/** Andere Beiträge nach Art („6 × Video“), die häufigste zuerst: [{ art, eintraege }]. Eine Überschrift lohnt sich erst ab zwei gleichen. */
 export function nachArt(eintraege) {
-  if (eintraege.length <= EINZELN_BIS) return null;
   const gruppen = new Map();
   for (const p of eintraege) {
     const art = andereArt(p);

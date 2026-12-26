@@ -108,9 +108,10 @@ test('Fortschritt: pro Monat und pro Woche', () => {
   assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
 });
 
-test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {
+test('Andere Beiträge: nach Art, die häufigste zuerst', () => {
   const video = (art) => p('ausserordentlich', '2026-12-01', { art });
-  assert.equal(nachArt([video('Video'), video('Video')]), null);
+  assert.deepEqual(nachArt([]), []);
+  assert.deepEqual(nachArt([video('Video'), video('Autotest')]).map((x) => x.art), ['Autotest', 'Video']);
   const g = nachArt([video('Interview'), video('Video'), video('video'), video('Video'), p('redigieren', '2026-12-01')]);
   assert.deepEqual(g.map((x) => [x.art, x.eintraege.length]), [['Video', 3], ['Interview', 1], ['Redigieren', 1]]);
 });
@@ -175,4 +176,14 @@ test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt
   assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
   assert.ok(r.geprueft, 'unbekannte Kategorien lehnt die Datenbank ab');
   assert.equal(r.rest, 0, 'Leistungen verschwinden mit dem Konto');
+});
+
+test('Andere Beiträge: Überschrift ab zwei gleichen, aufgeklappt bei wenigen', () => {
+  const html = (...arten) => spaltenHtml({ noten: [], nutzer: mitKolumne(true), heute, bearbeiteId: null,
+    liste: arten.map((art, i) => p('ausserordentlich', `2026-12-0${i + 1}`, { art })) });
+  const buendel = (h) => [...h.matchAll(/data-buendel="([^"]*)"[^>]*?( open)?>/g)].map((m) => [m[1], !!m[2]]);
+  assert.deepEqual(buendel(html('Video', 'Autotest')), []);
+  assert.match(html('Video', 'Autotest'), /· Autotest/);
+  assert.deepEqual(buendel(html('Video', 'video', 'Autotest')), [['video', true]]);
+  assert.deepEqual(buendel(html('Video', 'Video', 'Video', 'Interview', 'Interview', 'Autotest')), [['video', false], ['interview', false]]);
 });
