@@ -155,7 +155,10 @@ try {
       await s.fill('#a-email', email);
       await s.fill('#a-pw', PASSWORT);
       await s.keyboard.press('Enter');
-      await s.waitForFunction(() => document.querySelector('.kopf .nav-user'), null, { timeout: 10000 });
+      // Das Menü steht vor dem Inhalt: Bis die erste Seite geladen ist, liegt darunter noch die Anmeldung. Ohne das
+      // Warten prüft ein langsamer Rechner die Anmeldung oder „Wird geladen …“ (ohne h1) statt der Seite.
+      await s.waitForFunction(() => document.querySelector('.kopf .nav-user') && document.querySelector('main h1')
+        && !document.querySelector('#a-email, .laden'), null, { timeout: 15000 });
       for (const p of seiten) {
         await s.goto(`${BASIS}#/${p}`);
         await pruefen(s, `${schema}: ${email} /${p}`);
