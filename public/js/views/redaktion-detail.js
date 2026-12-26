@@ -1,14 +1,13 @@
-// Prüfansicht der Redaktion (rechte Seite in „Redaktion“): jede Leistung mit Haken „geprüft“, Hinweisen
-// und Betrag ändern; Annehmen/Zurückgeben, interne Kommentare, Verlauf, Jahressumme der Person.
+// Prüfansicht der Redaktion (rechte Seite in „Redaktion“): Beiträge nach Art gruppiert (pruef-gruppen.js) mit Haken
+// „geprüft“, Hinweisen und Betrag ändern; Annehmen/Zurückgeben, interne Kommentare, Verlauf, Jahressumme der Person.
 // Ohne IBAN und Adresse.
 import {
-  AKTION_LABEL, KATEGORIE_LABEL, artText, esc, formatDatum, formatEuro, formatMonat, formatZeitpunkt, parseBetrag, vollerName,
+  AKTION_LABEL, esc, formatDatum, formatEuro, formatMonat, formatZeitpunkt, parseBetrag, vollerName,
 } from '../lib/format.js';
-import { bestaetigen, fehlerText, meldung, statusBadge } from '../lib/ui.js';
-import { hatArtikel, mediumBadge, titelLink } from '../lib/campus.js';
-import { nachweiseHtml } from '../lib/nachweise.js';
+import { bestaetigen, fehlerText, meldung, mitSperre, statusBadge } from '../lib/ui.js';
+import { mediumBadge } from '../lib/campus.js';
 import { chatAnzeigen } from '../lib/rueckfrage.js';
-import { standardBetrag, weichtAb } from '../lib/honorarsaetze.js';
+import { auffaellig, gruppenHtml, gruppenStand } from './pruef-gruppen.js';
 
 function verlaufDetails(e) {
   const d = e.details ?? {};
@@ -19,56 +18,6 @@ function verlaufDetails(e) {
     case 'bezahlt': return d.datum ? `Zahlungsdatum ${formatDatum(d.datum)}` : '';
     default: return '';
   }
-}
-
-/** Hinweise zu einer Leistung: Satz, Artikel-Link, schon anderswo abgerechnet */
-function hinweise(p, n, info, saetze) {
-  const h = [];
-  const pos = { ...p, medium: n.medium };
-  if (weichtAb(pos, saetze)) {
-    const soll = standardBetrag(saetze, pos);
-    h.push(['warn', `${(p.betrag_eingereicht ?? p.betrag) > soll ? 'über' : 'unter'} Satz (${formatEuro(soll)})`]);
-  }
-  if (p.kategorie === 'redigieren') {
-    h.push(p.nachweise?.length ? ['ok', p.nachweise.length === 1 ? 'Nachweis angehängt' : `${p.nachweise.length} Nachweise`] : ['warn', 'ohne Nachweis']);
-  } else {
-    if (!hatArtikel(p.artikel_url)) {
-      h.push(['warn', 'ohne Artikel-Link']);
-    } else {
-      // derselbe Artikel in einer anderen Abrechnung (zurückgegebene zählen nicht, deren Leistungen kommen neu)
-      const doppelt = info.doppelt?.[p.artikel_url];
-      h.push(doppelt ? ['fehler', `schon in ${doppelt}`] : ['ok', 'Artikel verknüpft']);
-    }
-  }
-  return h;
-}
-
-function positionenHtml(n, info, saetze, aenderbar) {
-  return `
-    <table class="tabelle pruef-tabelle">
-      <thead><tr><th class="spalte-haken">Geprüft</th><th>Beitrag</th><th>Datum</th><th>Hinweis</th><th class="rechts">Betrag</th></tr></thead>
-      <tbody>${n.positionen.map((p) => `
-        <tr data-pos="${esc(p.id)}" class="${p.geprueft_am ? 'geprueft' : ''}">
-          <td data-label="Geprüft" class="spalte-haken"><label class="haken">
-            <input type="checkbox" data-pruefen ${p.geprueft_am ? 'checked' : ''} ${aenderbar ? '' : 'disabled'}
-              aria-label="${esc(p.titel)} geprüft">
-            ${p.geprueft_von ? `<span class="klein">${esc(p.geprueft_von.split(' ')[0])}</span>` : ''}</label></td>
-          <td data-label="Beitrag"><span>
-            <strong>${p.kategorie === 'redigieren' ? esc(p.titel) : `${titelLink(p.artikel_url, p.titel, 'artikel-titel', n.medium)} <span aria-hidden="true">↗</span>`}</strong><br>
-            <span class="klein">${esc([KATEGORIE_LABEL[p.kategorie], artText(p)].filter(Boolean).join(' · '))}${
-              p.vereinbart_mit ? ` · vereinbart mit ${esc(p.vereinbart_mit)}` : ''}${p.ausgabe ? ` · ${esc(p.ausgabe)}` : ''}</span>
-            ${p.notiz ? `<br><span class="notiz-autor">Notiz: ${esc(p.notiz)}</span>` : ''}
-            ${nachweiseHtml(p)}
-            ${p.betrag_vermerk ? `<br><span class="hinweisbox klein">Betrag angepasst: ${esc(p.betrag_vermerk)}</span>` : ''}</span></td>
-          <td data-label="Datum">${esc(formatDatum(p.veroeffentlichung))}</td>
-          <td data-label="Hinweis"><span class="hinweise">${hinweise(p, n, info, saetze)
-            .map(([art, t]) => `<span class="zeichen zeichen-${art}">${esc(t)}</span>`).join('') || '–'}</span></td>
-          <td data-label="Betrag" class="rechts"><span>${esc(formatEuro(p.betrag))}
-            ${p.betrag !== p.betrag_eingereicht ? `<br><span class="durchgestrichen">${esc(formatEuro(p.betrag_eingereicht))}</span>` : ''}
-            ${aenderbar ? `<br><button type="button" class="link-knopf klein" data-korrigieren="${esc(p.id)}">ändern</button>` : ''}</span></td>
-        </tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="4" class="rechts">Gesamtbetrag</td><td class="rechts"><strong>${esc(formatEuro(n.betrag))}</strong></td></tr></tfoot>
-    </table>`;
 }
 
 // Vorab geladene Abrechnungen (die nächste in der Liste), damit der Wechsel ohne Warten geht.
@@ -118,6 +67,8 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
   const kannAblehnen = ['eingereicht', 'angenommen'].includes(n.status);
   const kannRueckfrage = kannAblehnen;
   const aenderbar = n.status !== 'bezahlt';
+  const istAuffaellig = (p) => auffaellig(p, n, info, einstellungen.honorarsaetze);
+  const anzahlAuffaellig = n.positionen.filter(istAuffaellig).length;
   const geprueft = () => n.positionen.filter((p) => p.geprueft_am).length;
 
   el.innerHTML = `
@@ -133,13 +84,15 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
     <div class="kennzahlen kennzahlen-klein">
       <div class="kennzahl"><span class="kennzahl-titel">Betrag</span><strong>${esc(formatEuro(n.betrag))}</strong></div>
       <div class="kennzahl"><span class="kennzahl-titel">Geprüft</span><strong id="p-geprueft">${geprueft()} / ${n.positionen.length}</strong></div>
+      <div class="kennzahl${anzahlAuffaellig ? ' auffaellig' : ''}"><span class="kennzahl-titel">Auffällig</span><strong>${anzahlAuffaellig}</strong>
+        <span class="klein">${anzahlAuffaellig ? 'genauer ansehen' : 'alles passt'}</span></div>
       <div class="kennzahl"><span class="kennzahl-titel">${esc(info.jahr)} bisher (Person)</span>
         <strong>${esc(formatEuro(info.jahr_summe))}</strong>
         <span class="klein">${info.jahr_anzahl} ${info.jahr_anzahl === 1 ? 'Abrechnung' : 'Abrechnungen'}</span></div>
     </div>
     ${n.status === 'abgelehnt' ? `<p class="fehlerbox"><strong>Zurückgegeben:</strong> ${esc(n.ablehnungsgrund)}</p>` : ''}
     ${n.zurueckgeholt_am ? '<p class="hinweisbox">Die Beiträge sind zur Überarbeitung zurück bei der Autor:in. Sie kommen als neue Abrechnung wieder.</p>' : ''}
-    ${positionenHtml(n, info, einstellungen.honorarsaetze, aenderbar)}
+    ${gruppenHtml(n, info, einstellungen.honorarsaetze, aenderbar)}
     <form id="d-betrag-form" class="unterkarte" hidden novalidate>
       <h3 id="d-betrag-titel">Betrag ändern</h3>
       <div class="zeile">
@@ -253,22 +206,49 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
   el.querySelector('#d-rueckfrage-erledigt')?.addEventListener('click', () => aktion(() => store.rueckfrageErledigt(n.id), 'Rückfrage als geklärt markiert.'));
 
   // ---- Haken „geprüft“: sofort speichern, ohne die Seite neu aufzubauen
-  el.querySelector('.pruef-tabelle').addEventListener('change', async (ev) => {
-    const cb = ev.target.closest('[data-pruefen]');
-    if (!cb) return;
-    const tr = cb.closest('tr');
-    const p = n.positionen.find((x) => x.id === tr.dataset.pos);
+  const gruppen = el.querySelector('.pruef-gruppen');
+  const geprueftFeld = el.querySelector('#p-geprueft');
+  const position = (li) => n.positionen.find((x) => x.id === li.dataset.pos);
+  const standZeigen = (gruppe) => {
+    const stand = gruppenStand(Array.from(gruppe.querySelectorAll('[data-pos]'), position), istAuffaellig, aenderbar);
+    gruppe.classList.toggle('fertig', stand.fertig);
+    gruppe.querySelector('.pruef-stand').textContent = stand.text;
+    gruppe.querySelector('[data-abhaken]').hidden = !stand.abhaken;
+    geprueftFeld.textContent = `${geprueft()} / ${n.positionen.length}`;
+  };
+  const hakenSpeichern = async (li, an) => {
+    const p = position(li);
+    const cb = li.querySelector('[data-pruefen]');
     cb.disabled = true;
     try {
-      await store.positionPruefen(n.id, p.id, cb.checked);
-      p.geprueft_am = cb.checked ? new Date().toISOString() : null;
-      tr.classList.toggle('geprueft', cb.checked);
-      el.querySelector('#p-geprueft').textContent = `${geprueft()} / ${n.positionen.length}`;
+      await store.positionPruefen(n.id, p.id, an);
+      p.geprueft_am = an ? new Date().toISOString() : null;
+      cb.checked = an;
+      li.classList.toggle('geprueft', an);
+      standZeigen(li.closest('[data-gruppe]'));
     } catch (e) {
-      cb.checked = !cb.checked;
-      meldung(fehlerText(e), 'fehler');
+      cb.checked = !an;
+      throw e;
+    } finally {
+      cb.disabled = false;
     }
-    cb.disabled = false;
+  };
+  gruppen.addEventListener('change', (ev) => {
+    const cb = ev.target.closest('[data-pruefen]');
+    if (cb) hakenSpeichern(cb.closest('[data-pos]'), cb.checked).catch((e) => meldung(fehlerText(e), 'fehler'));
+  });
+  // alles ohne Hinweis in dieser Gruppe auf einmal; was auffällt, bleibt offen und wird einzeln angesehen
+  gruppen.addEventListener('click', (ev) => {
+    const knopf = ev.target.closest('[data-abhaken]');
+    if (!knopf) return;
+    const gruppe = knopf.closest('[data-gruppe]');
+    mitSperre(knopf, async () => {
+      for (const li of gruppe.querySelectorAll('[data-pos]')) {
+        const p = position(li);
+        if (!p.geprueft_am && !istAuffaellig(p)) await hakenSpeichern(li, true);
+      }
+      gruppen.querySelector('[data-pruefen]:not(:checked)')?.focus();
+    }).catch((e) => meldung(fehlerText(e), 'fehler'));
   });
 
   el.querySelector('#d-annehmen')?.addEventListener('click', async () => {
@@ -307,7 +287,7 @@ export async function pruefungRendern(el, { store, nutzer, params, einstellungen
   // ---- Betragskorrektur pro Leistung
   const betragForm = el.querySelector('#d-betrag-form');
   let positionId = null;
-  el.querySelector('.pruef-tabelle').addEventListener('click', (ev) => {
+  gruppen.addEventListener('click', (ev) => {
     const knopf = ev.target.closest('[data-korrigieren]');
     if (!knopf) return;
     const p = n.positionen.find((x) => x.id === knopf.dataset.korrigieren);

@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-26c', datum: '2026-12-26', titel: 'Redaktion: nach Art gruppiert prüfen',
+    punkte: [
+      ['redaktion', 'Die Beiträge einer Abrechnung stehen jetzt in Gruppen: Honorierte Beiträge, Kolumnen und Andere, jede mit Summe und Prüfstand.'],
+      ['redaktion', 'Hinweise siehst du nur noch dort, wo etwas fehlt oder nicht passt. Oben steht, wie viele Beiträge auffällig sind.'],
+      ['redaktion', 'Mit „Unauffällige abhaken“ hakst du in einer Gruppe alles Unauffällige auf einmal ab. Den Rest siehst du dir einzeln an.'],
+    ],
+  },
+  {
     id: '2026-12-26b', datum: '2026-12-26', titel: '„Mein Monat“: klarer gezählt',
     punkte: [
       ['autor', 'Eine Kolumne, die du nur ab und zu schreibst, etwa einen Autotest, gibst du unter „Andere Beiträge“ ein. Sie zählt nicht zu deinen regelmäßigen Kolumnen.'],
