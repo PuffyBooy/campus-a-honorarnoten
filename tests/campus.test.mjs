@@ -68,7 +68,13 @@ test('Artikelliste einer Profilseite auslesen (Server)', () => {
 test('Artikelseite auslesen: Titel, Datum, Ressort, Region, Kategorie (Server)', () => {
   const artikelParsen = (html) => php('artikel_parsen', html);
   const html = artikelSeite({ titel: 'Tom &amp; Jerry', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung', datum: '05.03.2026' });
-  assert.deepEqual(artikelParsen(html), { titel: 'Tom & Jerry', datum: '2026-03-05', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung' });
+  assert.deepEqual(artikelParsen(html), { titel: 'Tom & Jerry', datum: '2026-03-05', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung', schlagworte: '' });
+  // Schlagworte: die Schilder unter dem Text, nicht die von Vorschlägen und Fußzeile
+  const mit = (schlagworte) => artikelParsen(artikelSeite({ titel: 'X', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung', datum: '05.03.2026', schlagworte })).schlagworte;
+  assert.equal(mit(['Kolumne']), 'Kolumne');
+  assert.equal(mit(['Handy', 'Kolumne', 'Handy']), 'Handy, Kolumne');
+  // ganze Adresse statt nur Pfad im Link
+  assert.equal(artikelParsen('<article><h1>X</h1><a href="https://www.campus-a-college.at/tags/tag/kolumne" title=" Kolumne"> Kolumne </a></article>').schlagworte, 'Kolumne');
   assert.equal(artikelParsen('<html><h1>Seite nicht gefunden</h1></html>'), null);
 });
 
@@ -148,8 +154,9 @@ test('Konto einrichten: was Autor:innen noch fehlt', async () => {
 test('Prämiensätze pro Medium', async () => {
   const { saetzeNormalisieren, satzFuer, weichtAb } = await import('../public/js/lib/honorarsaetze.js');
   assert.deepEqual(saetzeNormalisieren({ kolumne: '16', ausserordentlich: '' }),
-    { college: { kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { kolumne: 16, ausserordentlich: null } },
-    'alte Sätze gelten für beide; Redigieren mit Standard 2 €');
+    { college: { beitrag: 16, kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 16, kolumne: 16, ausserordentlich: null } },
+    'honorierte Beiträge ohne eigenen Satz wie Kolumnen; alte Sätze gelten für beide; Redigieren mit Standard 2 €');
+  assert.equal(saetzeNormalisieren({ college: { beitrag: '', kolumne: 15 } }).college.beitrag, null, 'leer = kein Standardsatz');
   const s = saetzeNormalisieren({ college: { kolumne: 15 }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } });
   assert.equal(satzFuer(s, 'campus-a', 'kolumne'), 25);
   assert.equal(satzFuer(s, undefined, 'kolumne'), 15);

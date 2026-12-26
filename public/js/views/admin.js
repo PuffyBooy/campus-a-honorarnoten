@@ -647,6 +647,8 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
         return `
       <h3>${esc(MEDIEN[m].name)}</h3>
       <div class="zeile">
+        <div class="feld"><label for="e-satz-${m}-beitrag">Honorierter Beitrag (EUR)</label>
+          <input id="e-satz-${m}-beitrag" name="satz_${m}_beitrag" inputmode="decimal" autocomplete="off" value="${wert('beitrag')}"></div>
         <div class="feld"><label for="e-satz-${m}-kolumne">Kolumne (EUR)</label>
           <input id="e-satz-${m}-kolumne" name="satz_${m}_kolumne" inputmode="decimal" autocomplete="off" value="${wert('kolumne')}"></div>
         <div class="feld"><label for="e-satz-${m}-ausser">Außerordentliche Anerkennungsprämie (EUR)</label>
@@ -755,6 +757,7 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
     let honorarsaetze;
     try {
       honorarsaetze = Object.fromEntries(MEDIUM_KEYS.map((m) => [m, {
+        beitrag: satz(form.elements[`satz_${m}_beitrag`]),
         kolumne: satz(form.elements[`satz_${m}_kolumne`]),
         ausserordentlich: satz(form.elements[`satz_${m}_ausserordentlich`]),
         // Redigieren gibt es nur bei campus a college; leer = Standard (2 € pro Text)

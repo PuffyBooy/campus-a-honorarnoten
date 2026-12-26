@@ -33,9 +33,45 @@ function nutzer_aus_zeile(?array $z): ?array
         'zwei_faktor' => !empty($z['zwei_faktor']),
         'neuigkeiten_gesehen' => $z['neuigkeiten_gesehen'] ?? null,
         'tutorial_gesehen' => $z['tutorial_gesehen'] ?? null,
+        // eigene Kolumne: hat = null, solange nicht gefragt wurde; takt „woche“ = eine pro Woche, sonst anzahl pro Monat
+        'kolumne' => [
+            'hat' => isset($z['hat_kolumne']) ? (bool) $z['hat_kolumne'] : null, 'name' => $z['kolumne_name'] ?? '',
+            'takt' => $z['kolumne_takt'] ?? 'monat', 'anzahl' => (int) ($z['kolumne_anzahl'] ?? 4),
+        ],
+        'ansicht' => $z['ansicht'] ?? 'spalten',
         'nummer_basis' => $z['nummer_basis'] ?? null,
         'benachrichtigungen' => (object) (json_decode($z['benachrichtigungen'] ?? '{}', true) ?: []),
     ];
+}
+
+/** „Mein Monat“: drei Spalten oder die frühere Liste */
+const ANSICHTEN = ['spalten', 'klassisch'];
+
+/** Angaben zur eigenen Kolumne prüfen: ['hat' => bool, 'name', 'takt' => 'monat'|'woche', 'anzahl' => 1–31] */
+function kolumne_pruefen(mixed $k): array
+{
+    pruefe(is_array($k) && is_bool($k['hat'] ?? null), 'Bitte angeben, ob du eine Kolumne schreibst.');
+    if (!$k['hat']) return ['hat' => false, 'name' => '', 'takt' => 'monat', 'anzahl' => 4];
+    $takt = $k['takt'] ?? 'monat';
+    pruefe(in_array($takt, ['monat', 'woche'], true), 'Bitte angeben, wie oft deine Kolumne erscheint.');
+    $anzahl = $takt === 'woche' ? 4 : filter_var($k['anzahl'] ?? 4, FILTER_VALIDATE_INT);
+    pruefe($anzahl !== false && $anzahl >= 1 && $anzahl <= 31, 'Bitte angeben, wie viele Kolumnen im Monat ausgemacht sind (1 bis 31).');
+    return ['hat' => true, 'name' => kuerze(tr($k['name'] ?? ''), 100), 'takt' => $takt, 'anzahl' => $anzahl];
+}
+
+/**
+ * Kolumne speichern. Wer bisher nicht gefragt wurde und „keine“ antwortet, hat seine Beiträge nur als „Kolumne“
+ * gesammelt, weil es nichts anderes gab: die noch nicht eingereichten werden zu honorierten Beiträgen.
+ */
+function kolumne_speichern(PDO $db, array $n, array $k): void
+{
+    transaktion($db, function () use ($db, $n, $k) {
+        q($db, 'update nutzer set hat_kolumne = ?, kolumne_name = ?, kolumne_takt = ?, kolumne_anzahl = ? where id = ?',
+            [$k['hat'] ? 1 : 0, $k['name'], $k['takt'], $k['anzahl'], $n['id']]);
+        if ($n['kolumne']['hat'] === null && !$k['hat']) {
+            q($db, "update positionen set kategorie = 'beitrag', kolumnenart = '' where autor_id = ? and kategorie = 'kolumne'", [$n['id']]);
+        }
+    });
 }
 
 function nutzer_laden(PDO $db, string $id): ?array

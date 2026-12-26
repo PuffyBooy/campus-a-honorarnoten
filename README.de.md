@@ -54,21 +54,26 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    Seite „Konto einrichten“ und muss dort alles auf einmal anlegen: eigenes Passwort, Name, Adresse,
    Bankverbindung (Kontoinhaber:in, IBAN, BIC optional) und **mindestens einen Profil-Link** – auf
    campus-a-college.at und/oder campus-a.at, je nachdem, wofür man schreibt. Vorher geht nichts
-   anderes, auch nicht über die API (der Server prüft es). Redaktion, Buchhaltung und Admin ohne
+   anderes, auch nicht über die API (der Server prüft es). Außerdem wird gefragt, ob man eine **Kolumne** schreibt und wie oft (auch später im Profil änderbar). Redaktion, Buchhaltung und Admin ohne
    Autor:innen-Rolle legen nur das Passwort fest. Fehlt einer bestehenden Autor:in etwas (z. B. nach
    dem Update der Profil-Link), erscheint die Seite beim nächsten Anmelden ebenfalls, mit den
    vorhandenen Daten vorausgefüllt. Die Daten werden für jede Prämienabrechnung automatisch übernommen.
 2. **Mein Monat:** Jeden Beitrag speichern, sobald er erschienen ist – **für campus a college
    oder campus a**. Wählen kann man nur, wenn beide Profil-Links hinterlegt sind; sonst gilt immer das
-   verbundene Medium (das prüft auch der Server). Als *Kolumne* oder
+   verbundene Medium (das prüft auch der Server). Als *honorierter Beitrag*, *Kolumne* oder
    *außerordentliche Anerkennungsprämie* (mit „Vereinbart mit“), jeweils mit Titel, Veröffentlichungsdatum
    und Betrag. Bei Kolumnen kann man die **Art der Kolumne** als freien Text dazuschreiben (optional),
    bei außerordentlichen Anerkennungsprämien die **Art der Anerkennungsprämie** (freier Text, Pflicht). Der Betrag ist mit dem **Prämiensatz** vorausgefüllt (z. B. Kolumne 15 €, vom Admin
    **pro Medium** einstellbar). Gespeicherte Leistungen kann man bearbeiten oder löschen.
+   **Drei Spalten:** Honorierte Beiträge (4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
+   Woche) und andere Beiträge (Videos, Redigieren …, ab fünf nach Art gebündelt) mit Zähler. Gezählt wird, was im
+   laufenden Monat erschienen ist, auch schon Eingereichtes. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
+   bleibt am Konto gespeichert.
    **Artikel übernehmen:** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
    campus-a-college.at und campus-a.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
-   und Kategorie (z. B. „Meinung“). „Übernehmen“ füllt Medium, Titel und Veröffentlichungsdatum aus
-   und verknüpft die Leistung mit dem Artikel. Die Liste lässt sich **nach Titel durchsuchen**, nach
+   und Kategorie (z. B. „Meinung“). Aus dem Schlagwort „Kolumne“ unter dem Text (oder dem Namen der eigenen
+   Kolumne im Titel) schlägt die App die Art vor: „Passt“ speichert den Artikel gleich zum Prämiensatz und
+   verknüpft ihn, „Andere Art …“ öffnet das ausgefüllte Formular. Die Liste lässt sich **nach Titel durchsuchen**, nach
    **Medium filtern** (campus a / campus a college, wenn beide Profile verknüpft sind) und auf „nur noch
    nicht erfasste“ einschränken.
    Jeder Artikel lässt sich nur einmal abrechnen, schon erfasste sind markiert. Die Redaktion sieht in
@@ -100,7 +105,7 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    Überarbeiten“ und der Begründung. Die Autor:in korrigiert sie und schickt sie als neue Prämienabrechnung
    ab; die abgelehnte Note bleibt mit ihrer Nummer als „Abgelehnt“ stehen und kann nicht mehr
    angenommen werden (damit nichts doppelt abgerechnet wird).
-   **Redigieren (campus a college):** Neben *Kolumne* und *außerordentlicher Anerkennungsprämie* gibt es die
+   **Redigieren (campus a college):** Neben *honoriertem Beitrag*, *Kolumne* und *außerordentlicher Anerkennungsprämie* gibt es die
    Kategorie *Redigieren* – auswählbar nur für Konten, denen der Admin die Rolle **„Redigieren“**
    gegeben hat (Admin → Nutzer:innen; die Rolle bringt „Autor:in“ automatisch mit). Redigieren
    erscheint nicht auf der Webseite, es wird nur verrechnet und zählt immer zu campus a college: Man
@@ -169,7 +174,7 @@ Status: **Eingereicht → Angenommen / Abgelehnt → Bezahlt**
 
 [`public/js/lib/honorarnote-docx.js`](public/js/lib/honorarnote-docx.js) öffnet die Vorlage im
 Browser (JSZip), ersetzt die Beispielwerte (Maria Musterfrau, Musterstraße …, Nummer, Ort und
-Datum), befüllt die Tabellen *Kolumnen* und *Außerordentliche Anerkennungsprämien* mit beliebig vielen
+Datum), befüllt die Tabellen *Honorierte Beiträge* (nur wenn es welche gibt), *Kolumnen* und *Außerordentliche Anerkennungsprämien* mit beliebig vielen
 Zeilen, rechnet Zwischensummen und Gesamtbetrag und entfernt die grauen Ausfüllhinweise.
 Layout und Formatierung der Vorlage bleiben erhalten.
 

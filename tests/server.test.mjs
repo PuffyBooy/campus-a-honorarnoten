@@ -675,15 +675,15 @@ test('Admin: E-Mail-Adresse ändern, alte und neue Adresse bekommen eine Info', 
 test('Prämiensätze: Admin legt fest, alle sehen sie, ungültige Werte abgelehnt', async () => {
   const basisDaten = { empfaenger: { name: 'campus a Medien GmbH' }, datenschutzKontakt: '' };
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { kolumne: 15, ausserordentlich: null },
+    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 15, kolumne: 15, ausserordentlich: null },
   }, 'Standardsätze ab Werk, für beide Medien (Redigieren nur campus a college)');
   assert.equal((await k.rita.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { college: { kolumne: 20 } } })).status, 403);
   assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { kolumne: -5 } } })).fehler, /Prämiensätze/);
   await k.admin.ok('einstellungenSpeichern', {
-    ...basisDaten, honorarsaetze: { college: { kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
+    ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
   });
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { kolumne: 25, ausserordentlich: 80 },
+    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 25, kolumne: 25, ausserordentlich: 80 },
   });
   // ältere Einstellungen ohne Medium gelten für beide
   php.sql("update einstellungen set wert = ? where schluessel = 'honorarsaetze'", [JSON.stringify({ kolumne: 16, ausserordentlich: null })]);
@@ -701,6 +701,52 @@ test('Art der Kolumne (freier Text): Speichern, bleibt beim Abschicken erhalten'
   const note = await k.anna.ok('abrechnungAbschicken', [kolumne.id, extra.id]);
   assert.equal(note.positionen.find((p) => p.kategorie === 'kolumne').kolumnenart, 'Kultur');
   assert.equal((await k.rita.ok('note', note.id)).positionen[0].kolumnenart, 'Kultur');
+});
+
+test('Mein Monat: honorierter Beitrag, eigene Kolumne und Ansicht', async () => {
+  const c = k.bert;
+  await c.ok('anmelden', 'bert@example.org', 'geheim12345');
+  const ich = await c.ok('aktuellerNutzer');
+  assert.deepEqual(ich.kolumne, { hat: null, name: '', takt: 'monat', anzahl: 4 }, 'noch nicht gefragt');
+  assert.equal(ich.ansicht, 'spalten', 'neue Ansicht ist Standard');
+  // honorierter Beitrag bis auf die Abrechnung; Art und Kolumnenart gehören nicht dazu
+  await c.ok('leistungSpeichern', { kategorie: 'beitrag', art: 'x', kolumnenart: 'y', titel: 'Normaler Artikel', veroeffentlichung: '2026-09-10', betrag: 15 });
+  await c.ok('leistungSpeichern', { kategorie: 'kolumne', kolumnenart: 'Kultur', titel: 'Als Kolumne gesammelt', veroeffentlichung: '2026-09-11', betrag: 15 });
+  const [p] = await c.ok('meineLeistungen');
+  assert.deepEqual([p.kategorie, p.art, p.kolumnenart], ['beitrag', '', '']);
+  assert.match((await c.aufruf('leistungSpeichern', { kategorie: 'quatsch', titel: 'X', veroeffentlichung: '2026-09-10', betrag: 15 })).fehler, /honorierter Beitrag/);
+
+  // Ansicht: umschalten bleibt am Konto; ungültige Werte ändern nichts
+  assert.equal((await c.ok('monatEinstellen', { ansicht: 'klassisch' })).ansicht, 'klassisch');
+  assert.equal((await c.aufruf('monatEinstellen', { ansicht: 'bunt' })).status, 400);
+  assert.equal((await c.ok('monatEinstellen', { ansicht: 'spalten' })).ansicht, 'spalten');
+  assert.equal((await k.rita.aufruf('monatEinstellen', { ansicht: 'klassisch' })).status, 403, 'nur Autor:innen');
+
+  // zum ersten Mal „keine Kolumne“: bisher als Kolumne Gesammeltes wird zu honorierten Beiträgen
+  assert.equal((await c.ok('monatEinstellen', { kolumne: { hat: false } })).kolumne.hat, false);
+  const danach = await c.ok('meineLeistungen');
+  assert.deepEqual(danach.map((x) => [x.kategorie, x.kolumnenart]), [['beitrag', ''], ['beitrag', '']]);
+  // Kolumne mit Rhythmus; späteres „nein“ fasst Gesammeltes nicht mehr an
+  assert.deepEqual((await c.ok('monatEinstellen', { kolumne: { hat: true, name: ' Netzblick ', takt: 'woche', anzahl: 9 } })).kolumne,
+    { hat: true, name: 'Netzblick', takt: 'woche', anzahl: 4 });
+  for (const falsch of [{}, { hat: 'ja' }, { hat: true, takt: 'jahr' }, { hat: true, anzahl: 0 }, { hat: true, anzahl: 32 }, null]) {
+    assert.equal((await c.aufruf('monatEinstellen', { kolumne: falsch })).status, 400, JSON.stringify(falsch));
+  }
+  await c.ok('leistungSpeichern', { ...danach[1], kategorie: 'kolumne' });
+  await c.ok('monatEinstellen', { kolumne: { hat: false } });
+  assert.equal((await c.ok('meineLeistungen'))[1].kategorie, 'kolumne');
+
+  // im Profil: mit Angabe ändern, ohne Angabe bleibt sie
+  const profil = { vorname: ich.vorname, nachname: ich.nachname, email: ich.email, ...ich.profil };
+  assert.equal((await c.ok('profilSpeichern', { ...profil, kolumne: { hat: true, anzahl: 2 } })).kolumne.anzahl, 2);
+  assert.equal((await c.ok('profilSpeichern', profil)).kolumne.anzahl, 2);
+
+  // auf der Abrechnung und nach dem Zurückziehen bleibt die Kategorie
+  const note = await c.ok('abrechnungAbschicken', [danach[0].id]);
+  assert.equal(note.positionen[0].kategorie, 'beitrag');
+  await c.ok('abrechnungZurueckziehen', note.id);
+  assert.ok((await c.ok('meineLeistungen')).some((x) => x.kategorie === 'beitrag' && x.titel === 'Normaler Artikel'));
+  for (const x of await c.ok('meineLeistungen')) await c.ok('leistungLoeschen', x.id);
 });
 
 test('Art der Kolumne ist optional', async () => {
@@ -726,7 +772,7 @@ test('Artikel von campus-a-college.at: Profil verknüpfen, alle Artikel sehen, �
   assert.deepEqual(artikel.map((x) => x.titel), ['Das Packerl wird teurer', 'Alter bestätigen, bitte', 'Der freie Platz']);
   assert.deepEqual(artikel[0], {
     url: 'https://www.campus-a-college.at/news/detail/das-packerl-wird-teurer', medium: 'college', titel: 'Das Packerl wird teurer',
-    datum: '2026-09-28', ressort: 'Wirtschaft', region: 'International', kategorie: 'Meinung', erfasst: false,
+    datum: '2026-09-28', ressort: 'Wirtschaft', region: 'International', kategorie: 'Meinung', schlagworte: 'Kolumne, Handy', erfasst: false,
   });
 
   // übernehmen: ein Artikel lässt sich nur einmal erfassen

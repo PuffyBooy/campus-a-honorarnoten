@@ -32,7 +32,7 @@ export const listeSeite2 = `<!DOCTYPE html><html><body>
     <nav>${seitenLink(1)}</nav>
   </div></body></html>`;
 
-export const artikelSeite = ({ titel, ressort, region, kategorie, datum }) => `<!DOCTYPE html><html><body>
+export const artikelSeite = ({ titel, ressort, region, kategorie, datum, schlagworte = [] }) => `<!DOCTYPE html><html><body>
   <div class="news news-single"><div class="article" itemscope itemtype="https://schema.org/NewsArticle">
   <article class="mx-auto bg-white">
     <div class="flex"><div class="mb-3 flex gap-2 text-xs font-bold uppercase text-primary">
@@ -45,7 +45,12 @@ export const artikelSeite = ({ titel, ressort, region, kategorie, datum }) => `<
       <span>3</span> <span>Kommentare</span>
       <span><svg><path d="M2 12"/></svg> <div> ${datum} </div> </span>
     </div>
-  </article></div></div></body></html>`;
+    <p>Text des Artikels.</p>
+    ${schlagworte.map((s) => `<a class="tag" title=" ${s}" href="/tags/tag/${s.toLowerCase()}"> ${s} </a>`).join('')}
+    <h2>Kommentare</h2>
+  </article></div></div>
+  <div class="news-card-body"><a href="/tags/tag/vorschlag">Vorschlag</a></div>
+  <footer><a href="/tags/tag/fusszeile">Fußzeile</a></footer></body></html>`;
 
 // campus-a.at: eigenes Profil, Artikel unter /news/news-detail/
 const CAMPUS_A = 'https://campus-a.at';
@@ -63,7 +68,7 @@ const seiten = {
   [`${BASIS}/profil/${PROFIL}?fetchNews=1&tx_news_pi1%5Bcontroller%5D=News&tx_news_pi1%5BcurrentPage%5D=1&cHash=abc1`]: listeSeite1,
   [`${BASIS}/profil/${PROFIL}?fetchNews=1&tx_news_pi1%5Bcontroller%5D=News&tx_news_pi1%5BcurrentPage%5D=2&cHash=abc2`]: listeSeite2,
   [`${BASIS}/news/detail/das-packerl-wird-teurer`]: artikelSeite({
-    titel: 'Das Packerl wird teurer', ressort: 'Wirtschaft', region: 'International', kategorie: 'Meinung', datum: '28.09.2026',
+    titel: 'Das Packerl wird teurer', ressort: 'Wirtschaft', region: 'International', kategorie: 'Meinung', datum: '28.09.2026', schlagworte: ['Kolumne', 'Handy'],
   }),
   [`${BASIS}/news/detail/alter-bestaetigen-bitte`]: artikelSeite({
     titel: 'Alter bestätigen, bitte', ressort: 'Politik', region: 'Österreich', kategorie: 'Fakten', datum: '20.09.2026',

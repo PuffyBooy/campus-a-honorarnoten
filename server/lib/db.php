@@ -423,6 +423,44 @@ const MIGRATIONEN = [
     alter table redigier_eintraege add column kommentar text;
     alter table redigier_eintraege add column nachgetragen_von text;
     SQL,
+    // v28: „Mein Monat“ in Spalten – neue Kategorie „beitrag“ (honorierter Beitrag), Angaben zur eigenen Kolumne
+    // (hat_kolumne null = noch nicht gefragt), Ansicht je Konto und Schlagworte der Artikel (null = noch nicht gelesen)
+    <<<'SQL'
+    create table positionen_neu (
+      id                text primary key,
+      autor_id          text not null references nutzer(id) on delete cascade,
+      kategorie         text not null check (kategorie in ('beitrag', 'kolumne', 'ausserordentlich', 'redigieren')),
+      art               text not null,
+      titel             text not null,
+      veroeffentlichung text not null,
+      ausgabe           text not null default '',
+      vereinbart_mit    text not null default '',
+      betrag_cent       integer not null check (betrag_cent > 0),
+      notiz             text not null default '',
+      erstellt_am       text not null,
+      geaendert_am      text,
+      kolumnenart       text not null default '',
+      artikel_url       text not null default '',
+      medium            text not null default 'college',
+      anzahl            integer not null default 0,
+      zurueck_nummer    text not null default '',
+      zurueck_grund     text not null default ''
+    );
+    insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund)
+      select id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund from positionen;
+    drop table positionen;
+    alter table positionen_neu rename to positionen;
+    create index positionen_autor on positionen(autor_id);
+    create index positionen_artikel on positionen(artikel_url);
+    alter table nutzer add column hat_kolumne integer;
+    alter table nutzer add column kolumne_name text not null default '';
+    alter table nutzer add column kolumne_takt text not null default 'monat';
+    alter table nutzer add column kolumne_anzahl integer not null default 4;
+    alter table nutzer add column ansicht text not null default 'spalten';
+    alter table artikel add column schlagworte text;
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -819,6 +857,54 @@ const MYSQL_MIGRATIONEN = [
     <<<'SQL'
     alter table redigier_eintraege add column anzahl int not null default 1,
       add column kommentar varchar(500) null, add column nachgetragen_von varchar(200) null;
+    SQL,
+    // v21 = SQLite-Version 28: „Mein Monat“ in Spalten. Die Tabelle wird neu gebaut, weil sich die Prüfung der
+    // Kategorie in MySQL und MariaDB nicht gleich ändern lässt; bricht es mittendrin ab, geht es beim nächsten Mal
+    // von vorne (darum „if exists“, und die Spalten kommen je Tabelle in einem einzigen Befehl dazu)
+    <<<'SQL'
+    drop table if exists positionen_neu;
+    drop table if exists positionen_alt;
+    create table positionen_neu (
+      id                varchar(36) not null primary key,
+      autor_id          varchar(36) not null,
+      kategorie         varchar(20) not null,
+      art               varchar(100) not null,
+      titel             varchar(200) not null,
+      veroeffentlichung varchar(10) not null,
+      ausgabe           varchar(100) not null default '',
+      vereinbart_mit    varchar(100) not null default '',
+      betrag_cent       int not null,
+      notiz             varchar(1000) not null default '',
+      erstellt_am       varchar(30) not null,
+      geaendert_am      varchar(30) null,
+      kolumnenart       varchar(100) not null default '',
+      artikel_url       varchar(320) not null default '',
+      medium            varchar(20) not null default 'college',
+      anzahl            int not null default 0,
+      zurueck_nummer    varchar(255) not null default '',
+      zurueck_grund     varchar(1000) not null default '',
+      index positionen_autor (autor_id),
+      index positionen_artikel (artikel_url),
+      foreign key (autor_id) references nutzer(id) on delete cascade,
+      check (kategorie in ('beitrag', 'kolumne', 'ausserordentlich', 'redigieren')),
+      check (betrag_cent > 0)
+    ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+    insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund)
+      select id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund from positionen;
+    rename table positionen to positionen_alt, positionen_neu to positionen;
+    drop table positionen_alt;
+    SQL,
+    // v22 = noch SQLite-Version 28
+    <<<'SQL'
+    alter table nutzer add column hat_kolumne tinyint null, add column kolumne_name varchar(100) not null default '',
+      add column kolumne_takt varchar(10) not null default 'monat', add column kolumne_anzahl int not null default 4,
+      add column ansicht varchar(20) not null default 'spalten';
+    SQL,
+    // v23 = noch SQLite-Version 28
+    <<<'SQL'
+    alter table artikel add column schlagworte varchar(500) null;
     SQL,
 ];
 

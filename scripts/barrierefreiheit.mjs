@@ -56,7 +56,9 @@ const m = await anlegen('Maria', 'Musterfrau', 'maria@beispiel.at', ['autor', 'r
 const r = await anlegen('Rita', 'Redaktion', 'redaktion@beispiel.at', ['redaktion']);
 const b = await anlegen('Bernd', 'Buchhaltung', 'buchhaltung@beispiel.at', ['buchhaltung']);
 const maria = client();
+// Maria: neue Ansicht mit drei Spalten; Anna unten: alte Ansicht
 await fertigMachen(maria, m.email, m.passwort, {
+  kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
   vorname: 'Maria', nachname: 'Musterfrau', email: m.email, strasse: 'Musterstraße 1/2', plz_ort: '1010 Wien',
   kontoinhaber: 'Maria Musterfrau', iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
   campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
@@ -73,6 +75,23 @@ const note = await maria('abrechnungAbschicken', [erste.id]);
 await redaktion('annehmen', note.id);
 await maria('abrechnungAbschicken', rest.map((p) => p.id));
 await maria('leistungSpeichern', { kategorie: 'kolumne', titel: 'Noch nicht eingereicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
+await maria('leistungSpeichern', { kategorie: 'beitrag', titel: 'Honorierter Beitrag', veroeffentlichung: heute, betrag: 15, medium: 'college' });
+for (const art of ['Video', 'Video', 'Video', 'Interview', 'Fotostrecke']) {
+  await maria('leistungSpeichern', { kategorie: 'ausserordentlich', art, titel: `${art} vom Schulball`, veroeffentlichung: heute, betrag: 40, vereinbart_mit: 'Rita', medium: 'college' });
+}
+const a = await anlegen('Anna', 'Altbau', 'anna@beispiel.at', ['autor']);
+const anna = client();
+await fertigMachen(anna, a.email, a.passwort, {
+  vorname: 'Anna', nachname: 'Altbau', email: a.email, strasse: 'Weg 1', plz_ort: '1010 Wien', kontoinhaber: 'Anna Altbau',
+  iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
+});
+await anna('leistungSpeichern', { kategorie: 'beitrag', titel: 'In der alten Ansicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
+await anna('monatEinstellen', { ansicht: 'klassisch' });
+const n = await anlegen('Nora', 'Neu', 'nora@beispiel.at', ['autor']); // noch nicht nach der Kolumne gefragt
+await fertigMachen(client(), n.email, n.passwort, {
+  vorname: 'Nora', nachname: 'Neu', email: n.email, strasse: 'Weg 2', plz_ort: '1010 Wien', kontoinhaber: 'Nora Neu',
+  iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
+});
 await maria('redigiertZaehlen');
 await admin('redigierNachtragen', (await maria('aktuellerNutzer')).id, 2, 'Zwei Texte vom Montag vergessen');
 await client()('zugangAnfragen', { vorname: 'Sophie', nachname: 'Neumann', email: 'sophie@beispiel.at', nachricht: 'Hallo!', zustimmung: true });
@@ -81,6 +100,8 @@ await client()('zugangAnfragen', { vorname: 'Sophie', nachname: 'Neumann', email
 const OHNE_ANMELDUNG = ['', 'datenschutz', 'impressum'];
 const KONTEN = [
   ['maria@beispiel.at', ['leistungen', 'noten', 'extern', 'profil', 'hilfe', 'zaehlen']],
+  ['anna@beispiel.at', ['leistungen']],
+  ['nora@beispiel.at', ['leistungen']],
   ['redaktion@beispiel.at', ['redaktion', `redaktion/${note.id}`, 'redigieren']],
   ['buchhaltung@beispiel.at', ['zahlung', 'zahlung/bezahlt']],
   ['admin@beispiel.at', ['redigieren', 'admin', 'admin/anfragen', 'admin/einladen', 'admin/benutzer', 'admin/noten', 'admin/protokoll',

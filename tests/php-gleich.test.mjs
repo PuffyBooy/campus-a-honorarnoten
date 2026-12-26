@@ -79,7 +79,7 @@ test('Prämiensätze', () => {
   vergleiche([
     ...[{}, { kolumne: 16, ausserordentlich: null }, { college: { kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
       { college: { kolumne: 15, redigieren: 2.5 } }, { 'campus-a': { kolumne: -5 } }, { college: { kolumne: '15,5' } }, { college: { kolumne: 10.005 } },
-      { college: { kolumne: '12.50' } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
+      { college: { kolumne: '12.50' } }, { college: { beitrag: 20, kolumne: 15 }, 'campus-a': { beitrag: '', kolumne: 25 } }, { college: { beitrag: -1 } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
   ]);
 });
 
@@ -97,5 +97,5 @@ test('Texte: Anzahl, Art, Redigieren, Beträge, Datum', () => {
 test('Artikelseite: HTML-Entitäten wie auf der echten Seite', () => {
   const html = artikelSeite({ titel: 'Tom &amp; Jerry &#8211; „Test“ &nbsp;x&shy;y', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung', datum: '05.03.2026' });
   const [r] = phpAufrufe([{ fn: 'artikel_parsen', args: [html] }]);
-  assert.deepEqual(r.ok, { titel: 'Tom & Jerry – „Test“ xy', datum: '2026-03-05', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung' });
+  assert.deepEqual(r.ok, { titel: 'Tom & Jerry – „Test“ xy', datum: '2026-03-05', ressort: 'Kultur', region: 'Wien', kategorie: 'Meinung', schlagworte: '' });
 });

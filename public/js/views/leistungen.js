@@ -10,6 +10,9 @@ import {
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
+import { artikelVorschlag, kolumneVon } from '../lib/monat.js';
+import { kolumneBinden, kolumneLesen } from '../lib/kolumne.js';
+import { buendelMerken, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
 import { mitNummer, nummerAendern } from '../lib/nummer-aendern.js';
@@ -18,6 +21,8 @@ import {
 } from '../lib/nachweise.js';
 
 let bearbeiteId = null; // Leistung, die gerade im Formular bearbeitet wird
+// zuletzt geladene Artikelliste: gleich wieder zeigen, während sie im Hintergrund neu kommt (kein Springen beim Bestätigen)
+let artikelVorrat = null;   // { nutzer, daten }
 
 const euroSumme = (noten) => noten.reduce((s, n) => s + Math.round(n.betrag * 100), 0) / 100;
 const anzahlText = (n, eins, mehr) => `${n} ${n === 1 ? eins : mehr}`;
@@ -57,11 +62,14 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne' };
+const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
+
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
 const artikelFilter = { medium: '', suche: '', nurOffen: true, alle: false };
 const ARTIKEL_ANFANG = 8; // so viele Artikel zuerst, der Rest auf Knopfdruck
 
-function artikelListeHtml(daten) {
+function artikelListeHtml(daten, kolumne) {
   const q = artikelFilter.suche.trim().toLowerCase();
   const treffer = daten.artikel.map((a, i) => ({ a, i }))
     .filter(({ a }) => !artikelFilter.medium || a.medium === artikelFilter.medium)
@@ -79,15 +87,17 @@ function artikelListeHtml(daten) {
           <span>
             <strong>${artikelLink(a.url, a.titel, '', a.medium)}</strong><br>
             <span class="klein">${(daten.medien ?? []).length > 1 ? `${mediumBadge(a.medium)} ` : ''}${[a.datum ? formatDatum(a.datum) : 'Datum unbekannt', a.ressort, a.kategorie].filter(Boolean).map(esc).join(' · ')}</span>
+            ${a.erfasst ? '' : vorschlagHinweis(artikelVorschlag(a, kolumne))}
           </span>
-          ${a.erfasst ? '<span class="badge badge-bezahlt">erfasst</span>'
-            : `<button type="button" class="btn btn-klein" data-uebernehmen="${i}">Übernehmen</button>`}
+          ${a.erfasst ? '<span class="badge badge-bezahlt">erfasst</span>' : `<span class="artikel-knoepfe">
+            <button type="button" class="btn btn-klein" data-passt="${i}" aria-label="${esc(a.titel)} ${ALS[artikelVorschlag(a, kolumne).kategorie]} übernehmen">Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}</button>
+            <button type="button" class="link-knopf" data-uebernehmen="${i}" aria-label="${esc(a.titel)}: andere Art wählen">Andere Art …</button></span>`}
         </li>`).join('')}
     </ul>
     ${sichtbar.length < treffer.length ? `<button type="button" class="btn btn-klein" id="artikel-alle">Alle ${treffer.length} anzeigen</button>` : ''}`;
 }
 
-function artikelKarteHtml(daten) {
+function artikelKarteHtml(daten, kolumne) {
   if (!daten) return '<p class="klein" role="status">Artikel werden geladen … Beim ersten Mal kann das bis zu einer Minute dauern.</p>';
   if (daten.fehler) return `<p class="fehlerbox" role="alert">${esc(daten.fehler)}</p><button type="button" class="link-knopf" id="artikel-neu">Erneut versuchen</button>`;
   if (!daten.verknuepft) {
@@ -109,7 +119,7 @@ function artikelKarteHtml(daten) {
         ${medien.map((m) => `<option value="${m}" ${artikelFilter.medium === m ? 'selected' : ''}>${esc(MEDIEN[m].name)}</option>`).join('')}</select>` : ''}
       <label class="check"><input type="checkbox" id="artikel-offen" ${artikelFilter.nurOffen ? 'checked' : ''}> nur noch nicht erfasste</label>
     </div>
-    <div id="artikel-treffer">${artikelListeHtml(daten)}</div>` : ''}
+    <div id="artikel-treffer">${artikelListeHtml(daten, kolumne)}</div>` : ''}
     <button type="button" class="link-knopf" id="artikel-neu">Liste aktualisieren</button>`;
 }
 
@@ -125,13 +135,14 @@ const redigierBetrag = (anzahl, saetze) => Math.round((Number(anzahl) || 0) * (s
  */
 function wiederkehrende(noten, nutzer) {
   const seit = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 7);
+  const ohneKolumne = kolumneVon(nutzer).hat === false;
   const gesehen = new Set();
   const liste = [];
   const sortiert = noten.filter((n) => n.status !== 'abgelehnt' && n.monat >= seit).sort((a, b) => b.eingereicht_am.localeCompare(a.eingereicht_am));
   for (const n of sortiert) {
     for (const p of n.positionen) {
       if (p.kategorie === 'redigieren' && !darfRedigieren(nutzer)) continue;
-      const v = { ...p, medium: mediumOder(n.medium) };
+      const v = { ...p, medium: mediumOder(n.medium), kategorie: ohneKolumne && p.kategorie === 'kolumne' ? 'beitrag' : p.kategorie };
       const schluessel = [v.medium, v.kategorie, v.art, v.kolumnenart, v.vereinbart_mit].join('|');
       if (gesehen.has(schluessel)) continue;
       gesehen.add(schluessel);
@@ -146,7 +157,7 @@ const vorlageText = (v) => [KATEGORIE_LABEL[v.kategorie], v.kategorie === 'redig
 
 function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
   const saetze = einstellungen.honorarsaetze;
-  const kat = p?.kategorie ?? 'kolumne';
+  const kat = p?.kategorie ?? 'beitrag';
   const red = kat === 'redigieren';
   const medien = waehlbareMedien(nutzer, p);
   const medium = p ? mediumOder(p.medium) : medien[0];
@@ -176,10 +187,13 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       </div>
       <fieldset class="kategorie">
         <legend class="sr-only">Kategorie</legend>
+        <label class="radio"><input type="radio" name="kategorie" value="beitrag" ${kat === 'beitrag' ? 'checked' : ''}>
+          <span><strong>Honorierter Beitrag</strong><br><span class="klein">Dein normaler Artikel, zum Standardsatz</span></span></label>
+        ${kolumneVon(nutzer).hat !== false || kat === 'kolumne' ? `
         <label class="radio"><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
-          <span><strong>Kolumne</strong><br><span class="klein">Dein regelmäßiger Beitrag, zum Standardsatz</span></span></label>
+          <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
-          <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Interview oder
+          <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Video, Interview oder
             Reportage, vorher mit der Redaktion vereinbart</span></span></label>
         ${redigierenMoeglich ? `
         <label class="radio"><input type="radio" name="kategorie" value="redigieren" ${red ? 'checked' : ''}>
@@ -283,49 +297,35 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const einreichenJetzt = liste.length > 0 && tage <= 3;
   const artikelVerknuepft = Boolean(nutzer.profil?.campus_profil || nutzer.profil?.campus_a_profil);
   const handOffen = Boolean(bearbeite) || !artikelVerknuepft;
+  const spalten = nutzer.ansicht !== 'klassisch'; // neue Ansicht mit drei Spalten (Standard) oder die frühere Liste
+  const kolumne = kolumneVon(nutzer);
+  const mitMedium = gruppen.length > 1 || verbundeneMedien(nutzer.profil).length > 1;
+  const zaehlerHtml = zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: true }) : '';
+  if (artikelVorrat?.nutzer !== nutzer.id) artikelVorrat = null;
 
-  el.innerHTML = `
+  const kopf = `
     <div class="kopfzeile">
       <h1>Mein Monat <span class="h1-zusatz">${esc(formatMonat(heute))}</span></h1>
-      <a href="#/noten" class="btn nur-breit">Meine Abrechnungen</a>
-    </div>
-    <p class="seiten-intro">Hier sammelst du, was du diesen Monat geschrieben hast. Am Monatsende reichst du alles
-      einmal als Abrechnung ein. Die Redaktion prüft sie, danach wird überwiesen.</p>
-    <ol class="ablauf" aria-label="So läuft es ab">
-      <li class="${einreichenJetzt ? 'erledigt' : 'aktiv'}"${einreichenJetzt ? '' : ' aria-current="step"'}>
-        <span class="ablauf-titel">Beiträge sammeln</span>
-        <strong>${esc(formatEuro(summe(liste)))}</strong>
-        <span class="klein">${esc(anzahlText(liste.length, 'Beitrag', 'Beiträge'))} gespeichert${gruppen.length > 1
-          ? ` (${gruppen.map((g) => `${g.positionen.length} ${mediumName(g.medium)}`).map(esc).join(', ')})` : ''}</span></li>
-      <li class="${einreichenJetzt ? 'aktiv' : ''}"${einreichenJetzt ? ' aria-current="step"' : ''}>
-        <span class="ablauf-titel">Monat einreichen</span>
-        <strong>${tage === 0 ? 'heute' : esc(anzahlText(tage, 'Tag', 'Tage'))}</strong>
-        <span class="klein">${tage === 0 ? 'Heute ist Monatsende' : 'bis Monatsende'}</span></li>
-      <li${unterwegs.length ? ' class="laeuft"' : ''}>
-        <span class="ablauf-titel">Prüfung und Auszahlung</span>
-        <strong>${esc(formatEuro(euroSumme(unterwegs)))}</strong>
-        <span class="klein">${unterwegs.length ? `${esc(anzahlText(unterwegs.length, 'Abrechnung', 'Abrechnungen'))} unterwegs` : 'nichts unterwegs'}</span></li>
-      <li>
-        <span class="ablauf-titel">Bezahlt ${esc(heute.slice(0, 4))}</span>
-        <strong>${esc(formatEuro(euroSumme(ausgezahlt)))}</strong>
-        <a class="klein" href="#/noten">alle Abrechnungen</a></li>
-    </ol>
-    ${zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: true }) : ''}
+      <div class="kopf-knoepfe">
+        ${nutzer.ansicht_von ? '' : `<button type="button" class="btn" id="ansicht-wechseln">${spalten ? 'Zur alten Ansicht' : 'Zur neuen Ansicht'}</button>`}
+        <a href="#/noten" class="btn nur-breit">Meine Abrechnungen</a>
+      </div>
+    </div>`;
 
-    <div class="spalten mein-monat${gruppen.length ? ' gesammelt-zuerst' : ''}">
-      <div>
+  const artikelKarte = `
         <section class="karte" id="artikel-karte">
           <h2>Beitrag hinzufügen</h2>
-          ${artikelVerknuepft ? '<p class="klein karte-intro">Übernimm einen deiner veröffentlichten Artikel. Titel, Datum und Medium sind dann schon ausgefüllt.</p>' : ''}
-          <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(null)}</div>
+          ${artikelVerknuepft ? `<p class="klein karte-intro">Deine veröffentlichten Artikel. Die App schlägt vor, was es ist, du bestätigst nur noch.
+            Übernommen wird mit Titel, Datum und Standardsatz.</p>` : ''}
+          <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(artikelVorrat?.daten ?? null, kolumne)}</div>
           <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
             <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
-              <span class="klein">${bearbeite ? esc(bearbeite.titel) : 'z. B. Redigieren, Interview, Fotostrecke'}</span></summary>
+              <span class="klein">${bearbeite ? esc(bearbeite.titel) : 'z. B. Redigieren, Interview, Video'}</span></summary>
             ${formularHtml(bearbeite, einstellungen, nutzer, vorlagen)}
           </details>
-        </section>
-      </div>
-      <div id="abrechnungen">
+        </section>`;
+
+  const abrechnungenHtml = `<div id="abrechnungen">
         ${gruppen.length > 1 ? `<section class="karte beide-einreichen">
           <p><strong>Beide auf einmal einreichen?</strong><br>
             <span class="klein">Es werden zwei getrennte Abrechnungen – eine für ${gruppen.map((g) => esc(mediumName(g.medium))).join(', eine für ')}.</span></p>
@@ -335,7 +335,16 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           const schon = diesenMonat.filter((n) => mediumOder(n.medium) === medium);
           return `
         <section class="karte abschicken" data-medium="${esc(medium)}">
-          <h2>${mediumBadge(medium)} Gesammelt, noch nicht eingereicht</h2>
+          ${spalten ? `<div class="einreichen-kopf">
+            <div><h2>${mitMedium ? `${mediumBadge(medium)} ` : ''}Gesammelt, noch nicht eingereicht</h2>
+              <p><strong class="einreichen-summe" data-summe>${esc(formatEuro(summe(positionen)))}</strong>
+                <span class="klein" data-anzahl>${esc(anzahlText(positionen.length, 'Beitrag', 'Beiträge'))}</span></p></div>
+            <button type="button" class="btn btn-primaer" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>
+          </div>
+          <p class="klein">Erst am Monatsende einreichen. Bis dahin kannst du weiter sammeln und ändern.${
+            schon.length ? ` Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}.` : ''}</p>
+          <details class="aufklapp einreichen-mehr"><summary>Beiträge auswählen, Nummer und Konto</summary>`
+            : `<h2>${mediumBadge(medium)} Gesammelt, noch nicht eingereicht</h2>`}
           <p class="klein karte-intro">Ohne Häkchen bleibt ein Beitrag für später liegen.</p>
           <ul class="positionen">
             ${positionen.map((p) => `
@@ -361,9 +370,9 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
               </li>`).join('')}
           </ul>
           <p class="summenzeile">Zum Einreichen ausgewählt: <strong data-summe>${esc(formatEuro(summe(positionen)))}</strong></p>
-          <h3>Monat einreichen · ${esc(mediumName(medium))}</h3>
-          ${monatsHinweis(heute)}
-          ${schon.length ? `<p class="hinweisbox">Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}</p>` : ''}
+          ${spalten ? '' : `<h3>Monat einreichen · ${esc(mediumName(medium))}</h3>
+          ${monatsHinweis(heute)}`}
+          ${schon.length && !spalten ? `<p class="hinweisbox">Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}</p>` : ''}
           <dl class="angaben kompakt">
             <dt>Nummer</dt><dd><span class="nummer">${esc(mitNummer(naechste.nummer, naechste.laufendeNummer + i))}</span>
               ${i ? `<br><span class="klein">nach ${esc(gruppen.slice(0, i).map((g) => mediumName(g.medium)).join(', '))}</span>` : ''}
@@ -372,18 +381,87 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
             <dt>An</dt><dd>${esc(einstellungen.empfaenger.name)}</dd>
             <dt>Überweisung an</dt><dd>${esc(nutzer.profil.kontoinhaber)}<br><span class="mono">${esc(formatIban(nutzer.profil.iban))}</span></dd>
           </dl>
-          <button type="button" class="btn btn-primaer btn-breit" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>
+          ${spalten ? '</details>' : `<button type="button" class="btn btn-primaer btn-breit" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>`}
         </section>`;
-        }).join('') : `<section class="karte leer-karte"><h2>Noch nichts gesammelt</h2>
+        }).join('') : spalten ? '' : `<section class="karte leer-karte"><h2>Noch nichts gesammelt</h2>
           <p class="klein">${artikelVerknuepft ? 'Übernimm einen deiner Artikel oder erfasse einen Beitrag von Hand.' : 'Erfasse deinen ersten Beitrag mit dem Formular.'}
             Gesammelte Beiträge erscheinen hier, und am Monatsende reichst du sie mit einem Klick ein.</p></section>`}
-      </div>
-    </div>
-    ${unterwegs.length ? `
+      </div>`;
+
+  const unterwegsHtml = unterwegs.length ? `
     <section class="unterwegs">
       <div class="kopfzeile"><h2>Eingereicht, noch nicht bezahlt</h2><a href="#/noten" class="klein">Alle Abrechnungen</a></div>
       <ul class="liste" id="unterwegs">${unterwegs.map((n) => noteKarte(n, { kompakt: true, zeiten })).join('')}</ul>
-    </section>` : ''}`;
+    </section>` : '';
+
+  el.innerHTML = spalten ? `${kopf}
+    ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, mitMedium, bearbeiteId })}
+    ${abrechnungenHtml}
+    ${zaehlerHtml}
+    ${artikelKarte}
+    ${unterwegsHtml}` : `${kopf}
+    <p class="seiten-intro">Hier sammelst du, was du diesen Monat geschrieben hast. Am Monatsende reichst du alles
+      einmal als Abrechnung ein. Die Redaktion prüft sie, danach wird überwiesen.</p>
+    <ol class="ablauf" aria-label="So läuft es ab">
+      <li class="${einreichenJetzt ? 'erledigt' : 'aktiv'}"${einreichenJetzt ? '' : ' aria-current="step"'}>
+        <span class="ablauf-titel">Beiträge sammeln</span>
+        <strong>${esc(formatEuro(summe(liste)))}</strong>
+        <span class="klein">${esc(anzahlText(liste.length, 'Beitrag', 'Beiträge'))} gespeichert${gruppen.length > 1
+          ? ` (${gruppen.map((g) => `${g.positionen.length} ${mediumName(g.medium)}`).map(esc).join(', ')})` : ''}</span></li>
+      <li class="${einreichenJetzt ? 'aktiv' : ''}"${einreichenJetzt ? ' aria-current="step"' : ''}>
+        <span class="ablauf-titel">Monat einreichen</span>
+        <strong>${tage === 0 ? 'heute' : esc(anzahlText(tage, 'Tag', 'Tage'))}</strong>
+        <span class="klein">${tage === 0 ? 'Heute ist Monatsende' : 'bis Monatsende'}</span></li>
+      <li${unterwegs.length ? ' class="laeuft"' : ''}>
+        <span class="ablauf-titel">Prüfung und Auszahlung</span>
+        <strong>${esc(formatEuro(euroSumme(unterwegs)))}</strong>
+        <span class="klein">${unterwegs.length ? `${esc(anzahlText(unterwegs.length, 'Abrechnung', 'Abrechnungen'))} unterwegs` : 'nichts unterwegs'}</span></li>
+      <li>
+        <span class="ablauf-titel">Bezahlt ${esc(heute.slice(0, 4))}</span>
+        <strong>${esc(formatEuro(euroSumme(ausgezahlt)))}</strong>
+        <a class="klein" href="#/noten">alle Abrechnungen</a></li>
+    </ol>
+    ${zaehlerHtml}
+
+    <div class="spalten mein-monat${gruppen.length ? ' gesammelt-zuerst' : ''}">
+      <div>${artikelKarte}
+      </div>
+      ${abrechnungenHtml}
+    </div>
+    ${unterwegsHtml}`;
+  el.querySelector('#ansicht-wechseln')?.addEventListener('click', (ev) => mitSperre(ev.currentTarget, async () => {
+    try {
+      await store.monatEinstellen({ ansicht: spalten ? 'klassisch' : 'spalten' });
+      meldung(spalten ? 'Alte Ansicht eingeschaltet. Zurück geht es an derselben Stelle.' : 'Neue Ansicht eingeschaltet.');
+      neuLaden();
+    } catch (e) {
+      meldung(fehlerText(e), 'fehler');
+    }
+  }));
+  const frage = el.querySelector('#kolumne-frage');
+  if (frage) {
+    kolumneBinden(frage);
+    const zeigen = (name, t) => { const f = frage.querySelector(`[data-fehler="${name}"]`); if (f) f.textContent = t; };
+    frage.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      frage.querySelectorAll('[data-fehler]').forEach((f) => { f.textContent = ''; });
+      const { wert, fehler: f } = kolumneLesen(frage);
+      if (!wert && !Object.keys(f).length) f.kolumne_hat = 'Bitte Ja oder Nein wählen.';
+      if (Object.keys(f).length) {
+        Object.entries(f).forEach(([n, t]) => zeigen(n, t));
+        return;
+      }
+      await mitSperre(frage.querySelector('[type=submit]'), async () => {
+        try {
+          await store.monatEinstellen({ kolumne: wert });
+          meldung('Gespeichert. Ändern kannst du es jederzeit im Profil.', 'erfolg');
+          neuLaden();
+        } catch (e) {
+          zeigen('formular', fehlerText(e));
+        }
+      });
+    });
+  }
   notenAktionen(el.querySelector('#unterwegs'), unterwegs, { store, neuLaden, navigate });
 
   // ---- Formular (steckt im Aufklapper „von Hand erfassen“)
@@ -523,22 +601,38 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (ev.target.closest('#l-artikel-loesen')) artikelSetzen('');
   });
 
+  /** „Passt“: Artikel ohne Umweg über das Formular speichern, zum Standardsatz */
+  async function direktUebernehmen(a, kategorie, satz) {
+    try {
+      await store.leistungSpeichern({
+        kategorie, medium: a.medium, titel: a.titel, artikel_url: a.url, veroeffentlichung: a.datum, betrag: satz,
+      });
+      a.erfasst = true; // bis die frische Liste da ist
+      meldung(`„${a.titel}“ ist ${ALS[kategorie]} gespeichert.`, 'erfolg');
+      neuLaden();
+    } catch (e) {
+      meldung(fehlerText(e), 'fehler');
+    }
+  }
+
   const artikelInhalt = el.querySelector('#artikel-inhalt');
   let artikelDaten = null;
   const artikelLaden = async (neu = false) => {
-    artikelInhalt.innerHTML = artikelKarteHtml(null);
+    artikelDaten = neu ? null : artikelVorrat?.daten ?? null;
+    artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten, kolumne);
     try {
       artikelDaten = await store.meineArtikel({ neu });
+      artikelVorrat = { nutzer: nutzer.id, daten: artikelDaten };
     } catch (e) {
       artikelDaten = { fehler: fehlerText(e) };
     }
     if (!istAktuell()) return;
-    artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten);
+    artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten, kolumne);
   };
   // Suche und Filter: nur die Liste neu zeichnen, damit das Suchfeld den Fokus behält
   const filterAnwenden = () => {
     const ziel = artikelInhalt.querySelector('#artikel-treffer');
-    if (ziel && artikelDaten?.artikel) ziel.innerHTML = artikelListeHtml(artikelDaten);
+    if (ziel && artikelDaten?.artikel) ziel.innerHTML = artikelListeHtml(artikelDaten, kolumne);
   };
   artikelInhalt.addEventListener('input', (ev) => {
     if (ev.target.id === 'artikel-suche') { artikelFilter.suche = ev.target.value; filterAnwenden(); }
@@ -557,13 +651,18 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       filterAnwenden();
       return;
     }
-    const knopf = ev.target.closest('[data-uebernehmen]');
-    const a = knopf && artikelDaten?.artikel?.[Number(knopf.dataset.uebernehmen)];
+    const passt = ev.target.closest('[data-passt]');
+    const knopf = passt ?? ev.target.closest('[data-uebernehmen]');
+    const a = knopf && artikelDaten?.artikel?.[Number(knopf.dataset.passt ?? knopf.dataset.uebernehmen)];
     if (!a) return;
-    if (form.kategorie.value === 'redigieren') {
-      form.kategorie.value = 'kolumne';
-      auswahlAnpassen();
+    const { kategorie } = artikelVorschlag(a, kolumne);
+    const satz = satzFuer(saetze, a.medium, kategorie);
+    if (passt && a.datum && satz != null) {
+      mitSperre(passt, () => direktUebernehmen(a, kategorie, satz));
+      return;
     }
+    form.kategorie.value = kategorie;
+    auswahlAnpassen();
     form.titel.value = a.titel;
     if (a.datum) form.veroeffentlichung.value = a.datum;
     if (form.medium.value !== a.medium) {
@@ -573,7 +672,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     artikelSetzen(a.url, a.medium);
     ['titel', 'veroeffentlichung', 'formular'].forEach((n) => fehler(n, ''));
     zumFormular(form.titel);
-    meldung('Artikel übernommen – bitte prüfen und speichern.');
+    meldung(passt ? 'Hier fehlt noch das Datum oder der Betrag. Bitte ergänzen und speichern.' : 'Artikel übernommen – bitte prüfen und speichern.');
   });
   artikelLaden();
 
@@ -635,10 +734,27 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     const karte = ev.target.closest('[data-medium]');
     if (!karte) return;
     const ids = gewaehlt(karte);
-    karte.querySelector('[data-summe]').textContent = formatEuro(summe(liste.filter((p) => ids.includes(p.id))));
+    karte.querySelectorAll('[data-summe]').forEach((s) => { s.textContent = formatEuro(summe(liste.filter((p) => ids.includes(p.id)))); });
+    const anzahl = karte.querySelector('[data-anzahl]');
+    if (anzahl) anzahl.textContent = anzahlText(ids.length, 'Beitrag', 'Beiträge');
     karte.querySelector('[data-abschicken]').disabled = !ids.length;
   });
-  abrechnungen.addEventListener('click', async (ev) => {
+  // Spalten: hinzufügen (Formular mit passender Kategorie) und Bündel merken; Bearbeiten und Löschen wie in der Liste
+  const spaltenBox = el.querySelector('#monat-spalten');
+  spaltenBox?.addEventListener('toggle', (ev) => ev.target.matches('[data-buendel]') && buendelMerken(ev.target), true);
+  spaltenBox?.addEventListener('click', (ev) => {
+    const neu = ev.target.closest('[data-neu]');
+    if (!neu) {
+      listenKlick(ev);
+      return;
+    }
+    form.kategorie.value = neu.dataset.neu;
+    auswahlAnpassen();
+    zumFormular(form.titel);
+  });
+  if (spalten && bearbeite) zumFormular(form.titel);
+  abrechnungen.addEventListener('click', listenKlick);
+  async function listenKlick(ev) {
     const b = ev.target.closest('[data-bearbeiten]');
     const l = ev.target.closest('[data-loeschen]');
     const a = ev.target.closest('[data-abschicken]');
@@ -734,5 +850,5 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
         }
       });
     }
-  });
+  }
 }

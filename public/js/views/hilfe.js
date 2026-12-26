@@ -5,8 +5,12 @@ import { tourAnleitung, tourStarten } from '../lib/tour.js';
 const FRAGEN = [
   ['Was ist der Unterschied zwischen Beitrag und Abrechnung?', 'Ein Beitrag ist eine einzelne Sache, für die du eine Prämie bekommst: ein Artikel, eine Kolumne oder Redigieren. '
     + 'Deine Beiträge sammelst du in „Mein Monat“. Am Monatsende reichst du sie gemeinsam als eine Abrechnung ein, getrennt für campus a college und campus a.'],
-  ['Kolumne oder Außerordentliche Anerkennungsprämie?', 'Kolumne ist dein regelmäßiger Beitrag zum Standardsatz. Die Außerordentliche Anerkennungsprämie ist für '
+  ['Honorierter Beitrag, Kolumne oder Außerordentliche Anerkennungsprämie?', 'Honorierte Beiträge sind deine normalen Artikel, 4 im Monat hat jede:r. '
+    + 'Eine Kolumne hast du nur, wenn sie mit der Redaktion ausgemacht ist. Ob und wie oft, stellst du im Profil ein. Beides gibt es zum Standardsatz. Die Außerordentliche Anerkennungsprämie ist für '
     + 'Sonderleistungen wie ein Interview oder eine Reportage, und zwar nur, wenn du sie vorher mit jemandem aus der Redaktion vereinbart hast.'],
+  ['Woher weiß die App, was eine Kolumne ist?', 'Sie liest den Tag „Kolumne“, der auf der Webseite unter dem Text steht. Fehlt er, hilft der Name deiner Kolumne im Titel. '
+    + 'Du bestätigst den Vorschlag mit „Passt“ oder wählst eine andere Art.'],
+  ['Ich möchte „Mein Monat“ wie früher.', 'Oben in „Mein Monat“ auf „Zur alten Ansicht“ tippen. Zurück geht es an derselben Stelle.'],
   ['Wann bekomme ich mein Geld?', 'Nachdem die Redaktion deine Abrechnung angenommen hat, überweist die Buchhaltung in der Woche darauf. '
     + 'Den Stand siehst du in „Meine Abrechnungen“.'],
   ['Wie melde ich mich ab?', 'In „Mein Profil“ oben rechts auf „Abmelden“. Ins Profil kommst du über deinen Namen oben, am Handy über „Profil“ unten.'],

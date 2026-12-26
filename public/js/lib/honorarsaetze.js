@@ -3,8 +3,8 @@
 // Redigieren gibt es nur bei campus a college; der Satz gilt pro redigiertem Text.
 import { MEDIUM_KEYS, mediumOder } from './campus.js';
 
-const KATEGORIEN = { college: ['kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['kolumne', 'ausserordentlich'] };
-const STANDARD = { kolumne: 15, ausserordentlich: null, redigieren: 2 };
+const KATEGORIEN = { college: ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['beitrag', 'kolumne', 'ausserordentlich'] };
+const STANDARD = { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 };
 export const STANDARD_SAETZE = Object.fromEntries(MEDIUM_KEYS.map((m) =>
   [m, Object.fromEntries(KATEGORIEN[m].map((k) => [k, STANDARD[k]]))]));
 
@@ -19,8 +19,9 @@ function satzPruefen(roh) {
 }
 
 /**
- * Prüft und normalisiert die Sätze: { college: { kolumne, ausserordentlich, redigieren }, 'campus-a': { … } }.
+ * Prüft und normalisiert die Sätze: { college: { beitrag, kolumne, ausserordentlich, redigieren }, 'campus-a': { … } }.
  * Ältere Einstellungen ohne Medium ({ kolumne, ausserordentlich }) gelten für beide Medien.
+ * Fehlt der Satz für honorierte Beiträge (Einstellungen von früher), gilt der für Kolumnen.
  * Ohne Satz fürs Redigieren gilt der Standard (2 € pro Text). Wirft bei ungültigen Werten.
  */
 export function saetzeNormalisieren(saetze = {}) {
@@ -28,7 +29,7 @@ export function saetzeNormalisieren(saetze = {}) {
   return Object.fromEntries(MEDIUM_KEYS.map((m) => {
     const quelle = (flach ? saetze : saetze?.[m]) ?? STANDARD_SAETZE[m];
     return [m, Object.fromEntries(KATEGORIEN[m].map((k) => {
-      const satz = satzPruefen(quelle[k]);
+      const satz = satzPruefen(k === 'beitrag' && !Object.hasOwn(quelle, 'beitrag') ? quelle.kolumne : quelle[k]);
       return [k, k === 'redigieren' && satz == null ? STANDARD.redigieren : satz];
     }))];
   }));

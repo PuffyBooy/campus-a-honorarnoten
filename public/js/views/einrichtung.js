@@ -4,6 +4,8 @@
 import { esc } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';
+import { kolumneBinden, kolumneFelderHtml, kolumneLesen } from '../lib/kolumne.js';
+import { kolumneVon } from '../lib/monat.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
 import { ZUSTIMMUNG_TEXT, hinweisHtml, hinweisOffen } from '../lib/rechtliches.js';
 
@@ -68,6 +70,11 @@ export function render(el, { store, nutzer, recht, weiter, abmelden }) {
           })).join('')}
           <p class="feldfehler" data-fehler="links"></p>
         </fieldset>
+        <fieldset>
+          <legend>${passwortNoetig ? '5. ' : ''}Schreibst du eine Kolumne? <span class="pflicht" aria-hidden="true">*</span></legend>
+          <p class="hinweis">Honorierte Beiträge hat jede:r, 4 im Monat. Eine Kolumne kommt dazu, wenn sie mit der Redaktion ausgemacht ist.</p>
+          ${kolumneFelderHtml(kolumneVon(nutzer))}
+        </fieldset>
         <aside class="datenschutz" aria-label="Datenschutzhinweis">
           <strong>Datenschutz:</strong> Adresse und Bankverbindung sieht nur die Buchhaltung, sie dienen nur der Auszahlung. Mehr in der <a href="#/datenschutz" target="_blank">Datenschutzerklärung</a>.
         </aside>` : ''}
@@ -93,6 +100,7 @@ export function render(el, { store, nutzer, recht, weiter, abmelden }) {
   (passwortNoetig ? form.neu : form.vorname).focus();
 
   if (istAutor) {
+    kolumneBinden(form);
     form.iban.addEventListener('blur', () => {
       if (!form.iban.value.trim()) return;
       const f = ibanFehler(form.iban.value);
@@ -105,6 +113,7 @@ export function render(el, { store, nutzer, recht, weiter, abmelden }) {
     ev.preventDefault();
     form.querySelectorAll('[data-fehler]').forEach((f) => { f.textContent = ''; });
     const f = {};
+    const kolumne = istAutor ? kolumneLesen(form) : null;
     if (passwortNoetig) {
       if (form.neu.value.length < 8) f.neu = 'Mindestens 8 Zeichen.';
       else if (form.neu.value !== form.wdh.value) f.wdh = 'Die beiden Passwörter stimmen nicht überein.';
@@ -124,11 +133,13 @@ export function render(el, { store, nutzer, recht, weiter, abmelden }) {
       if (!MEDIUM_KEYS.some((m) => form.elements[PROFIL_FELD[m]].value.trim())) {
         f.links = 'Bitte mindestens einen Profil-Link angeben.';
       }
+      Object.assign(f, kolumne.fehler);
+      if (!kolumne.wert && !f.kolumne_anzahl) f.kolumne_hat = 'Bitte Ja oder Nein wählen.';
     }
     if (hinweisNoetig && !form.hinweis.checked) f.hinweis = 'Bitte bestätige, dass du die Datenschutzerklärung und den Hinweis gelesen hast.';
     if (Object.keys(f).length) {
       Object.entries(f).forEach(([n, t]) => fehler(n, t));
-      (form.elements[Object.keys(f)[0]] ?? form.elements[PROFIL_FELD.college])?.focus();
+      (form.querySelector(`[name="${Object.keys(f)[0]}"]`) ?? form.elements[PROFIL_FELD.college])?.focus();
       return;
     }
 
@@ -147,6 +158,7 @@ export function render(el, { store, nutzer, recht, weiter, abmelden }) {
           kontoinhaber: form.kontoinhaber?.value ?? p.kontoinhaber, iban: form.iban?.value ?? p.iban,
           bic: form.bic?.value ?? p.bic,
           ...Object.fromEntries(MEDIUM_KEYS.map((m) => [PROFIL_FELD[m], form.elements[PROFIL_FELD[m]]?.value ?? p[PROFIL_FELD[m]]])),
+          ...(kolumne ? { kolumne: kolumne.wert } : {}),
         });
         weiter();
       } catch (e) {
