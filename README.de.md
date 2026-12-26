@@ -67,7 +67,7 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    **pro Medium** einstellbar). Gespeicherte Leistungen kann man bearbeiten oder löschen.
    **Drei Spalten:** Honorierte Beiträge (4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
    Woche) und andere Beiträge (Videos, Redigieren …, ab fünf nach Art gebündelt) mit Zähler. Gezählt wird, was im
-   laufenden Monat erschienen ist, auch schon Eingereichtes. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
+   laufenden Monat erschienen ist: Eingereichtes fest, Gesammeltes gestrichelt daneben („1 +2“). „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
    bleibt am Konto gespeichert.
    **Artikel übernehmen:** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
    campus-a-college.at und campus-a.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort

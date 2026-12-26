@@ -24,6 +24,11 @@ function kachel(p, { mitMedium, bearbeiteId }) {
   </li>`;
 }
 
+/** Eingereicht zählt fest, was erst gesammelt ist, steht gestrichelt daneben: „1 +2“ */
+const zahl = ({ anzahl, fest }) => `<strong>${fest}</strong>${anzahl > fest ? ` <span class="zahl-gesammelt">+${anzahl - fest}</span>` : ''}`;
+const legende = ({ anzahl, fest }) => (anzahl ? `<p class="klein spalte-legende"><span class="fest">${fest} eingereicht</span>${
+  anzahl > fest ? ` <span class="gesammelt">${anzahl - fest} gesammelt, noch nicht eingereicht</span>` : ''}</p>` : '');
+
 /** Schon Eingereichtes steht zugeklappt für sich und zählt nicht in die Summe: Die zeigt nur, was noch einzureichen ist */
 function fuss(art, { offen, eingereicht }, opt) {
   const schluessel = `eingereicht-${art}`;
@@ -39,8 +44,9 @@ function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategori
   return `<section class="karte monat-spalte spalte-${art}" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">${titel}</h2>
     <p class="klein spalte-unter">${untertitel}</p>
-    <p class="spalte-zahl"><strong>${stand.anzahl}</strong> von ${stand.ziel}</p>
-    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((voll) => `<span${voll ? ' class="voll"' : ''}></span>`).join('')}</div>
+    <p class="spalte-zahl">${zahl(stand)} von ${stand.ziel}</p>
+    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((f) => `<span${f ? ` class="${f}"` : ''}></span>`).join('')}</div>
+    ${legende(stand)}
     <p class="spalte-stand">${esc(stand.text)}</p>
     <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
     <button type="button" class="kachel-neu" data-neu="${kategorie}">＋ ${knopf}</button>
@@ -56,6 +62,7 @@ export function buendelMerken(details) {
 
 function andereSpalte(eintraege, opt) {
   const nach = nachStand(eintraege);
+  const stand = fortschritt(eintraege, {});
   const gruppen = nachArt(nach.offen);
   const inhalt = gruppen
     ? `<div class="kacheln">${gruppen.map((g) => `
@@ -68,7 +75,8 @@ function andereSpalte(eintraege, opt) {
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-andere">
     <h2 id="spalte-andere">Andere Beiträge</h2>
     <p class="klein spalte-unter">Videos, Interviews, Redigieren …</p>
-    <p class="spalte-zahl"><strong>${eintraege.filter((p) => p.zaehlt).length}</strong> diesen Monat</p>
+    <p class="spalte-zahl">${zahl(stand)} diesen Monat</p>
+    ${legende(stand)}
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
     ${inhalt}
     <button type="button" class="kachel-neu" data-neu="ausserordentlich">＋ Anderen Beitrag hinzufügen</button>
@@ -91,15 +99,15 @@ export function spaltenHtml({ liste, noten, nutzer, heute, mitMedium, bearbeiteI
   const s = monatsSpalten({ liste, noten, nutzer, heute });
   const opt = { mitMedium, bearbeiteId };
   const mitKolumnen = kolumne.hat === true || s.kolumnen.length > 0;
-  const mini = (art, titel, zahl) => `<li class="spalte-${art}"><strong>${zahl}</strong><span>${titel}</span></li>`;
+  const mini = (art, titel, stand, ziel = '') => `<li class="spalte-${art}"><span class="mini-zahl">${zahl(stand)}${ziel && ` / ${ziel}`}</span><span>${titel}</span></li>`;
   const b = fortschritt(s.beitraege, { heute });
   const k = fortschritt(s.kolumnen, { ziel: kolumne.anzahl, takt: kolumne.takt, heute });
   return `
     ${kolumne.hat === null && !nutzer.ansicht_von ? frageHtml(kolumne) : ''}
     <ul class="monat-mini" aria-hidden="true">
-      ${mini('beitraege', 'Honorierte', `${b.anzahl}/${b.ziel}`)}
-      ${mitKolumnen ? mini('kolumnen', 'Kolumnen', `${k.anzahl}/${k.ziel}`) : ''}
-      ${mini('andere', 'Andere', s.andere.filter((p) => p.zaehlt).length)}
+      ${mini('beitraege', 'Honorierte', b, b.ziel)}
+      ${mitKolumnen ? mini('kolumnen', 'Kolumnen', k, k.ziel) : ''}
+      ${mini('andere', 'Andere', fortschritt(s.andere, {}))}
     </ul>
     <div class="monat-spalten${mitKolumnen ? '' : ' zwei'}" id="monat-spalten">
       ${spalte({ art: 'beitraege', titel: 'Honorierte Beiträge', untertitel: 'Hat jede:r in der Redaktion, 4 im Monat', eintraege: s.beitraege, stand: b,

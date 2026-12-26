@@ -37,20 +37,26 @@ test('Schon Eingereichtes steht für sich und zählt nicht in die Summe', () => 
   assert.match(spalte, /1 schon eingereicht<\/span> <span class="kachel-betrag">€\s348,00/);
   assert.match(spalte, /Noch nicht eingereicht<\/span> <strong>€\s150,00/);
   assert.ok(spalte.indexOf('A-7') > spalte.indexOf('schon eingereicht'), 'steht nur im zugeklappten Teil');
+  assert.match(spalte, /<strong>1<\/strong> <span class="zahl-gesammelt">\+3<\/span> diesen Monat/);
   assert.match(html, /<span>Zusammen<\/span>/, 'Spalten ohne Eingereichtes wie bisher');
 });
 
 test('Fortschritt: pro Monat und pro Woche', () => {
   const e = (...tage) => tage.map((t) => ({ veroeffentlichung: `2026-12-${t}`, zaehlt: true }));
-  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, ziel: 4, felder: [true, true, true, false], text: 'Noch 1 bis Monatsende.' });
+  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, fest: 0, ziel: 4, felder: ['gesammelt', 'gesammelt', 'gesammelt', ''], text: 'Noch 1 bis Monatsende.' });
   assert.equal(fortschritt(e('01', '02', '03', '04'), { heute }).text, 'Alles geschafft.');
   assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 mehr/);
   const w = fortschritt(e('02', '16'), { heute, takt: 'woche' });
-  assert.deepEqual(w.felder, [true, false, true, false]);
+  assert.deepEqual(w.felder, ['gesammelt', '', 'gesammelt', '']);
   assert.equal(w.text, 'Woche 2 ohne Kolumne. Diese Woche ist erledigt.');
   assert.match(fortschritt(e('02', '09'), { heute, takt: 'woche' }).text, /^Diese Woche fehlt noch eine/);
   assert.match(fortschritt([], { heute: '2026-12-26', takt: 'woche' }).text, /^Woche 1, 2 und 3 ohne Kolumne/);
-  assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
+  assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, ['', '', '', 'gesammelt']);
+  // schon Eingereichtes zählt fest und steht im Balken vorne; pro Woche genügt ein eingereichter Beitrag
+  const gemischt = [...e('02', '09'), { ...e('10')[0], eingereicht: 'A-1' }];
+  const m = fortschritt(gemischt, { heute });
+  assert.deepEqual([m.anzahl, m.fest, m.felder], [3, 1, ['fest', 'gesammelt', 'gesammelt', '']]);
+  assert.deepEqual(fortschritt(gemischt, { heute, takt: 'woche' }).felder, ['gesammelt', 'fest', '', '']);
 });
 
 test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {

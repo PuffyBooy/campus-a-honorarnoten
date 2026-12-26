@@ -35,23 +35,30 @@ export function monatsSpalten({ liste, noten, nutzer, heute }) {
 /** Was noch einzureichen ist, getrennt von dem, was schon in einer Abrechnung steckt */
 export const nachStand = (eintraege) => ({ offen: eintraege.filter((p) => !p.eingereicht), eingereicht: eintraege.filter((p) => p.eingereicht) });
 
-/** Wie viele sind geschafft? { anzahl, ziel, felder: [bool …] für den Balken, text } */
+/**
+ * Wie viele sind geschafft? { anzahl, fest, ziel, felder, text }: anzahl = alle dieses Monats, fest = davon schon
+ * eingereicht. felder für den Balken: 'fest' (eingereicht), 'gesammelt' (noch nicht) oder '' (fehlt noch).
+ */
 export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', heute }) {
   const gezaehlt = eintraege.filter((p) => p.zaehlt);
   const anzahl = gezaehlt.length;
+  const fest = nachStand(gezaehlt).eingereicht.length;
   if (takt === 'woche') {
-    const wochen = [0, 1, 2, 3].map((w) => gezaehlt.some((p) => wocheVon(p.veroeffentlichung) === w));
+    const wochen = [0, 1, 2, 3].map((w) => {
+      const inWoche = gezaehlt.filter((p) => wocheVon(p.veroeffentlichung) === w);
+      return inWoche.some((p) => p.eingereicht) ? 'fest' : inWoche.length ? 'gesammelt' : '';
+    });
     const jetzt = wocheVon(heute);
     const fehlt = wochen.map((da, w) => (!da && w < jetzt ? w + 1 : 0)).filter(Boolean);
     const teile = [
       fehlt.length ? `Woche ${fehlt.join(', ').replace(/, (\d)$/, ' und $1')} ohne Kolumne.` : '',
       wochen[jetzt] ? 'Diese Woche ist erledigt.' : 'Diese Woche fehlt noch eine.',
     ];
-    return { anzahl, ziel: 4, felder: wochen, text: teile.filter(Boolean).join(' ') };
+    return { anzahl, fest, ziel: 4, felder: wochen, text: teile.filter(Boolean).join(' ') };
   }
   const offen = ziel - anzahl;
   const text = offen > 0 ? `Noch ${offen} bis Monatsende.` : offen === 0 ? 'Alles geschafft.' : `Alles geschafft, ${-offen} mehr als ausgemacht.`;
-  return { anzahl, ziel, felder: Array.from({ length: ziel }, (_, i) => i < anzahl), text };
+  return { anzahl, fest, ziel, felder: Array.from({ length: ziel }, (_, i) => (i < fest ? 'fest' : i < anzahl ? 'gesammelt' : '')), text };
 }
 
 /** Andere Beiträge bündeln: wenige einzeln, viele nach Art („6 × Video“): [{ art, eintraege }] oder null */
