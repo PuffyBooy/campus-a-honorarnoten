@@ -461,6 +461,10 @@ const MIGRATIONEN = [
     alter table nutzer add column ansicht text not null default 'spalten';
     alter table artikel add column schlagworte text;
     SQL,
+    // v29: Redakteur:in? Nur dann gibt es honorierte Beiträge (null = noch nicht gefragt)
+    <<<'SQL'
+    alter table nutzer add column ist_redakteur integer;
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -905,6 +909,10 @@ const MYSQL_MIGRATIONEN = [
     // v23 = noch SQLite-Version 28
     <<<'SQL'
     alter table artikel add column schlagworte varchar(500) null;
+    SQL,
+    // v24 = SQLite-Version 29
+    <<<'SQL'
+    alter table nutzer add column ist_redakteur tinyint null;
     SQL,
 ];
 

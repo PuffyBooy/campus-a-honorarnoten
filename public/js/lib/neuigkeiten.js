@@ -2,6 +2,17 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-26b', datum: '2026-12-26', titel: '„Mein Monat“: klarer gezählt',
+    punkte: [
+      ['autor', 'Eine Kolumne, die du nur ab und zu schreibst, etwa einen Autotest, gibst du unter „Andere Beiträge“ ein. Sie zählt nicht zu deinen regelmäßigen Kolumnen.'],
+      ['autor', 'Andere Beiträge sind nach Kategorie sortiert, sobald es zwei gleiche gibt, zum Beispiel alle Videos unter „Video“.'],
+      ['autor', 'Schon eingereichte Beiträge stehen in jeder Spalte zugeklappt für sich und zählen nicht mehr in die Summe darunter.'],
+      ['autor', 'Honorierte Beiträge siehst du nur, wenn du Redakteur:in bist. Das gibst du einmal in „Mein Monat“ oder im Profil an.'],
+      ['redigieren', 'Was im Redigier-Zähler steht, aber noch nicht hinzugefügt ist, siehst du gestrichelt bei den anderen Beiträgen, mit der Summe, die es damit wäre.'],
+      ['redigieren', 'Fehlt beim Einreichen das Redigieren, fragt die App vorher nach. Du kannst es gleich eintragen oder ohne weitermachen.'],
+    ],
+  },
+  {
     id: '2026-12-26a', datum: '2026-12-26', titel: '„Mein Monat“ in drei Spalten',
     punkte: [
       ['autor', 'Honorierte Beiträge, Kolumnen und Andere Beiträge stehen jetzt getrennt nebeneinander. Du siehst sofort, wie viele du schon hast und wie viele noch fehlen. Viele andere Beiträge, etwa Videos, sind nach Art gebündelt.'],

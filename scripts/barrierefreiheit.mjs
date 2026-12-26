@@ -58,7 +58,7 @@ const b = await anlegen('Bernd', 'Buchhaltung', 'buchhaltung@beispiel.at', ['buc
 const maria = client();
 // Maria: neue Ansicht mit drei Spalten; Anna unten: alte Ansicht
 await fertigMachen(maria, m.email, m.passwort, {
-  kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
+  redakteur: true, kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
   vorname: 'Maria', nachname: 'Musterfrau', email: m.email, strasse: 'Musterstraße 1/2', plz_ort: '1010 Wien',
   kontoinhaber: 'Maria Musterfrau', iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
   campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
@@ -155,7 +155,10 @@ try {
       await s.fill('#a-email', email);
       await s.fill('#a-pw', PASSWORT);
       await s.keyboard.press('Enter');
-      await s.waitForFunction(() => document.querySelector('.kopf .nav-user'), null, { timeout: 10000 });
+      // Das Menü steht vor dem Inhalt: Bis die erste Seite geladen ist, liegt darunter noch die Anmeldung. Ohne das
+      // Warten prüft ein langsamer Rechner die Anmeldung oder „Wird geladen …“ (ohne h1) statt der Seite.
+      await s.waitForFunction(() => document.querySelector('.kopf .nav-user') && document.querySelector('main h1')
+        && !document.querySelector('#a-email, .laden'), null, { timeout: 15000 });
       for (const p of seiten) {
         await s.goto(`${BASIS}#/${p}`);
         await pruefen(s, `${schema}: ${email} /${p}`);

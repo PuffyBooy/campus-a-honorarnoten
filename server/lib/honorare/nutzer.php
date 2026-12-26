@@ -33,6 +33,8 @@ function nutzer_aus_zeile(?array $z): ?array
         'zwei_faktor' => !empty($z['zwei_faktor']),
         'neuigkeiten_gesehen' => $z['neuigkeiten_gesehen'] ?? null,
         'tutorial_gesehen' => $z['tutorial_gesehen'] ?? null,
+        // Redakteur:innen haben honorierte Beiträge, manche schreiben nur eine Kolumne; null = noch nicht gefragt
+        'redakteur' => isset($z['ist_redakteur']) ? (bool) $z['ist_redakteur'] : null,
         // eigene Kolumne: hat = null, solange nicht gefragt wurde; takt „woche“ = eine pro Woche, sonst anzahl pro Monat
         'kolumne' => [
             'hat' => isset($z['hat_kolumne']) ? (bool) $z['hat_kolumne'] : null, 'name' => $z['kolumne_name'] ?? '',
@@ -61,17 +63,31 @@ function kolumne_pruefen(mixed $k): array
 
 /**
  * Kolumne speichern. Wer bisher nicht gefragt wurde und „keine“ antwortet, hat seine Beiträge nur als „Kolumne“
- * gesammelt, weil es nichts anderes gab: die noch nicht eingereichten werden zu honorierten Beiträgen.
+ * gesammelt, weil es nichts anderes gab: die noch nicht eingereichten werden zu honorierten Beiträgen (nur bei
+ * Redakteur:innen, sonst bleibt die Art, wie sie ist).
  */
 function kolumne_speichern(PDO $db, array $n, array $k): void
 {
     transaktion($db, function () use ($db, $n, $k) {
         q($db, 'update nutzer set hat_kolumne = ?, kolumne_name = ?, kolumne_takt = ?, kolumne_anzahl = ? where id = ?',
             [$k['hat'] ? 1 : 0, $k['name'], $k['takt'], $k['anzahl'], $n['id']]);
-        if ($n['kolumne']['hat'] === null && !$k['hat']) {
+        if ($n['kolumne']['hat'] === null && !$k['hat'] && $n['redakteur'] !== false) {
             q($db, "update positionen set kategorie = 'beitrag', kolumnenart = '' where autor_id = ? and kategorie = 'kolumne'", [$n['id']]);
         }
     });
+}
+
+/** „Bist du Redakteur:in?“ aus den Angaben speichern (nur, wenn dabei); liefert das Konto mit der neuen Angabe */
+function redakteur_speichern(PDO $db, array $n, array $d): array
+{
+    if (!array_key_exists('redakteur', $d)) return $n;
+    q($db, 'update nutzer set ist_redakteur = ? where id = ?', [$d['redakteur'] ? 1 : 0, $n['id']]);
+    return ['redakteur' => $d['redakteur']] + $n;
+}
+
+function redakteur_pruefen(array $d): void
+{
+    pruefe(!array_key_exists('redakteur', $d) || is_bool($d['redakteur']), 'Bitte angeben, ob du Redakteur:in bist.');
 }
 
 function nutzer_laden(PDO $db, string $id): ?array

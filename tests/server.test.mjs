@@ -591,7 +591,8 @@ test('Admin: Protokoll schreibt im Hintergrund mit (Info, Warnung, Fehler), mit 
   const seite2 = await k.admin.ok('protokoll', { vor: alle.eintraege.at(-1).zeit });
   assert.ok(seite2.eintraege.every((e) => e.zeit < alle.eintraege.at(-1).zeit));
   // mehrere Einträge mit derselben Zeit: beim Weiterblättern geht keiner verloren
-  const zeit = '2000-01-01T00:00:00.000Z';
+  // (nicht älter als die Aufbewahrung, sonst löscht das zufällige Aufräumen im Hintergrund sie mitten im Test)
+  const zeit = new Date(Date.now() - 86400000).toISOString();
   for (let i = 0; i < 3; i++) php.sql("insert into protokoll (zeit, stufe, bereich, text, wer, ip) values (?, 'info', 'system', ?, '', '')", [zeit, `gleich ${i}`]);
   const [erster] = (await k.admin.ok('protokoll', { suche: 'gleich ' })).eintraege;
   const rest = await k.admin.ok('protokoll', { suche: 'gleich ', vor: erster.zeit, vor_id: erster.id });
@@ -733,12 +734,18 @@ test('Mein Monat: honorierter Beitrag, eigene Kolumne und Ansicht', async () => 
     assert.equal((await c.aufruf('monatEinstellen', { kolumne: falsch })).status, 400, JSON.stringify(falsch));
   }
   await c.ok('leistungSpeichern', { ...danach[1], kategorie: 'kolumne' });
+  // Redakteur:in: zuerst nicht gefragt, danach ja oder nein; ohne Angabe bleibt es
+  assert.equal((await c.ok('monatEinstellen', {})).redakteur, null);
+  assert.equal((await c.ok('monatEinstellen', { redakteur: false })).redakteur, false);
+  assert.match((await c.aufruf('monatEinstellen', { redakteur: 'ja' })).fehler, /Redakteur/);
   await c.ok('monatEinstellen', { kolumne: { hat: false } });
   assert.equal((await c.ok('meineLeistungen'))[1].kategorie, 'kolumne');
 
   // im Profil: mit Angabe ändern, ohne Angabe bleibt sie
   const profil = { vorname: ich.vorname, nachname: ich.nachname, email: ich.email, ...ich.profil };
   assert.equal((await c.ok('profilSpeichern', { ...profil, kolumne: { hat: true, anzahl: 2 } })).kolumne.anzahl, 2);
+  assert.equal((await c.ok('profilSpeichern', profil)).redakteur, false);
+  assert.equal((await c.ok('profilSpeichern', { ...profil, redakteur: true })).redakteur, true);
   assert.equal((await c.ok('profilSpeichern', profil)).kolumne.anzahl, 2);
 
   // auf der Abrechnung und nach dem Zurückziehen bleibt die Kategorie

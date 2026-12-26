@@ -1177,6 +1177,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .monat-spalten { display: grid; gap: 1rem; margin-bottom: 1rem; }
 @media (min-width: 900px) {
   .monat-spalten { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .monat-spalten.eine { grid-template-columns: minmax(0, 1fr); }
   .monat-spalten.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* ist ein Bündel offen, wächst nur diese Spalte */
   .monat-spalten:has(.buendel[open]) { align-items: start; }
@@ -1204,6 +1205,10 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .kachel-aktionen .link-knopf { min-height: 32px; }
 .kachel.eingereicht { background: var(--flaeche-leise); border: 1px solid var(--rand); }
 .kachel.eingereicht .kachel-titel, .kachel.eingereicht .kachel-betrag { font-weight: 400; }
+/* Redigieren laut Zähler, noch nicht hinzugefügt */
+.kachel-gezaehlt { margin-top: .5rem; background: none; border: 1.5px dashed var(--rand-eingabe); color: var(--text-leise); }
+[data-gezaehlt="summe"] .spalte-summe { align-items: baseline; gap: .5rem; padding-top: .35rem; border-top: 0; color: var(--text-leise); }
+.summe-gezaehlt strong { padding: 0 .35rem; border: 1.5px dashed var(--rand-eingabe); border-radius: 6px; white-space: nowrap; }
 .kachel.in-bearbeitung { box-shadow: 0 0 0 2px var(--spalte); }
 .kachel-neu {
   width: 100%; min-height: 48px; margin: .5rem 0 .75rem; padding: .5rem; border: 2px dashed var(--rand-eingabe); border-radius: 10px;
@@ -1234,6 +1239,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .einreichen-mehr { margin-bottom: 0; }
 .kolumne-frage { border: 2px solid var(--kolumne); }
 .kolumne-frage .btn { margin-top: .5rem; }
+.frage { margin: .75rem 0 .35rem; font-weight: 600; }
 @media (min-width: 700px) { .kategorie.kolumne-takt { grid-template-columns: repeat(3, 1fr); } }
 /* Vorschlag bei den eigenen Artikeln */
 .vorschlag { display: inline-block; margin-top: .25rem; padding: .1rem .5rem; border-radius: 6px; font-size: .8rem; background: var(--flaeche-tief); color: var(--text); }

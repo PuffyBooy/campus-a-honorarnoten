@@ -130,8 +130,9 @@ if (typeof window !== 'undefined') {
  * Knöpfe der Karte. Nach jeder Änderung wird nur die Karte neu beschriftet (keine ganze Seite).
  * Die Zahl springt sofort; vorgemerkte, noch nicht gesendete Klicks zählen in der Anzeige schon mit.
  * uebernehmen(stand): Knopf „In Leistung übernehmen“ (Anzahl ins Formular)
+ * geaendert(stand): nach jedem Neuzeichnen, für andere Stellen, die den Stand zeigen
  */
-export function zaehlerBinden(karte, { store, stand, nutzerId, uebernehmen = null }) {
+export function zaehlerBinden(karte, { store, stand, nutzerId, uebernehmen = null, geaendert = null }) {
   aktiv = { store, nutzerId };
   let s = stand; // Stand laut Server
   const quelle = karte.classList.contains('zaehler-gross') ? 'kurzbefehl' : 'knopf';
@@ -155,6 +156,7 @@ export function zaehlerBinden(karte, { store, stand, nutzerId, uebernehmen = nul
     const hinweis = karte.querySelector('[data-offen]');
     hinweis.hidden = !offen;
     hinweis.textContent = offen ? `${offen === 1 ? '1 Klick ist im Gerät gespeichert und wird' : `${offen} Klicks sind im Gerät gespeichert und werden`} nachgeschickt, sobald wieder Verbindung besteht.` : '';
+    geaendert?.(a);
     if (plus) [...karte.querySelectorAll('.stapel .blatt')].at(-1)?.classList.add('neu');
   };
   const schicken = async () => {

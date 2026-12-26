@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, monatsSpalten, nachArt, nachStand } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
 
@@ -37,7 +37,62 @@ test('Schon Eingereichtes steht für sich und zählt nicht in die Summe', () => 
   assert.match(spalte, /1 schon eingereicht<\/span> <span class="kachel-betrag">€\s348,00/);
   assert.match(spalte, /Noch nicht eingereicht<\/span> <strong>€\s150,00/);
   assert.ok(spalte.indexOf('A-7') > spalte.indexOf('schon eingereicht'), 'steht nur im zugeklappten Teil');
+  assert.match(spalte, /<strong>4<\/strong> diesen Monat/);
   assert.match(html, /<span>Zusammen<\/span>/, 'Spalten ohne Eingereichtes wie bisher');
+});
+
+test('Honorierte Beiträge nur für Redakteur:innen', () => {
+  const liste = [p('beitrag', '2026-12-03'), p('kolumne', '2026-12-02'), p('redigieren', '2026-12-10', { anzahl: 3 })];
+  const spalten = (redakteur, hat) => {
+    const nutzer = { redakteur, ...mitKolumne(hat) };
+    const html = spaltenHtml({ liste, noten: [], nutzer, heute, mitMedium: false, bearbeiteId: null });
+    const s = monatsSpalten({ liste, noten: [], nutzer, heute });
+    return [[...html.matchAll(/<h2 id="spalte-(\w+)"/g)].map((m) => m[1]).join(), [s.beitraege, s.kolumnen, s.andere].map((x) => x.length).join(), /id="kolumne-frage"/.test(html)];
+  };
+  assert.deepEqual(spalten(true, true), ['beitraege,kolumnen,andere', '1,1,1', false]);
+  assert.deepEqual(spalten(true, false), ['beitraege,andere', '2,0,1', false]);
+  // nur eine Kolumne: keine Spalte für honorierte Beiträge, schon Gesammeltes geht nicht verloren
+  assert.deepEqual(spalten(false, true), ['kolumnen,andere', '0,1,2', false]);
+  assert.deepEqual(spalten(false, false), ['andere', '0,0,3', false]);
+  // noch nicht gefragt: alles sichtbar wie bisher, mit Frage; „keine Kolumne“ von früher heißt Redakteur:in
+  assert.deepEqual(spalten(null, true), ['beitraege,kolumnen,andere', '1,1,1', true]);
+  assert.deepEqual(spalten(null, false), ['beitraege,andere', '2,0,1', false]);
+  const v = (redakteur, hat, a = {}) => artikelVorschlag({ titel: 'X', ...a }, kolumneVon({ redakteur, ...mitKolumne(hat) }));
+  assert.deepEqual(v(false, true), { kategorie: 'kolumne', hinweis: 'Kein Tag „Kolumne“. Bitte prüfen' });
+  assert.equal(v(false, false).kategorie, 'ausserordentlich');
+  assert.equal(v(true, true).kategorie, 'beitrag');
+});
+
+test('Gezähltes Redigieren steht gestrichelt da, bis es hinzugefügt ist', () => {
+  const stand = { anzahl: 12, satz: 2 };
+  const video = p('ausserordentlich', '2026-12-04', { art: 'Video', betrag: 50 });
+  const red = (anzahl) => p('redigieren', '2026-12-10', { anzahl, betrag: anzahl * 2 });
+  assert.deepEqual(gezaehltOffen(stand, [video]), { anzahl: 12, betrag: 24 });
+  assert.deepEqual(gezaehltOffen(stand, [red(10)]), { anzahl: 2, betrag: 4 }, 'nur der Rest');
+  assert.deepEqual([gezaehltOffen(stand, [red(12)]), gezaehltOffen({ anzahl: 0, satz: 2 }, []), gezaehltOffen(null, [])], [null, null, null]);
+  const html = (liste) => spaltenHtml({ liste, noten: [], nutzer: mitKolumne(true), heute, bearbeiteId: null, zaehlStand: stand });
+  assert.match(html([video]), /12 Texte, noch nicht hinzugefügt[\s\S]*Zusammen<\/span> <strong>€\s50,00[\s\S]*laut Zähler<\/span> <strong>€\s74,00/);
+  assert.doesNotMatch(html([video, red(12)]), /laut Zähler/);
+});
+
+test('Vor dem Einreichen: fehlt das Redigieren?', () => {
+  const artikel = p('beitrag', '2026-12-03', { medium: 'college' });
+  const red = p('redigieren', '2026-12-10', { medium: 'college' });
+  const f = (mehr) => redigierenFehlt({ redigiert: true, medien: ['college'], auswahl: [artikel], liste: [artikel], noten: [], heute, ...mehr });
+  assert.deepEqual(f({}), { art: 'nichts' });
+  assert.deepEqual(f({ gezaehlt: 12 }), { art: 'gezaehlt', anzahl: 12 });
+  assert.deepEqual(f({ liste: [artikel, red], gezaehlt: 12 }), { art: 'liegt' });
+  assert.equal(f({ redigiert: false, gezaehlt: 12 }), null, 'wer nicht redigiert, wird nie gefragt');
+  assert.equal(f({ liste: [artikel, red], auswahl: [artikel, red] }), null);
+  // diesen Monat schon abgerechnet: nur fragen, wenn der Zähler wieder etwas hat; Zurückgegebenes zählt nicht
+  const noten = (status) => [{ monat: '2026-12', status, positionen: [red] }];
+  assert.equal(f({ noten: noten('eingereicht') }), null);
+  assert.deepEqual(f({ noten: noten('eingereicht'), gezaehlt: 3 }), { art: 'gezaehlt', anzahl: 3 });
+  assert.deepEqual(f({ noten: noten('abgelehnt') }), { art: 'nichts' });
+  // campus a zuerst: gefragt wird erst bei campus a college, außer es gibt dort nichts
+  const a = p('beitrag', '2026-12-04', { medium: 'campus-a' });
+  assert.equal(f({ medien: ['campus-a'], auswahl: [a], liste: [a, artikel] }), null);
+  assert.deepEqual(f({ medien: ['campus-a'], auswahl: [a], liste: [a] }), { art: 'nichts' });
 });
 
 test('Fortschritt: pro Monat und pro Woche', () => {
@@ -53,9 +108,10 @@ test('Fortschritt: pro Monat und pro Woche', () => {
   assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
 });
 
-test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {
+test('Andere Beiträge: nach Art, die häufigste zuerst', () => {
   const video = (art) => p('ausserordentlich', '2026-12-01', { art });
-  assert.equal(nachArt([video('Video'), video('Video')]), null);
+  assert.deepEqual(nachArt([]), []);
+  assert.deepEqual(nachArt([video('Video'), video('Autotest')]).map((x) => x.art), ['Autotest', 'Video']);
   const g = nachArt([video('Interview'), video('Video'), video('video'), video('Video'), p('redigieren', '2026-12-01')]);
   assert.deepEqual(g.map((x) => [x.art, x.eintraege.length]), [['Video', 3], ['Interview', 1], ['Redigieren', 1]]);
 });
@@ -120,4 +176,14 @@ test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt
   assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
   assert.ok(r.geprueft, 'unbekannte Kategorien lehnt die Datenbank ab');
   assert.equal(r.rest, 0, 'Leistungen verschwinden mit dem Konto');
+});
+
+test('Andere Beiträge: Überschrift ab zwei gleichen, aufgeklappt bei wenigen', () => {
+  const html = (...arten) => spaltenHtml({ noten: [], nutzer: mitKolumne(true), heute, bearbeiteId: null,
+    liste: arten.map((art, i) => p('ausserordentlich', `2026-12-0${i + 1}`, { art })) });
+  const buendel = (h) => [...h.matchAll(/data-buendel="([^"]*)"[^>]*?( open)?>/g)].map((m) => [m[1], !!m[2]]);
+  assert.deepEqual(buendel(html('Video', 'Autotest')), []);
+  assert.match(html('Video', 'Autotest'), /· Autotest/);
+  assert.deepEqual(buendel(html('Video', 'video', 'Autotest')), [['video', true]]);
+  assert.deepEqual(buendel(html('Video', 'Video', 'Video', 'Interview', 'Interview', 'Autotest')), [['video', false], ['interview', false]]);
 });
