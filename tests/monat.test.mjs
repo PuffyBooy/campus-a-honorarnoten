@@ -5,6 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
+import { auffaellig, gruppenHtml, gruppenStand, hinweise, pruefGruppen } from '../public/js/views/pruef-gruppen.js';
+import { STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
 
 const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
@@ -186,4 +188,36 @@ test('Andere Beiträge: Überschrift ab zwei gleichen, aufgeklappt bei wenigen',
   assert.match(html('Video', 'Autotest'), /· Autotest/);
   assert.deepEqual(buendel(html('Video', 'video', 'Autotest')), [['video', true]]);
   assert.deepEqual(buendel(html('Video', 'Video', 'Video', 'Interview', 'Interview', 'Autotest')), [['video', false], ['interview', false]]);
+});
+
+test('Prüfansicht der Redaktion: nach Art gruppiert, Hinweise nur wo nötig', () => {
+  const link = 'https://www.campus-a-college.at/news/detail/ein-artikel';
+  const pos = (kategorie, datum, mehr = {}) => p(kategorie, datum, { betrag_eingereicht: mehr.betrag ?? 15, artikel_url: link, ...mehr });
+  const n = { medium: 'college', betrag: 100 };
+  const texte = (x, info = {}) => hinweise(x, n, info, STANDARD_SAETZE);
+  const auf = (x, info = {}) => auffaellig(x, n, info, STANDARD_SAETZE);
+  assert.deepEqual(texte(pos('beitrag', '2026-12-01')), []);
+  assert.match(texte(pos('kolumne', '2026-12-01', { betrag: 18 }))[0][1], /^über Satz/);
+  assert.deepEqual(texte(pos('beitrag', '2026-12-01', { artikel_url: '' })), [['warn', 'ohne Artikel-Link']]);
+  assert.deepEqual(texte(pos('beitrag', '2026-12-01'), { doppelt: { [link]: 'A-7' } }), [['fehler', 'schon in A-7']]);
+  // Videos haben keinen Artikel; ein fehlender Nachweis ist nur eine Info
+  assert.deepEqual(texte(pos('ausserordentlich', '2026-12-01', { art: 'Video', artikel_url: '' })), []);
+  assert.equal(auf(pos('ausserordentlich', '2026-12-01', { art: 'Autotest', artikel_url: '' })), true);
+  const red = pos('redigieren', '2026-12-01', { anzahl: 12, betrag: 24, artikel_url: '' });
+  assert.deepEqual(texte(red), [['info', 'ohne Nachweis']]);
+  assert.equal(auf(red), false);
+
+  const alle = [pos('ausserordentlich', '2026-12-09', { art: 'Video' }), pos('ausserordentlich', '2026-12-08', { art: 'Autotest' }),
+    pos('ausserordentlich', '2026-12-10', { art: 'Video' }), pos('beitrag', '2026-12-05'), pos('beitrag', '2026-12-02')];
+  const g = pruefGruppen(alle);
+  assert.deepEqual(g.map((x) => [x.art, x.positionen.map((y) => y.veroeffentlichung.slice(8))]), [['beitraege', ['02', '05']], ['andere', ['09', '10', '08']]]);
+
+  const [a, b] = [pos('beitrag', '2026-12-01', { geprueft_am: 'x' }), pos('beitrag', '2026-12-02', { artikel_url: '' })];
+  assert.deepEqual(gruppenStand([a, b], auf, true), { fertig: false, text: '1 von 2 geprüft', abhaken: false });
+  assert.equal(gruppenStand([a, pos('beitrag', '2026-12-03')], auf, true).abhaken, true);
+  assert.equal(gruppenStand([a, pos('beitrag', '2026-12-03')], auf, false).abhaken, false);
+  assert.equal(gruppenStand([a], auf, true).fertig, true);
+  const html = gruppenHtml({ ...n, positionen: [pos('beitrag', '2026-12-01', { titel: '<b>', artikel_url: '' })] }, {}, STANDARD_SAETZE, true);
+  assert.match(html, /&lt;b&gt;/);
+  assert.doesNotMatch(html, /<b>/);
 });

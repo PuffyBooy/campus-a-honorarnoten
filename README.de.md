@@ -94,9 +94,11 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    unterwegs ist.
 4. **Redaktion:** Reiter nach Status mit Zählern (Zu prüfen, Angenommen, Zurückgegeben, Bezahlt, Alle),
    Filter nach Medium und Abrechnungsmonat, Suche nach Name oder Nummer, Sortierung. Links der
-   Posteingang, rechts die **große Prüfansicht**: jede Leistung mit Haken **„geprüft“** (am Server
+   Posteingang, rechts die **große Prüfansicht**: nach Art gruppiert (Honorierte
+   Beiträge, Kolumnen, Andere) mit Summe und Prüfstand, jede Leistung mit Haken **„geprüft“** (am Server
    gespeichert, alle in der Redaktion sehen ihn), Artikel-Link und **Hinweisen** (Betrag über/unter dem
-   Satz, ohne Artikel-Link, Artikel schon in einer anderen Abrechnung), Betrag ändern (Vermerk Pflicht),
+   Satz, ohne Artikel-Link außer bei Videos, Artikel schon in einer anderen Abrechnung). „Unauffällige
+   abhaken“ hakt alles ohne solchen Hinweis in einer Gruppe auf einmal ab. Betrag ändern (Vermerk Pflicht),
    Jahressumme der Person, interne Kommentare und Verlauf. Annehmen fragt nach, wenn noch nicht alles
    geprüft ist; danach geht es automatisch zur nächsten Abrechnung (oder mit „Vorige/Nächste“).
    Mehrere Abrechnungen lassen sich auf einmal annehmen. Am Handy erst die Liste, dann die Prüfansicht.
