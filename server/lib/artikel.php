@@ -5,7 +5,8 @@
 // normalen Seiten ausgelesen:
 //   /profil/<ID>?fetchNews=1   Liste der veröffentlichten Artikel (12 pro Seite, mit Seiten-Links)
 //   /news/detail/<name>        Artikelseite mit Datum, Ressort und Kategorie (z. B. „Meinung“);
-//                              auf campus-a.at heißt der Pfad /news/news-detail/<name>
+//                              auf campus-a.at heißt der Pfad /news/news-detail/<name>. Unter dem Text stehen die
+//                              Schlagworte als kleine Schilder (Links auf /tags/tag/<name>), z. B. „Kolumne“
 // Artikeldaten ändern sich kaum und werden in der Datenbank zwischengespeichert, die Liste pro
 // Profil für einige Minuten.
 declare(strict_types=1);
@@ -14,6 +15,7 @@ const ARTIKEL_MAX_SEITEN = 50;
 const ARTIKEL_MAX = 600;
 const ARTIKEL_GLEICHZEITIG = 6;
 const ARTIKEL_LISTE_GUELTIG = 600;   // Sekunden
+const ARTIKEL_SCHLAGWORTE_TAGE = 62; // früher gelesene Artikel ohne Schlagworte: so weit zurück nachlesen
 const ARTIKEL_TIMEOUT = 15;          // Sekunden pro Seite
 const ARTIKEL_ZEITBUDGET = 20;       // Sekunden für Artikelseiten pro Aufruf (Rest beim nächsten Mal)
 
@@ -57,7 +59,18 @@ function liste_parsen(string $html, string $medium = STANDARD_MEDIUM): array
     return ['artikel' => $artikel, 'seiten' => $seiten];
 }
 
-/** Artikelseite: Titel, Datum (JJJJ-MM-TT), Ressort, Region und Kategorie – oder null */
+/** Schlagworte unter dem Text (Links auf /tags/…), ohne die von Artikelvorschlägen und der Fußzeile: „Kolumne, Handy“ */
+function schlagworte_parsen(string $html): string
+{
+    foreach (['news-card', '<footer'] as $ende) {
+        $i = strpos($html, $ende);
+        if ($i !== false) $html = substr($html, 0, $i);
+    }
+    preg_match_all('~<a\b[^>]*href="(?:https?://[^"/]+)?/tags/[^"]*"[^>]*>([\s\S]*?)</a>~', $html, $m);
+    return kuerze(implode(', ', array_unique(array_filter(array_map('html_text', $m[1]), fn ($x) => $x !== ''))), 500);
+}
+
+/** Artikelseite: Titel, Datum (JJJJ-MM-TT), Ressort, Region, Kategorie und Schlagworte – oder null */
 function artikel_parsen(string $html): ?array
 {
     $start = strpos($html, '<article');
@@ -77,6 +90,7 @@ function artikel_parsen(string $html): ?array
         'ressort' => kuerze($kopf[0] ?? '', 100),
         'region' => kuerze($region, 100),
         'kategorie' => kuerze($kategorie, 100),
+        'schlagworte' => schlagworte_parsen(substr($html, $h1)),
     ];
 }
 
@@ -175,7 +189,7 @@ function liste_holen(string $medium, string $profilId, callable $holen, ?array $
 }
 
 /**
- * Alle Artikel eines Profils, neueste zuerst: [{url, medium, titel, datum, ressort, region, kategorie}].
+ * Alle Artikel eines Profils, neueste zuerst: [{url, medium, titel, datum, ressort, region, kategorie, schlagworte}].
  * Beim ersten Mal werden die Artikelseiten gelesen, danach kommen Datum und Kategorie aus der Datenbank.
  * $neu = true: Liste sofort auf neue Artikel prüfen. Wirft, wenn die Seite nicht erreichbar ist.
  */
@@ -200,10 +214,12 @@ function artikel_von_profil(PDO $db, string $profilId, string $medium = STANDARD
         $platz = implode(',', array_fill(0, count($teil), '?'));
         foreach (zeilen($db, "select * from artikel where url in ($platz)", $teil) as $z) $gespeichert[$z['url']] = $z;
     }
+    $nachlesenAb = date('Y-m-d', time() - ARTIKEL_SCHLAGWORTE_TAGE * 86400);
     foreach ($liste as $a) {
         $z = $gespeichert[$a['url']] ?? null;
         if ($z && $z['datum'] !== '') $details[$a['url']] = $z;
-        else $fehlend[] = $a;
+        // vor den Schlagworten gespeichert: neuere Artikel noch einmal lesen (geht es nicht, gelten die alten Angaben)
+        if (!isset($details[$a['url']]) || ($z['schlagworte'] === null && $z['datum'] >= $nachlesenAb)) $fehlend[] = $a;
     }
     if ($fehlend) {
         // einzelne Artikelseite nicht erreichbar: Artikel trotzdem anzeigen, beim nächsten Mal erneut versuchen
@@ -217,7 +233,7 @@ function artikel_von_profil(PDO $db, string $profilId, string $medium = STANDARD
             $d['titel'] = $d['titel'] ?: $a['titel'];
             $d['ressort'] = $d['ressort'] ?: $a['ressort'];
             $neuGelesen[] = ['url' => $a['url'], 'titel' => $d['titel'], 'datum' => $d['datum'], 'ressort' => $d['ressort'],
-                'region' => $d['region'], 'kategorie' => $d['kategorie'], 'geholt_am' => jetzt()];
+                'region' => $d['region'], 'kategorie' => $d['kategorie'], 'schlagworte' => $d['schlagworte'], 'geholt_am' => jetzt()];
             $details[$a['url']] = $d;
         }
         // alle neu gelesenen auf einmal speichern (eine Transaktion statt einer pro Artikel)
@@ -236,6 +252,7 @@ function artikel_von_profil(PDO $db, string $profilId, string $medium = STANDARD
             'ressort' => ($d['ressort'] ?? '') ?: $a['ressort'],
             'region' => $d['region'] ?? '',
             'kategorie' => $d['kategorie'] ?? '',
+            'schlagworte' => $d['schlagworte'] ?? '',
         ];
     }, $liste);
     usort($ergebnis, fn ($x, $y) => strcmp($y['datum'], $x['datum'])); // ohne Datum ans Ende

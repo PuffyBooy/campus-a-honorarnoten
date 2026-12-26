@@ -1,0 +1,108 @@
+// „Mein Monat“ in Spalten: Verteilung, Zähler, Bündel und Vorschlag für Artikel; Umbau der Datenbank mit vorhandenen Daten
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { artikelVorschlag, fortschritt, monatsSpalten, nachArt } from '../public/js/lib/monat.js';
+import { standardAbschnitte } from '../public/js/lib/format.js';
+
+const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
+const mitKolumne = (hat, mehr = {}) => ({ kolumne: { hat, name: '', takt: 'monat', anzahl: 4, ...mehr } });
+const heute = '2026-12-16';
+
+test('Spalten: gesammelt und schon eingereicht, nur der laufende Monat zählt', () => {
+  const liste = [p('beitrag', '2026-12-03'), p('beitrag', '2026-11-20'), p('kolumne', '2026-12-02'), p('redigieren', '2026-12-10', { anzahl: 3 })];
+  const noten = [
+    { nummer: 'A-1', status: 'eingereicht', medium: 'campus-a', positionen: [p('beitrag', '2026-12-01'), p('beitrag', '2026-11-01')] },
+    { nummer: 'A-2', status: 'abgelehnt', medium: 'college', positionen: [p('beitrag', '2026-12-04')] },
+  ];
+  const s = monatsSpalten({ liste, noten, nutzer: mitKolumne(true), heute });
+  assert.deepEqual(s.beitraege.map((x) => [x.veroeffentlichung, x.zaehlt, x.eingereicht]),
+    [['2026-11-20', false, undefined], ['2026-12-01', true, 'A-1'], ['2026-12-03', true, undefined]]);
+  assert.equal(s.beitraege[1].medium, 'campus-a');
+  assert.deepEqual([s.kolumnen.length, s.andere.length], [1, 1]);
+  // ohne Kolumne zählen frühere „Kolumnen“ zu den honorierten Beiträgen
+  assert.deepEqual([monatsSpalten({ liste, noten: [], nutzer: mitKolumne(false), heute })].map((x) => [x.beitraege.length, x.kolumnen.length]), [[3, 0]]);
+});
+
+test('Fortschritt: pro Monat und pro Woche', () => {
+  const e = (...tage) => tage.map((t) => ({ veroeffentlichung: `2026-12-${t}`, zaehlt: true }));
+  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, ziel: 4, felder: [true, true, true, false], text: 'Noch 1 bis Monatsende.' });
+  assert.equal(fortschritt(e('01', '02', '03', '04'), { heute }).text, 'Alles geschafft.');
+  assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 mehr/);
+  const w = fortschritt(e('02', '16'), { heute, takt: 'woche' });
+  assert.deepEqual(w.felder, [true, false, true, false]);
+  assert.equal(w.text, 'Woche 2 ohne Kolumne. Diese Woche ist erledigt.');
+  assert.match(fortschritt(e('02', '09'), { heute, takt: 'woche' }).text, /^Diese Woche fehlt noch eine/);
+  assert.match(fortschritt([], { heute: '2026-12-26', takt: 'woche' }).text, /^Woche 1, 2 und 3 ohne Kolumne/);
+  assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
+});
+
+test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {
+  const video = (art) => p('ausserordentlich', '2026-12-01', { art });
+  assert.equal(nachArt([video('Video'), video('Video')]), null);
+  const g = nachArt([video('Interview'), video('Video'), video('video'), video('Video'), p('redigieren', '2026-12-01')]);
+  assert.deepEqual(g.map((x) => [x.art, x.eintraege.length]), [['Video', 3], ['Interview', 1], ['Redigieren', 1]]);
+});
+
+test('Artikel: Vorschlag aus Schlagwort und Titel', () => {
+  const v = (a, k) => artikelVorschlag({ titel: 'Handys reparieren', schlagworte: '', kategorie: 'Meinung', ressort: 'Wirtschaft', ...a }, mitKolumne(...k).kolumne);
+  assert.equal(v({ schlagworte: 'Handy, Kolumne' }, [true]).kategorie, 'kolumne');
+  assert.equal(v({ schlagworte: 'Kolumne' }, [null]).kategorie, 'kolumne', 'auch wenn noch nicht gefragt wurde');
+  assert.equal(v({ schlagworte: 'Kolumnenstreit' }, [true]).kategorie, 'beitrag');
+  assert.deepEqual(v({ titel: 'Netzblick: Handys' }, [true, { name: 'netzblick' }]).kategorie, 'kolumne');
+  assert.match(v({ titel: 'Netzblick: Handys' }, [true, { name: 'netzblick' }]).hinweis, /Bitte prüfen/);
+  assert.equal(v({}, [true]).kategorie, 'beitrag');
+  assert.equal(v({ schlagworte: 'Kolumne' }, [false]).kategorie, 'beitrag', 'laut Profil keine Kolumne');
+  assert.equal(v({}, [false]).hinweis, '');
+});
+
+test('Abschnitte auf Word und PDF: ohne honorierte Beiträge wie bisher', () => {
+  const titel = (...k) => standardAbschnitte(k.map((x) => p(x, '2026-12-01'))).map((a) => a.titel);
+  assert.deepEqual(titel('ausserordentlich'), ['Kolumnen']);
+  assert.deepEqual(titel('kolumne'), ['Kolumnen']);
+  assert.deepEqual(titel('beitrag'), ['Honorierte Beiträge']);
+  assert.deepEqual(titel('kolumne', 'beitrag'), ['Honorierte Beiträge', 'Kolumnen']);
+});
+
+// Datenbank im Stand vor den Spalten anlegen, eine Leistung hineinschreiben, dann mit dem heutigen Code öffnen
+const UMBAU = `
+require 'server/lib/basis.php'; require 'server/lib/db.php';
+$k = json_decode(getenv('HONORARE_TEST_MYSQL') ?: 'null', true);
+$nutzer = "insert into nutzer (id, email, vorname, nachname, passwort, erstellt_am) values ('n', 'a@example.org', 'A', 'B', 'x', '2026-01-01')";
+$leistung = "insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, anzahl, zurueck_grund)
+  values ('p', 'n', 'kolumne', '', 'Ältere Kolumne', '2026-12-01', 1500, '2026-12-01', 2, 'Betrag prüfen')";
+if ($k) {
+  $name = 'hn_umbau_' . getmypid();
+  $db = new PDO("mysql:host={$k['host']};port=" . ($k['port'] ?? 3306) . ';charset=utf8mb4', $k['benutzer'], $k['passwort'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+  $db->exec("create database $name character set utf8mb4"); $db->exec("use $name");
+  $db->exec('create table schema_version (version int not null)');
+  for ($v = 0; $v < 20; $v++) foreach (array_filter(array_map('trim', explode(';', MYSQL_MIGRATIONEN[$v]))) as $b) $db->exec($b);
+  $db->exec('insert into schema_version values (20)');
+  $ziel = ['typ' => 'mysql', 'name' => $name, 'dauerhaft' => false] + $k;
+} else {
+  $ziel = tempnam(sys_get_temp_dir(), 'umbau');
+  $db = new PDO("sqlite:$ziel", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+  for ($v = 0; $v < 27; $v++) $db->exec(MIGRATIONEN[$v]);
+  $db->exec('pragma user_version = 27');
+}
+$db->exec($nutzer); $db->exec($leistung);
+$neu = oeffne_datenbank($ziel);
+$neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am) values ('b', 'n', 'beitrag', '', 'Neu', '2026-12-02', 1500, '2026-12-02')");
+try { $neu->exec("update positionen set kategorie = 'quatsch' where id = 'b'"); $geprueft = false; } catch (PDOException) { $geprueft = true; }
+$r = ['leistungen' => zeilen($neu, 'select id, kategorie, titel, anzahl, zurueck_grund from positionen order by id'),
+  'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft];
+$neu->exec("delete from nutzer"); $r['rest'] = (int) wert($neu, 'select count(*) from positionen');
+if ($k) $db->exec("drop database $name"); else unlink($ziel);
+echo json_encode($r);`;
+
+test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt', () => {
+  const r = JSON.parse(execFileSync(process.env.HONORARE_PHP || 'php', ['-r', UMBAU], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }));
+  assert.deepEqual(r.leistungen, [
+    { id: 'b', kategorie: 'beitrag', titel: 'Neu', anzahl: 0, zurueck_grund: '' },
+    { id: 'p', kategorie: 'kolumne', titel: 'Ältere Kolumne', anzahl: 2, zurueck_grund: 'Betrag prüfen' },
+  ]);
+  assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
+  assert.ok(r.geprueft, 'unbekannte Kategorien lehnt die Datenbank ab');
+  assert.equal(r.rest, 0, 'Leistungen verschwinden mit dem Konto');
+});

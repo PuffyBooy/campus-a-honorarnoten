@@ -1,7 +1,7 @@
 // Erzeugt die Prämienabrechnung als Word-Datei aus der offiziellen Vorlage
 // (public/vorlage/honorarnote-vorlage.docx). Die Vorlage wird nicht verändert,
 // nur ihre Beispielwerte werden ersetzt und die Tabellenzeilen befüllt.
-import { ausserordentlichePositionen, formatBetragDokument, formatDatum, summe } from './format.js';
+import { ausserordentlichePositionen, formatBetragDokument, formatDatum, standardAbschnitte, summe } from './format.js';
 import { formatIban } from './iban.js';
 import { mediumName } from './campus.js';
 
@@ -98,6 +98,34 @@ function positionsTabelle(tbl, positionen, spalten) {
   zelleSetzen(zellen[zellen.length - 1], formatBetragDokument(summe(positionen)), { fett: true });
 }
 
+const textErsetzen = (el, von, nach) => {
+  for (const t of alle(el, 't')) if (t.textContent.trim() === von) t.textContent = nach;
+};
+
+/**
+ * Die Vorlage hat den Abschnitt „1. Kolumnen“ (Überschrift, Tabelle, Abstand). Für jeden Abschnitt eine Kopie davon,
+ * „Außerordentliche Anerkennungsprämien“ wird entsprechend weitergezählt. Liefert die Tabellen in dieser Reihenfolge.
+ */
+function abschnitteAnlegen(body, abschnitte) {
+  const ueberschrift = kinder(body, 'p').find((p) => text(p).trim() === '1. Kolumnen');
+  const block = [ueberschrift, ueberschrift.nextSibling, ueberschrift.nextSibling.nextSibling];
+  const tabellen = abschnitte.map(({ titel }, i) => {
+    const teile = i === abschnitte.length - 1 ? block : block.map((el) => {
+      const kopie = el.cloneNode(true);
+      idsEntfernen(kopie);
+      body.insertBefore(kopie, ueberschrift);
+      return kopie;
+    });
+    return { teile, titel, nr: i + 1 };
+  });
+  for (const { teile, titel, nr } of tabellen) {
+    textErsetzen(teile[0], '1. Kolumnen', `${nr}. ${titel}`);
+    textErsetzen(teile[1], 'Zwischensumme Kolumnen', `Zwischensumme ${titel}`);
+  }
+  textErsetzen(body, '2. Außerordentliche Anerkennungsprämien', `${abschnitte.length + 1}. Außerordentliche Anerkennungsprämien`);
+  return tabellen.map((t) => t.teile[1]);
+}
+
 /**
  * Befüllt document.xml der Vorlage.
  * @param {string} xml   Inhalt von word/document.xml
@@ -141,7 +169,8 @@ function dokumentBefuellen(xml, note, dom = globalThis) {
   const treffer = alle(doc, 'tc').map((tc) => [tc, text(tc).trim()]).filter(([, t]) => t in werte);
   for (const [tc, t] of treffer) zelleSetzen(tc, werte[t]);
 
-  const kolumnen = note.positionen.filter((p) => p.kategorie === 'kolumne');
+  const abschnitte = standardAbschnitte(note.positionen);
+  const abschnittTabellen = abschnitteAnlegen(body, abschnitte);
   // Redigieren steht bei den außerordentlichen Anerkennungsprämien (Titel mit Anzahl der Texte)
   const ausserord = ausserordentlichePositionen(note.positionen);
   const tabellen = kinder(body, 'tbl');
@@ -152,7 +181,7 @@ function dokumentBefuellen(xml, note, dom = globalThis) {
         (p) => p.titel, (p) => formatDatum(p.veroeffentlichung), (p) => p.vereinbart_mit ?? '',
         (p) => formatBetragDokument(p.betrag)]);
     } else if (kopf.includes('Titel des Beitrags')) {
-      positionsTabelle(tbl, kolumnen, [
+      positionsTabelle(tbl, abschnitte[abschnittTabellen.indexOf(tbl)].positionen, [
         (p) => p.titel, (p) => formatDatum(p.veroeffentlichung), (p) => formatBetragDokument(p.betrag)]);
     } else if (text(tbl).trim().startsWith('Gesamtbetrag')) {
       const zellen = alle(tbl, 'tc');

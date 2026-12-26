@@ -2,6 +2,17 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-26a', datum: '2026-12-26', titel: '„Mein Monat“ in drei Spalten',
+    punkte: [
+      ['autor', 'Honorierte Beiträge, Kolumnen und Andere Beiträge stehen jetzt getrennt nebeneinander. Du siehst sofort, wie viele du schon hast und wie viele noch fehlen. Viele andere Beiträge, etwa Videos, sind nach Art gebündelt.'],
+      ['autor', 'Neu ist die Art „Honorierter Beitrag“ für deine normalen Artikel. Ob du eine Kolumne schreibst und wie oft, gibst du einmal in „Mein Monat“ oder im Profil an.'],
+      ['autor', 'Bei deinen Artikeln erkennt die App den Tag „Kolumne“ und schlägt die Art vor. Mit „Passt“ ist der Artikel gespeichert.'],
+      ['autor', 'Lieber wie bisher? Mit „Zur alten Ansicht“ oben in „Mein Monat“ wechselst du jederzeit hin und her.'],
+      ['admin', 'Unter Einstellungen → Prämiensätze gibt es einen eigenen Satz für honorierte Beiträge. Bis du ihn änderst, gilt der bisherige Satz für Kolumnen.'],
+      ['redigieren', 'Der Redigier-Zähler ist fertig und heißt nicht mehr „Test“.'],
+    ],
+  },
+  {
     id: '2026-12-11a', datum: '2026-12-11', titel: 'Redigier-Zähler: „Redigiert bis“ und Nachträge von Hand', nur: 'redigier_zaehler',
     punkte: [
       ['redigieren', 'Beim Beitrag „Redigieren“ heißt das Datum jetzt „Redigiert bis“. Rechnest du z. B. am 6. alles bis zum 30. ab, zählen die Texte ab dem 1. schon für die nächste Abrechnung.'],

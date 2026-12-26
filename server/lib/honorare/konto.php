@@ -51,12 +51,15 @@ trait HonorareKonto
             $links[$feld] = array_key_exists($feld, $d) ? profil_id_aus_link($d[$feld], $m) : $n['profil'][$feld];
             pruefe($links[$feld] !== null, profil_link_fehler($m));
         }
+        // Kolumne ja/nein: ohne Angabe bleibt es, wie es ist
+        $k = array_key_exists('kolumne', $d) ? kolumne_pruefen($d['kolumne']) : null;
         q($db, 'update nutzer set vorname = ?, nachname = ?, email = ?, strasse = ?, plz_ort = ?,
                 kontoinhaber = ?, iban = ?, bic = ?, campus_profil = ?, campus_a_profil = ? where id = ?', [
             kuerze(tr($d['vorname']), 100), kuerze(tr($d['nachname']), 100), $email, kuerze(tr($d['strasse'] ?? ''), 150),
             kuerze(tr($d['plz_ort'] ?? ''), 100), kuerze(tr($d['kontoinhaber'] ?? ''), 70), iban_normalisieren($d['iban'] ?? ''),
             bic_normalisieren($d['bic'] ?? ''), $links['campus_profil'], $links['campus_a_profil'], $n['id'],
         ]);
+        if ($k) kolumne_speichern($db, $n, $k);
         if ($email !== $n['email']) {
             email_geaendert_melden($db, $n['vorname'], $n['email'], $email);
             $this->log('info', 'konten', "Eigene E-Mail-Adresse geändert: {$n['email']} → $email");
@@ -129,6 +132,19 @@ trait HonorareKonto
         pruefe(preg_match('/^\d{4}-\d{2}-\d{2}[a-z]?$/', s($id)) === 1, 'Ungültiger Eintrag.');
         q($this->db(), 'update nutzer set neuigkeiten_gesehen = ? where id = ?', [s($id), $n['id']]);
         return true;
+    }
+
+    /** „Mein Monat“: Ansicht (Spalten oder die frühere Liste) und eigene Kolumne; nur die Angaben, die dabei sind */
+    public function monatEinstellen(mixed $daten = []): array
+    {
+        $db = $this->db();
+        $n = brauche($this->ctx, 'autor');
+        $d = is_array($daten) ? $daten : [];
+        if (array_key_exists('ansicht', $d)) pruefe(in_array($d['ansicht'], ANSICHTEN, true), 'Diese Ansicht gibt es nicht.');
+        $k = array_key_exists('kolumne', $d) ? kolumne_pruefen($d['kolumne']) : null;
+        if (array_key_exists('ansicht', $d)) q($db, 'update nutzer set ansicht = ? where id = ?', [$d['ansicht'], $n['id']]);
+        if ($k) kolumne_speichern($db, $n, $k);
+        return nutzer_laden($db, $n['id']);
     }
 
     /** Tour für neue Konten beendet oder übersprungen: nicht mehr von selbst zeigen */

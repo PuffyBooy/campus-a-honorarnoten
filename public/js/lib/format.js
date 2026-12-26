@@ -16,6 +16,7 @@ const ART_LABEL = {
 };
 
 export const KATEGORIE_LABEL = {
+  beitrag: 'Honorierter Beitrag',
   kolumne: 'Kolumne',
   ausserordentlich: 'Außerordentliche Anerkennungsprämie',
   redigieren: 'Redigieren',
@@ -158,4 +159,15 @@ export function ausserordentlichePositionen(positionen) {
   return positionen
     .filter((p) => p.kategorie === 'ausserordentlich' || p.kategorie === 'redigieren')
     .map((p) => (p.kategorie === 'redigieren' ? { ...p, titel: redigierText(p), vereinbart_mit: p.vereinbart_mit || '–' } : p));
+}
+
+/**
+ * Abschnitte vor den außerordentlichen Anerkennungsprämien (Word und PDF): Honorierte Beiträge und Kolumnen.
+ * Ohne honorierte Beiträge bleibt es beim Abschnitt „Kolumnen“ – auch leer, wie auf allen früheren Abrechnungen.
+ */
+export function standardAbschnitte(positionen) {
+  const beitraege = { titel: 'Honorierte Beiträge', positionen: positionen.filter((p) => p.kategorie === 'beitrag') };
+  const kolumnen = { titel: 'Kolumnen', positionen: positionen.filter((p) => p.kategorie === 'kolumne') };
+  if (!beitraege.positionen.length) return [kolumnen];
+  return kolumnen.positionen.length ? [beitraege, kolumnen] : [beitraege];
 }

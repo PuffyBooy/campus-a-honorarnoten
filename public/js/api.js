@@ -145,6 +145,7 @@ export const nummerFestlegen = f('nummerFestlegen');
 export const mailStatus = f('mailStatus');
 export const redigiertZaehlen = f('redigiertZaehlen');
 export const begruessungSpeichern = f('begruessungSpeichern');
+export const monatEinstellen = f('monatEinstellen');
 export const tutorialGesehen = f('tutorialGesehen');
 export const redigiertRueckgaengig = f('redigiertRueckgaengig');
 export const redigiertMelden = f('redigiertMelden');

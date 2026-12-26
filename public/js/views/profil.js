@@ -2,6 +2,8 @@
 import { ROLLEN_LABEL, esc, formatZeitpunkt } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';
+import { kolumneBinden, kolumneFelderHtml, kolumneLesen } from '../lib/kolumne.js';
+import { kolumneVon } from '../lib/monat.js';
 import { fehlerText, meldung, mitSperre } from '../lib/ui.js';
 import { bekommt, verfuegbareBenachrichtigungen } from '../lib/benachrichtigungen.js';
 import { downloadBlob } from '../lib/csv.js';
@@ -66,6 +68,11 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
             pflicht: false,
             attrs: `autocomplete="off" spellcheck="false" maxlength="200" placeholder="${esc(MEDIEN[m].basis)}/profil/…"`,
           })).join('')}
+        </fieldset>
+        <fieldset id="p-kolumne">
+          <legend>Kolumne</legend>
+          <p class="hinweis">„Mein Monat“ zählt deine Kolumnen dann in einer eigenen Spalte.</p>
+          ${kolumneFelderHtml(kolumneVon(nutzer))}
         </fieldset>
         <aside class="datenschutz" aria-label="Datenschutzhinweis">
           <strong>Datenschutz:</strong> Adresse und Bankverbindung sieht nur die Buchhaltung, sie dienen nur der Auszahlung. Mehr in der <a href="#/datenschutz">Datenschutzerklärung</a>.
@@ -147,6 +154,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
   form.addEventListener('input', (ev) => ev.target.name && setFehler(ev.target.name, ''));
 
   if (istAutor) {
+    kolumneBinden(form);
     form.iban.addEventListener('blur', () => {
       if (!form.iban.value.trim()) return;
       const f = ibanFehler(form.iban.value);
@@ -159,6 +167,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
     ev.preventDefault();
     setFehler('formular', '');
     const f = {};
+    const kolumne = istAutor ? kolumneLesen(form) : null;
     for (const n of ['vorname', 'nachname', 'strasse', 'plz_ort', 'kontoinhaber']) {
       if (form.elements[n] && !form.elements[n].value.trim()) f[n] = 'Bitte ausfüllen.';
     }
@@ -174,6 +183,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
       if (!MEDIUM_KEYS.some((m) => form.elements[PROFIL_FELD[m]].value.trim())) {
         f[PROFIL_FELD.college] = 'Bitte mindestens einen Profil-Link angeben (campus-a-college.at oder campus-a.at).';
       }
+      Object.assign(f, kolumne.fehler);
     }
     if (Object.keys(f).length) {
       Object.entries(f).forEach(([n, t]) => setFehler(n, t));
@@ -188,6 +198,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
           kontoinhaber: form.kontoinhaber?.value ?? p.kontoinhaber, iban: form.iban?.value ?? p.iban,
           bic: form.bic?.value ?? p.bic,
           ...Object.fromEntries(MEDIUM_KEYS.map((m) => [PROFIL_FELD[m], form.elements[PROFIL_FELD[m]]?.value])),
+          ...(kolumne?.wert ? { kolumne: kolumne.wert } : {}),
         });
         meldung('Profil gespeichert.', 'erfolg');
         if (istAutor && !vollstaendig) navigate('leistungen');

@@ -236,8 +236,8 @@ function honorarnote_nummer(string $vorname, string $nachname, int $jahr, int $l
 
 // ------------------------------------------------------------------ Prämiensätze (honorarsaetze.js)
 
-const SATZ_KATEGORIEN = ['college' => ['kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['kolumne', 'ausserordentlich']];
-const SATZ_STANDARD = ['kolumne' => 15, 'ausserordentlich' => null, 'redigieren' => 2];
+const SATZ_KATEGORIEN = ['college' => ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['beitrag', 'kolumne', 'ausserordentlich']];
+const SATZ_STANDARD = ['beitrag' => 15, 'kolumne' => 15, 'ausserordentlich' => null, 'redigieren' => 2];
 
 function standard_saetze(): array
 {
@@ -267,7 +267,8 @@ function saetze_normalisieren(mixed $saetze = []): array
         $quelle = $flach ? $saetze : ($saetze[$m] ?? null);
         if (!is_array($quelle)) $quelle = $standard[$m];
         foreach (SATZ_KATEGORIEN[$m] as $k) {
-            $satz = satz_pruefen($quelle[$k] ?? null);
+            // Einstellungen von früher ohne eigenen Satz für honorierte Beiträge: es gilt der für Kolumnen
+            $satz = satz_pruefen($k === 'beitrag' && !array_key_exists('beitrag', $quelle) ? ($quelle['kolumne'] ?? null) : ($quelle[$k] ?? null));
             $r[$m][$k] = $k === 'redigieren' && $satz === null ? SATZ_STANDARD['redigieren'] : $satz;
         }
     }
@@ -277,7 +278,7 @@ function saetze_normalisieren(mixed $saetze = []): array
 // ------------------------------------------------------------------ Formatierung (format.js)
 
 const STATUS_LABEL = ['eingereicht' => 'Eingereicht', 'angenommen' => 'Angenommen', 'abgelehnt' => 'Abgelehnt', 'bezahlt' => 'Bezahlt'];
-const KATEGORIE_LABEL = ['kolumne' => 'Kolumne', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
+const KATEGORIE_LABEL = ['beitrag' => 'Honorierter Beitrag', 'kolumne' => 'Kolumne', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
 // Vorlagen für Rückgabegründe der Redaktion (wie public/js/lib/vorlagen.js)
 const STANDARD_RUECKGABE = [
     'Der Artikel ist noch nicht erschienen. Bitte erst nach der Veröffentlichung abrechnen.',

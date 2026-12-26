@@ -1,7 +1,7 @@
 // Prämienabrechnungen als PDF – gleicher Inhalt und Aufbau wie die offizielle Word-Vorlage
 // (public/vorlage/honorarnote-vorlage.docx). Mehrere Noten landen in einer Datei,
 // jede Note beginnt auf einer neuen Seite.
-import { STATUS_LABEL, ausserordentlichePositionen, formatBetragDokument, formatDatum, summe } from './format.js';
+import { STATUS_LABEL, ausserordentlichePositionen, formatBetragDokument, formatDatum, standardAbschnitte, summe } from './format.js';
 import { formatIban } from './iban.js';
 import { ortAusPlzOrt } from './honorarnote-docx.js';
 import { mediumName } from './campus.js';
@@ -184,15 +184,17 @@ function noteSchreiben(d, note) {
   );
   d.absatz('Sehr geehrte Damen und Herren, für folgende Leistungen berechne ich wie vereinbart:', { vor: 14, nach: 8 });
 
-  const kolumnen = note.positionen.filter((p) => p.kategorie === 'kolumne');
   const ausserord = ausserordentlichePositionen(note.positionen);
-  d.absatz('1. Kolumnen', { fett: true, groesse: 11, vor: 4, nach: 4 });
-  d.tabelle(
-    [{ titel: 'Titel des Beitrags', anteil: 0.6 }, { titel: 'Veröffentlichung', anteil: 0.2 }, { titel: 'Betrag in Euro', anteil: 0.2, rechts: true }],
-    kolumnen.map((p) => [p.titel, formatDatum(p.veroeffentlichung), formatBetragDokument(p.betrag)]),
-    ['Zwischensumme Kolumnen', '', formatBetragDokument(summe(kolumnen))],
-  );
-  d.absatz('2. Außerordentliche Anerkennungsprämien', { fett: true, groesse: 11, vor: 12, nach: 4 });
+  const abschnitte = standardAbschnitte(note.positionen);
+  abschnitte.forEach(({ titel, positionen }, i) => {
+    d.absatz(`${i + 1}. ${titel}`, { fett: true, groesse: 11, vor: i ? 12 : 4, nach: 4 });
+    d.tabelle(
+      [{ titel: 'Titel des Beitrags', anteil: 0.6 }, { titel: 'Veröffentlichung', anteil: 0.2 }, { titel: 'Betrag in Euro', anteil: 0.2, rechts: true }],
+      positionen.map((p) => [p.titel, formatDatum(p.veroeffentlichung), formatBetragDokument(p.betrag)]),
+      [`Zwischensumme ${titel}`, '', formatBetragDokument(summe(positionen))],
+    );
+  });
+  d.absatz(`${abschnitte.length + 1}. Außerordentliche Anerkennungsprämien`, { fett: true, groesse: 11, vor: 12, nach: 4 });
   d.tabelle(
     [{ titel: 'Titel des Beitrags', anteil: 0.4 }, { titel: 'Veröffentlichung', anteil: 0.18 },
       { titel: 'Vereinbart mit', anteil: 0.24 }, { titel: 'Betrag in Euro', anteil: 0.18, rechts: true }],

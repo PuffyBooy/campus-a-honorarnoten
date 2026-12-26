@@ -38,7 +38,7 @@ trait HonorareLeistungen
             'vereinbart_mit' => $kat === 'ausserordentlich' ? kuerze(tr($d['vereinbart_mit'] ?? ''), 100) : '',
             'notiz' => kuerze(tr($d['notiz'] ?? ''), 1000),
         ];
-        pruefe(in_array($kat, ['kolumne', 'ausserordentlich', 'redigieren'], true), 'Bitte wählen, ob Kolumne oder außerordentliche Anerkennungsprämie.');
+        pruefe(in_array($kat, ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], true), 'Bitte wählen, ob honorierter Beitrag, Kolumne oder außerordentliche Anerkennungsprämie.');
         if ($istRedigieren) {
             pruefe(darf_redigieren($n), 'Redigieren ist für dein Konto nicht freigeschaltet. Bitte wende dich an den Admin.', 403);
             pruefe($anzahl !== null && floor($anzahl) === $anzahl && $anzahl >= 1 && $anzahl <= 1000, 'Bitte die Anzahl der redigierten Texte angeben (1 bis 1000).');
