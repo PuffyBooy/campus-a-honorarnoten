@@ -2,6 +2,15 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-26b', datum: '2026-12-26', titel: '„Mein Monat“: klarer gezählt',
+    punkte: [
+      ['autor', 'Die große Zahl zeigt, was du schon eingereicht hast. Was erst gesammelt ist, steht grau und gestrichelt daneben.'],
+      ['autor', 'Schon eingereichte Beiträge stehen in jeder Spalte zugeklappt für sich und zählen nicht mehr in die Summe darunter.'],
+      ['autor', 'Honorierte Beiträge siehst du nur, wenn du Redakteur:in bist. Das gibst du einmal in „Mein Monat“ oder im Profil an.'],
+      ['redigieren', 'Fehlt beim Einreichen das Redigieren, fragt die App vorher nach. Du kannst es gleich eintragen oder ohne weitermachen.'],
+    ],
+  },
+  {
     id: '2026-12-26a', datum: '2026-12-26', titel: '„Mein Monat“ in drei Spalten',
     punkte: [
       ['autor', 'Honorierte Beiträge, Kolumnen und Andere Beiträge stehen jetzt getrennt nebeneinander. Du siehst sofort, wie viele du schon hast und wie viele noch fehlen. Viele andere Beiträge, etwa Videos, sind nach Art gebündelt.'],

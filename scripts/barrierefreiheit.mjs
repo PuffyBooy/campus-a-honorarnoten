@@ -58,7 +58,7 @@ const b = await anlegen('Bernd', 'Buchhaltung', 'buchhaltung@beispiel.at', ['buc
 const maria = client();
 // Maria: neue Ansicht mit drei Spalten; Anna unten: alte Ansicht
 await fertigMachen(maria, m.email, m.passwort, {
-  kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
+  redakteur: true, kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
   vorname: 'Maria', nachname: 'Musterfrau', email: m.email, strasse: 'Musterstraße 1/2', plz_ort: '1010 Wien',
   kontoinhaber: 'Maria Musterfrau', iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
   campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,

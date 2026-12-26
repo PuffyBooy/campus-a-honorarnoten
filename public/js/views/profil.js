@@ -2,7 +2,7 @@
 import { ROLLEN_LABEL, esc, formatZeitpunkt } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';
-import { kolumneBinden, kolumneFelderHtml, kolumneLesen } from '../lib/kolumne.js';
+import { kolumneBinden, kolumneFelderHtml, kolumneLesen, redakteurFelderHtml, redakteurLesen } from '../lib/kolumne.js';
 import { kolumneVon } from '../lib/monat.js';
 import { fehlerText, meldung, mitSperre } from '../lib/ui.js';
 import { bekommt, verfuegbareBenachrichtigungen } from '../lib/benachrichtigungen.js';
@@ -70,8 +70,9 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
           })).join('')}
         </fieldset>
         <fieldset id="p-kolumne">
-          <legend>Kolumne</legend>
-          <p class="hinweis">„Mein Monat“ zählt deine Kolumnen dann in einer eigenen Spalte.</p>
+          <legend>Was du schreibst</legend>
+          <p class="hinweis">Danach richtet sich, welche Spalten „Mein Monat“ zeigt.</p>
+          ${redakteurFelderHtml(nutzer.redakteur ?? null)}
           ${kolumneFelderHtml(kolumneVon(nutzer))}
         </fieldset>
         <aside class="datenschutz" aria-label="Datenschutzhinweis">
@@ -168,6 +169,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
     setFehler('formular', '');
     const f = {};
     const kolumne = istAutor ? kolumneLesen(form) : null;
+    const redakteur = redakteurLesen(form);
     for (const n of ['vorname', 'nachname', 'strasse', 'plz_ort', 'kontoinhaber']) {
       if (form.elements[n] && !form.elements[n].value.trim()) f[n] = 'Bitte ausfüllen.';
     }
@@ -198,6 +200,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
           kontoinhaber: form.kontoinhaber?.value ?? p.kontoinhaber, iban: form.iban?.value ?? p.iban,
           bic: form.bic?.value ?? p.bic,
           ...Object.fromEntries(MEDIUM_KEYS.map((m) => [PROFIL_FELD[m], form.elements[PROFIL_FELD[m]]?.value])),
+          ...(redakteur === undefined ? {} : { redakteur }),
           ...(kolumne?.wert ? { kolumne: kolumne.wert } : {}),
         });
         meldung('Profil gespeichert.', 'erfolg');

@@ -1,16 +1,30 @@
 // „Mein Monat“ in Spalten: Beiträge auf Honorierte Beiträge, Kolumnen und Andere verteilen und zählen,
 // außerdem der Vorschlag, was ein Artikel ist. Nur Logik, damit sie sich ohne Browser testen lässt.
-import { artText } from './format.js';
+import { artText, KATEGORIE_LABEL } from './format.js';
 
 export const ZIEL_BEITRAEGE = 4; // honorierte Beiträge pro Monat
 const EINZELN_BIS = 4;           // so viele andere Beiträge stehen einzeln da, ab dann nach Art gebündelt
 
-/** Kolumne laut Profil: { hat: null | true | false, name, takt, anzahl }; null = noch nicht gefragt */
-export const kolumneVon = (nutzer) => nutzer?.kolumne ?? { hat: null, name: '', takt: 'monat', anzahl: 4 };
+/** Angaben aus dem Profil: { redakteur, hat (Kolumne), name, takt, anzahl }; redakteur und hat: null = noch nicht gefragt */
+export const kolumneVon = (nutzer) => ({ hat: null, name: '', takt: 'monat', anzahl: 4, ...nutzer?.kolumne, redakteur: nutzer?.redakteur ?? null });
 
-/** Wer keine Kolumne hat, sammelt „Kolumnen“ von früher bei den honorierten Beiträgen */
-export const spalteVon = (kategorie, hatKolumne) =>
-  (kategorie === 'beitrag' || (kategorie === 'kolumne' && hatKolumne === false) ? 'beitraege' : kategorie === 'kolumne' ? 'kolumnen' : 'andere');
+/** Was in „Mein Monat“ noch zu fragen ist. Wer schon „keine Kolumne“ gesagt hat, schreibt honorierte Beiträge. */
+export const offeneFragen = (k) => ({ redakteur: k.redakteur === null && k.hat !== false, kolumne: k.hat === null });
+
+/**
+ * Honorierte Beiträge haben nur Redakteur:innen, Kolumnen nur, wer eine hat. „Kolumnen“ von früher zählen ohne
+ * Kolumne zu den honorierten Beiträgen. Was in keine der beiden Spalten gehört, steht bei den anderen.
+ */
+export const spalteVon = (kategorie, { redakteur = null, hat = null } = {}) => {
+  if (kategorie === 'kolumne' && hat !== false) return 'kolumnen';
+  return ['beitrag', 'kolumne'].includes(kategorie) && redakteur !== false ? 'beitraege' : 'andere';
+};
+
+/** Die übliche Art für einen Artikel dieser Person, wenn nichts anderes bekannt ist */
+export const standardKategorie = ({ redakteur, hat }) => (redakteur !== false ? 'beitrag' : hat ? 'kolumne' : 'ausserordentlich');
+
+/** Bezeichnung der Art in der Spalte „Andere“ */
+export const andereArt = (p) => (p.kategorie === 'ausserordentlich' ? artText(p) || 'Sonstiges' : KATEGORIE_LABEL[p.kategorie]);
 
 /** Woche im Monat (0–3): 1.–7., 8.–14., 15.–21., ab dem 22. */
 export const wocheVon = (iso) => Math.min(3, Math.floor((Number(iso.slice(8, 10)) - 1) / 7));
@@ -21,12 +35,12 @@ export const wocheVon = (iso) => Math.min(3, Math.floor((Number(iso.slice(8, 10)
  */
 export function monatsSpalten({ liste, noten, nutzer, heute }) {
   const monat = heute.slice(0, 7);
-  const { hat } = kolumneVon(nutzer);
+  const k = kolumneVon(nutzer);
   const spalten = { beitraege: [], kolumnen: [], andere: [] };
   const eingereicht = noten.filter((n) => n.status !== 'abgelehnt').flatMap((n) => n.positionen
     .filter((p) => p.veroeffentlichung.startsWith(monat)).map((p) => ({ ...p, medium: n.medium, eingereicht: n.nummer })));
   for (const p of [...liste, ...eingereicht]) {
-    spalten[spalteVon(p.kategorie, hat)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
+    spalten[spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
   }
   for (const s of Object.values(spalten)) s.sort((a, b) => a.veroeffentlichung.localeCompare(b.veroeffentlichung));
   return spalten;
@@ -66,12 +80,28 @@ export function nachArt(eintraege) {
   if (eintraege.length <= EINZELN_BIS) return null;
   const gruppen = new Map();
   for (const p of eintraege) {
-    const art = p.kategorie === 'redigieren' ? 'Redigieren' : artText(p) || 'Sonstiges';
+    const art = andereArt(p);
     const schluessel = art.toLowerCase();
     if (!gruppen.has(schluessel)) gruppen.set(schluessel, { art, eintraege: [] });
     gruppen.get(schluessel).eintraege.push(p);
   }
   return [...gruppen.values()].sort((a, b) => b.eintraege.length - a.eintraege.length || a.art.localeCompare(b.art, 'de'));
+}
+
+/**
+ * Vor dem Einreichen: Hat jemand, der redigiert, das Redigieren vergessen? Liefert null (nichts zu fragen) oder
+ * { art: 'liegt' } (gesammelt, aber nicht ausgewählt), { art: 'gezaehlt', anzahl } (Texte im Redigier-Zähler)
+ * oder { art: 'nichts' } (diesen Monat noch kein Redigieren abgerechnet).
+ * medien: was gerade eingereicht wird. Redigieren gehört zu campus a college; kommt das noch extra, wird erst dort gefragt.
+ */
+export function redigierenFehlt({ redigiert, medien, auswahl, liste, noten, gezaehlt = 0, heute }) {
+  const istRed = (p) => p.kategorie === 'redigieren';
+  if (!redigiert || auswahl.some(istRed)) return null;
+  if (!medien.includes('college') && liste.some((p) => (p.medium ?? 'college') === 'college')) return null;
+  if (liste.some(istRed)) return { art: 'liegt' };
+  if (gezaehlt > 0) return { art: 'gezaehlt', anzahl: gezaehlt };
+  const schon = noten.some((n) => n.status !== 'abgelehnt' && n.monat === heute.slice(0, 7) && n.positionen.some(istRed));
+  return schon ? null : { art: 'nichts' };
 }
 
 const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
@@ -82,13 +112,14 @@ const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
  */
 export function artikelVorschlag(a, kolumne) {
   const getaggt = [a.schlagworte, a.kategorie, a.ressort].some((x) => String(x ?? '').split(',').some(istKolumnenWort));
+  const standard = standardKategorie(kolumne);
   if (kolumne.hat === false) {
-    return { kategorie: 'beitrag', hinweis: getaggt ? 'Tag „Kolumne“, im Profil steht aber „keine Kolumne“' : '' };
+    return { kategorie: standard, hinweis: getaggt ? 'Tag „Kolumne“, im Profil steht aber „keine Kolumne“' : '' };
   }
   if (getaggt) return { kategorie: 'kolumne', hinweis: 'Tag „Kolumne“ erkannt' };
   const name = kolumne.name.trim().toLowerCase();
   if (name && String(a.titel).toLowerCase().includes(name)) {
     return { kategorie: 'kolumne', hinweis: 'Kein Tag, aber der Titel passt zu deiner Kolumne. Bitte prüfen' };
   }
-  return { kategorie: 'beitrag', hinweis: kolumne.hat ? 'Kein Tag „Kolumne“' : '' };
+  return { kategorie: standard, hinweis: kolumne.hat ? `Kein Tag „Kolumne“${standard === 'kolumne' ? '. Bitte prüfen' : ''}` : '' };
 }

@@ -1177,6 +1177,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .monat-spalten { display: grid; gap: 1rem; margin-bottom: 1rem; }
 @media (min-width: 900px) {
   .monat-spalten { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .monat-spalten.eine { grid-template-columns: minmax(0, 1fr); }
   .monat-spalten.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* ist ein Bündel offen, wächst nur diese Spalte */
   .monat-spalten:has(.buendel[open]) { align-items: start; }
@@ -1243,6 +1244,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .einreichen-mehr { margin-bottom: 0; }
 .kolumne-frage { border: 2px solid var(--kolumne); }
 .kolumne-frage .btn { margin-top: .5rem; }
+.frage { margin: .75rem 0 .35rem; font-weight: 600; }
 @media (min-width: 700px) { .kategorie.kolumne-takt { grid-template-columns: repeat(3, 1fr); } }
 /* Vorschlag bei den eigenen Artikeln */
 .vorschlag { display: inline-block; margin-top: .25rem; padding: .1rem .5rem; border-radius: 6px; font-size: .8rem; background: var(--flaeche-tief); color: var(--text); }

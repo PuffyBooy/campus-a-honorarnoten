@@ -1,15 +1,29 @@
-// „Schreibst du eine Kolumne?“ – dieselben Felder beim Einrichten des Kontos, im Profil und in „Mein Monat“
+// „Bist du Redakteur:in?“ und „Schreibst du eine Kolumne?“ – dieselben Felder beim Einrichten des Kontos, im Profil und in „Mein Monat“
 import { esc } from './format.js';
 
 const fehlerZeile = (name) => `<p class="feldfehler" id="pe-${name}" data-fehler="${name}"></p>`;
 
+const radio = (name, wert, an, titel, text = '') => `
+    <label class="radio"><input type="radio" name="${name}" value="${wert}" ${an ? 'checked' : ''}>
+      <span><strong>${titel}</strong>${text ? `<br><span class="klein">${text}</span>` : ''}</span></label>`;
+
+/** redakteur: true, false oder null (noch nichts angekreuzt) */
+export const redakteurFelderHtml = (redakteur) => `
+    <p class="frage">Bist du Redakteur:in?</p>
+    <div class="kategorie" role="radiogroup" aria-label="Bist du Redakteur:in?">
+      ${radio('redakteur', 'ja', redakteur === true, 'Ja, ich bin Redakteur:in', 'Du hast honorierte Beiträge, 4 im Monat')}
+      ${radio('redakteur', 'nein', redakteur === false, 'Nein', 'z. B. weil du nur eine Kolumne schreibst')}
+    </div>
+    ${fehlerZeile('redakteur')}`;
+
+/** true, false oder undefined (nichts angekreuzt oder nicht gefragt) */
+export const redakteurLesen = (form) => ({ ja: true, nein: false })[form.elements.redakteur?.value];
+
 /** k: { hat, name, takt, anzahl } vom Konto; hat = null: noch nichts angekreuzt */
 export function kolumneFelderHtml(k) {
   const wahl = k.takt === 'woche' ? 'woche' : k.anzahl === 4 ? 'monat' : 'zahl';
-  const radio = (name, wert, an, titel, text = '') => `
-    <label class="radio"><input type="radio" name="${name}" value="${wert}" ${an ? 'checked' : ''}>
-      <span><strong>${titel}</strong>${text ? `<br><span class="klein">${text}</span>` : ''}</span></label>`;
   return `
+    <p class="frage">Schreibst du eine Kolumne?</p>
     <div class="kategorie" role="radiogroup" aria-label="Schreibst du eine Kolumne?">
       ${radio('kolumne_hat', 'ja', k.hat === true, 'Ja, ich habe eine Kolumne')}
       ${radio('kolumne_hat', 'nein', k.hat === false, 'Nein, keine Kolumne', 'Lässt sich im Profil jederzeit ändern')}
@@ -44,7 +58,7 @@ export function kolumneBinden(form) {
 
 /** Angaben lesen: { wert } fürs Speichern (undefined = nichts angekreuzt) und { fehler: { feld: text } } */
 export function kolumneLesen(form) {
-  const hat = form.elements.kolumne_hat.value;
+  const hat = form.elements.kolumne_hat?.value;
   if (!hat) return { fehler: {} };
   if (hat === 'nein') return { wert: { hat: false }, fehler: {} };
   const wahl = form.elements.kolumne_takt.value;

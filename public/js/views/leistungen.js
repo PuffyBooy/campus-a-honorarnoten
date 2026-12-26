@@ -10,8 +10,8 @@ import {
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { artikelVorschlag, kolumneVon } from '../lib/monat.js';
-import { kolumneBinden, kolumneLesen } from '../lib/kolumne.js';
+import { artikelVorschlag, kolumneVon, offeneFragen, redigierenFehlt, standardKategorie } from '../lib/monat.js';
+import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
 import { buendelMerken, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
@@ -62,7 +62,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -135,14 +135,17 @@ const redigierBetrag = (anzahl, saetze) => Math.round((Number(anzahl) || 0) * (s
  */
 function wiederkehrende(noten, nutzer) {
   const seit = new Date(Date.now() - 92 * 86400000).toISOString().slice(0, 7);
-  const ohneKolumne = kolumneVon(nutzer).hat === false;
+  const k = kolumneVon(nutzer);
+  // Kategorien, die es laut Profil nicht (mehr) gibt, durch die übliche Art ersetzen
+  const fehlt = { beitrag: k.redakteur === false, kolumne: k.hat === false };
   const gesehen = new Set();
   const liste = [];
   const sortiert = noten.filter((n) => n.status !== 'abgelehnt' && n.monat >= seit).sort((a, b) => b.eingereicht_am.localeCompare(a.eingereicht_am));
   for (const n of sortiert) {
     for (const p of n.positionen) {
       if (p.kategorie === 'redigieren' && !darfRedigieren(nutzer)) continue;
-      const v = { ...p, medium: mediumOder(n.medium), kategorie: ohneKolumne && p.kategorie === 'kolumne' ? 'beitrag' : p.kategorie };
+      if (fehlt[p.kategorie] && standardKategorie(k) === 'ausserordentlich') continue;
+      const v = { ...p, medium: mediumOder(n.medium), kategorie: fehlt[p.kategorie] ? standardKategorie(k) : p.kategorie };
       const schluessel = [v.medium, v.kategorie, v.art, v.kolumnenart, v.vereinbart_mit].join('|');
       if (gesehen.has(schluessel)) continue;
       gesehen.add(schluessel);
@@ -157,7 +160,8 @@ const vorlageText = (v) => [KATEGORIE_LABEL[v.kategorie], v.kategorie === 'redig
 
 function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
   const saetze = einstellungen.honorarsaetze;
-  const kat = p?.kategorie ?? 'beitrag';
+  const kolumne = kolumneVon(nutzer);
+  const kat = p?.kategorie ?? standardKategorie(kolumne);
   const red = kat === 'redigieren';
   const medien = waehlbareMedien(nutzer, p);
   const medium = p ? mediumOder(p.medium) : medien[0];
@@ -187,9 +191,10 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       </div>
       <fieldset class="kategorie">
         <legend class="sr-only">Kategorie</legend>
+        ${kolumne.redakteur !== false || kat === 'beitrag' ? `
         <label class="radio"><input type="radio" name="kategorie" value="beitrag" ${kat === 'beitrag' ? 'checked' : ''}>
-          <span><strong>Honorierter Beitrag</strong><br><span class="klein">Dein normaler Artikel, zum Standardsatz</span></span></label>
-        ${kolumneVon(nutzer).hat !== false || kat === 'kolumne' ? `
+          <span><strong>Honorierter Beitrag</strong><br><span class="klein">Dein normaler Artikel, zum Standardsatz</span></span></label>` : ''}
+        ${kolumne.hat !== false || kat === 'kolumne' ? `
         <label class="radio"><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
           <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
@@ -445,15 +450,18 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     frage.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       frage.querySelectorAll('[data-fehler]').forEach((f) => { f.textContent = ''; });
+      const offen = offeneFragen(kolumne);
+      const redakteur = redakteurLesen(frage);
       const { wert, fehler: f } = kolumneLesen(frage);
-      if (!wert && !Object.keys(f).length) f.kolumne_hat = 'Bitte Ja oder Nein wählen.';
+      if (offen.redakteur && redakteur === undefined) f.redakteur = 'Bitte Ja oder Nein wählen.';
+      if (offen.kolumne && !wert && !f.kolumne_anzahl) f.kolumne_hat = 'Bitte Ja oder Nein wählen.';
       if (Object.keys(f).length) {
         Object.entries(f).forEach(([n, t]) => zeigen(n, t));
         return;
       }
       await mitSperre(frage.querySelector('[type=submit]'), async () => {
         try {
-          await store.monatEinstellen({ kolumne: wert });
+          await store.monatEinstellen({ ...(offen.redakteur ? { redakteur } : {}), ...(offen.kolumne ? { kolumne: wert } : {}) });
           meldung('Gespeichert. Ändern kannst du es jederzeit im Profil.', 'erfolg');
           neuLaden();
         } catch (e) {
@@ -522,19 +530,19 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
 
   // ---- Redigier-Zähler: gezählte Texte seit der letzten Abrechnung als Redigier-Leistung ins Formular übernehmen
   const zaehlerKarte = el.querySelector('#zaehler');
+  const zaehlungUebernehmen = (st) => {
+    form.kategorie.value = 'redigieren';
+    auswahlAnpassen();
+    form.anzahl.value = st.anzahl;
+    form.veroeffentlichung.value = heuteIso(); // gezählt bis heute – ab morgen zählt der Zähler für die nächste Abrechnung
+    form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
+    if (!form.titel.value.trim()) form.titel.value = redigierTitel(st);
+    fehler('anzahl', '');
+    zumFormular(form.anzahl);
+    meldung(`${st.anzahl} gezählte Texte übernommen – bitte prüfen und speichern.`);
+  };
   const zaehler = zaehlerKarte ? zaehlerBinden(zaehlerKarte, {
-    store, stand: zaehlStand, nutzerId: nutzer.id,
-    uebernehmen: (st) => {
-      form.kategorie.value = 'redigieren';
-      auswahlAnpassen();
-      form.anzahl.value = st.anzahl;
-      form.veroeffentlichung.value = heuteIso(); // gezählt bis heute – ab morgen zählt der Zähler für die nächste Abrechnung
-      form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
-      if (!form.titel.value.trim()) form.titel.value = redigierTitel(st);
-      fehler('anzahl', '');
-      zumFormular(form.anzahl);
-      meldung(`${st.anzahl} gezählte Texte übernommen – bitte prüfen und speichern.`);
-    },
+    store, stand: zaehlStand, nutzerId: nutzer.id, uebernehmen: zaehlungUebernehmen,
   }) : null;
   // Kategorie Redigieren gewählt und noch keine Anzahl: gezählte Texte vorschlagen
   form.addEventListener('change', (ev) => {
@@ -657,7 +665,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (!a) return;
     const { kategorie } = artikelVorschlag(a, kolumne);
     const satz = satzFuer(saetze, a.medium, kategorie);
-    if (passt && a.datum && satz != null) {
+    if (passt && a.datum && satz != null && kategorie !== 'ausserordentlich') {
       mitSperre(passt, () => direktUebernehmen(a, kategorie, satz));
       return;
     }
@@ -672,7 +680,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     artikelSetzen(a.url, a.medium);
     ['titel', 'veroeffentlichung', 'formular'].forEach((n) => fehler(n, ''));
     zumFormular(form.titel);
-    meldung(passt ? 'Hier fehlt noch das Datum oder der Betrag. Bitte ergänzen und speichern.' : 'Artikel übernommen – bitte prüfen und speichern.');
+    meldung(passt ? 'Hier fehlt noch etwas, z. B. Datum, Art oder Betrag. Bitte ergänzen und speichern.' : 'Artikel übernommen – bitte prüfen und speichern.');
   });
   artikelLaden();
 
@@ -754,6 +762,44 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   });
   if (spalten && bearbeite) zumFormular(form.titel);
   abrechnungen.addEventListener('click', listenKlick);
+  /** Vor dem Einreichen nachfragen, wenn das Redigieren fehlt; false = zuerst das Redigieren eintragen */
+  async function redigierenGeklaert(karten) {
+    const ids = karten.flatMap((k) => gewaehlt(k));
+    const stand = zaehler?.stand() ?? zaehlStand;
+    const fehlt = redigierenFehlt({
+      redigiert: darfRedigieren(nutzer), medien: karten.map((k) => k.dataset.medium), auswahl: liste.filter((p) => ids.includes(p.id)),
+      liste, noten: meineNoten, gezaehlt: stand?.anzahl, heute,
+    });
+    if (!fehlt) return true;
+    const mitnehmen = await bestaetigen({
+      titel: 'Ohne Redigieren einreichen?',
+      html: `<p>${{
+        liegt: 'Du hast Redigieren gesammelt, aber nicht ausgewählt. Es bleibt sonst für eine spätere Abrechnung liegen.',
+        gezaehlt: `Dein Redigier-Zähler steht bei <strong>${esc(anzahlText(fehlt.anzahl, 'Text', 'Texten'))}</strong>, in dieser Abrechnung ist aber kein Redigieren dabei.`,
+        nichts: 'In dieser Abrechnung ist kein Redigieren dabei. Hast du diesen Monat etwas redigiert?',
+      }[fehlt.art]}</p>`,
+      ja: fehlt.art === 'liegt' ? 'Redigieren mit einreichen' : 'Redigieren eintragen',
+      nein: 'Ohne Redigieren weiter',
+    });
+    if (!mitnehmen) return true;
+    if (fehlt.art === 'liegt') {
+      const red = liste.filter((p) => p.kategorie === 'redigieren').map((p) => p.id);
+      abrechnungen.querySelectorAll('[name=pos]').forEach((c) => {
+        if (!red.includes(c.value)) return;
+        c.checked = true;
+        c.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      return true;
+    }
+    if (fehlt.art === 'gezaehlt') {
+      zaehlungUebernehmen(stand);
+    } else {
+      form.kategorie.value = 'redigieren';
+      auswahlAnpassen();
+      zumFormular(form.anzahl);
+    }
+    return false;
+  }
   async function listenKlick(ev) {
     const b = ev.target.closest('[data-bearbeiten]');
     const l = ev.target.closest('[data-loeschen]');
@@ -776,8 +822,10 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       if (bearbeiteId === p.id) bearbeiteId = null;
       neuLaden();
     } else if (beide) {
+      const karten = Array.from(abrechnungen.querySelectorAll('section[data-medium]'));
+      if (!await redigierenGeklaert(karten)) return;
       // je Medium die ausgewählten Leistungen; Medien ohne Auswahl bleiben liegen
-      const teile = Array.from(abrechnungen.querySelectorAll('section[data-medium]'))
+      const teile = karten
         .map((karte) => ({ medium: karte.dataset.medium, ids: gewaehlt(karte) }))
         .filter((t) => t.ids.length)
         .map((t) => ({ ...t, auswahl: liste.filter((p) => t.ids.includes(p.id)) }));
@@ -820,6 +868,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     } else if (a) {
       const karte = a.closest('[data-medium]');
       const medium = karte.dataset.medium;
+      if (!await redigierenGeklaert([karte])) return;
       const ids = gewaehlt(karte);
       const auswahl = liste.filter((p) => ids.includes(p.id));
       const schon = diesenMonat.some((n) => mediumOder(n.medium) === medium);

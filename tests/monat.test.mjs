@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, monatsSpalten, nachArt, nachStand } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
 
@@ -39,6 +39,48 @@ test('Schon Eingereichtes steht für sich und zählt nicht in die Summe', () => 
   assert.ok(spalte.indexOf('A-7') > spalte.indexOf('schon eingereicht'), 'steht nur im zugeklappten Teil');
   assert.match(spalte, /<strong>1<\/strong> <span class="zahl-gesammelt">\+3<\/span> diesen Monat/);
   assert.match(html, /<span>Zusammen<\/span>/, 'Spalten ohne Eingereichtes wie bisher');
+});
+
+test('Honorierte Beiträge nur für Redakteur:innen', () => {
+  const liste = [p('beitrag', '2026-12-03'), p('kolumne', '2026-12-02'), p('redigieren', '2026-12-10', { anzahl: 3 })];
+  const spalten = (redakteur, hat) => {
+    const nutzer = { redakteur, ...mitKolumne(hat) };
+    const html = spaltenHtml({ liste, noten: [], nutzer, heute, mitMedium: false, bearbeiteId: null });
+    const s = monatsSpalten({ liste, noten: [], nutzer, heute });
+    return [[...html.matchAll(/<h2 id="spalte-(\w+)"/g)].map((m) => m[1]).join(), [s.beitraege, s.kolumnen, s.andere].map((x) => x.length).join(), /id="kolumne-frage"/.test(html)];
+  };
+  assert.deepEqual(spalten(true, true), ['beitraege,kolumnen,andere', '1,1,1', false]);
+  assert.deepEqual(spalten(true, false), ['beitraege,andere', '2,0,1', false]);
+  // nur eine Kolumne: keine Spalte für honorierte Beiträge, schon Gesammeltes geht nicht verloren
+  assert.deepEqual(spalten(false, true), ['kolumnen,andere', '0,1,2', false]);
+  assert.deepEqual(spalten(false, false), ['andere', '0,0,3', false]);
+  // noch nicht gefragt: alles sichtbar wie bisher, mit Frage; „keine Kolumne“ von früher heißt Redakteur:in
+  assert.deepEqual(spalten(null, true), ['beitraege,kolumnen,andere', '1,1,1', true]);
+  assert.deepEqual(spalten(null, false), ['beitraege,andere', '2,0,1', false]);
+  const v = (redakteur, hat, a = {}) => artikelVorschlag({ titel: 'X', ...a }, kolumneVon({ redakteur, ...mitKolumne(hat) }));
+  assert.deepEqual(v(false, true), { kategorie: 'kolumne', hinweis: 'Kein Tag „Kolumne“. Bitte prüfen' });
+  assert.equal(v(false, false).kategorie, 'ausserordentlich');
+  assert.equal(v(true, true).kategorie, 'beitrag');
+});
+
+test('Vor dem Einreichen: fehlt das Redigieren?', () => {
+  const artikel = p('beitrag', '2026-12-03', { medium: 'college' });
+  const red = p('redigieren', '2026-12-10', { medium: 'college' });
+  const f = (mehr) => redigierenFehlt({ redigiert: true, medien: ['college'], auswahl: [artikel], liste: [artikel], noten: [], heute, ...mehr });
+  assert.deepEqual(f({}), { art: 'nichts' });
+  assert.deepEqual(f({ gezaehlt: 12 }), { art: 'gezaehlt', anzahl: 12 });
+  assert.deepEqual(f({ liste: [artikel, red], gezaehlt: 12 }), { art: 'liegt' });
+  assert.equal(f({ redigiert: false, gezaehlt: 12 }), null, 'wer nicht redigiert, wird nie gefragt');
+  assert.equal(f({ liste: [artikel, red], auswahl: [artikel, red] }), null);
+  // diesen Monat schon abgerechnet: nur fragen, wenn der Zähler wieder etwas hat; Zurückgegebenes zählt nicht
+  const noten = (status) => [{ monat: '2026-12', status, positionen: [red] }];
+  assert.equal(f({ noten: noten('eingereicht') }), null);
+  assert.deepEqual(f({ noten: noten('eingereicht'), gezaehlt: 3 }), { art: 'gezaehlt', anzahl: 3 });
+  assert.deepEqual(f({ noten: noten('abgelehnt') }), { art: 'nichts' });
+  // campus a zuerst: gefragt wird erst bei campus a college, außer es gibt dort nichts
+  const a = p('beitrag', '2026-12-04', { medium: 'campus-a' });
+  assert.equal(f({ medien: ['campus-a'], auswahl: [a], liste: [a, artikel] }), null);
+  assert.deepEqual(f({ medien: ['campus-a'], auswahl: [a], liste: [a] }), { art: 'nichts' });
 });
 
 test('Fortschritt: pro Monat und pro Woche', () => {
