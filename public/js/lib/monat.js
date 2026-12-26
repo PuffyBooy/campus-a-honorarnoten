@@ -49,10 +49,7 @@ export function monatsSpalten({ liste, noten, nutzer, heute }) {
 /** Was noch einzureichen ist, getrennt von dem, was schon in einer Abrechnung steckt */
 export const nachStand = (eintraege) => ({ offen: eintraege.filter((p) => !p.eingereicht), eingereicht: eintraege.filter((p) => p.eingereicht) });
 
-/**
- * Wie viele sind geschafft? { anzahl, ziel, felder: [bool …] für den Balken, text }. Das Ziel ist ein Mindestwert:
- * Mehr geht immer (z. B. Sonderkolumnen), jeder zusätzliche Beitrag bekommt ein eigenes Feld nach den ausgemachten.
- */
+/** Wie viele sind geschafft? { anzahl, ziel, felder: [bool …] für den Balken, text } */
 export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', heute }) {
   const gezaehlt = eintraege.filter((p) => p.zaehlt);
   const anzahl = gezaehlt.length;
@@ -67,8 +64,8 @@ export function fortschritt(eintraege, { ziel = ZIEL_BEITRAEGE, takt = 'monat', 
     return { anzahl, ziel: 4, felder: wochen, text: teile.filter(Boolean).join(' ') };
   }
   const offen = ziel - anzahl;
-  const text = offen > 0 ? `Noch ${offen} bis Monatsende.` : offen === 0 ? 'Alles geschafft.' : `Alles geschafft, ${-offen} zusätzlich.`;
-  return { anzahl, ziel, felder: Array.from({ length: Math.max(ziel, anzahl) }, (_, i) => i < anzahl), text };
+  const text = offen > 0 ? `Noch ${offen} bis Monatsende.` : offen === 0 ? 'Alles geschafft.' : `Alles geschafft, ${-offen} mehr als ausgemacht.`;
+  return { anzahl, ziel, felder: Array.from({ length: ziel }, (_, i) => i < anzahl), text };
 }
 
 /** Andere Beiträge bündeln: wenige einzeln, viele nach Art („6 × Video“): [{ art, eintraege }] oder null */

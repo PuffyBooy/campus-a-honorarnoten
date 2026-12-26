@@ -34,17 +34,16 @@ function fuss(art, { offen, eingereicht }, opt) {
     <p class="spalte-summe"><span>${eingereicht.length ? 'Noch nicht eingereicht' : 'Zusammen'}</span> <strong>${esc(formatEuro(summe(offen)))}</strong></p>`;
 }
 
-function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategorie, opt, hinweis = '' }) {
+function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategorie, opt }) {
   const nach = nachStand(eintraege);
   return `<section class="karte monat-spalte spalte-${art}" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">${titel}</h2>
     <p class="klein spalte-unter">${untertitel}</p>
-    <p class="spalte-zahl"><strong>${stand.anzahl}</strong> ${stand.anzahl > stand.ziel ? `mindestens ${stand.ziel} ausgemacht` : `von mindestens ${stand.ziel}`}</p>
-    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((voll, i) => `<span${voll ? ` class="voll${i >= stand.ziel ? ' extra' : ''}"` : ''}></span>`).join('')}</div>
+    <p class="spalte-zahl"><strong>${stand.anzahl}</strong> von ${stand.ziel}</p>
+    <div class="spalte-balken" aria-hidden="true">${stand.felder.map((voll) => `<span${voll ? ' class="voll"' : ''}></span>`).join('')}</div>
     <p class="spalte-stand">${esc(stand.text)}</p>
     <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
     <button type="button" class="kachel-neu" data-neu="${kategorie}">＋ ${knopf}</button>
-    ${hinweis ? `<p class="klein spalte-hinweis">${hinweis}</p>` : ''}
     ${fuss(art, nach, opt)}
   </section>`;
 }
@@ -95,7 +94,7 @@ function andereSpalte(eintraege, optionen) {
     : `<ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>`;
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-andere">
     <h2 id="spalte-andere">Andere Beiträge</h2>
-    <p class="klein spalte-unter">Videos, Interviews, Redigieren …</p>
+    <p class="klein spalte-unter">Videos, Interviews, Autotests, Redigieren …</p>
     <p class="spalte-zahl"><strong>${eintraege.filter((p) => p.zaehlt).length}</strong> diesen Monat</p>
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
     ${inhalt}
@@ -135,11 +134,10 @@ export function spaltenHtml({ liste, noten, nutzer, heute, mitMedium, bearbeiteI
       ${mini('andere', 'Andere', s.andere.filter((p) => p.zaehlt).length)}
     </ul>
     <div class="monat-spalten${[' eine', ' zwei', ''][mitBeitraegen + mitKolumnen]}" id="monat-spalten">
-      ${mitBeitraegen ? spalte({ art: 'beitraege', titel: 'Honorierte Beiträge', untertitel: 'Für Redakteur:innen, mindestens 4 im Monat', eintraege: s.beitraege, stand: b,
+      ${mitBeitraegen ? spalte({ art: 'beitraege', titel: 'Honorierte Beiträge', untertitel: 'Für Redakteur:innen, 4 im Monat', eintraege: s.beitraege, stand: b,
         knopf: 'Honorierten Beitrag hinzufügen', kategorie: 'beitrag', opt }) : ''}
       ${mitKolumnen ? spalte({ art: 'kolumnen', titel: 'Kolumnen', eintraege: s.kolumnen, stand: k, knopf: 'Kolumne hinzufügen', kategorie: 'kolumne', opt,
-        hinweis: 'Sonderkolumnen kommen auch hier dazu, mehr geht immer.',
-        untertitel: `${kolumne.name ? `„${esc(kolumne.name)}“, ` : ''}${kolumne.takt === 'woche' ? 'mindestens 1 pro Woche' : `mindestens ${kolumne.anzahl} im Monat`} · <a href="#/profil">ändern</a>` }) : ''}
+        untertitel: `${kolumne.name ? `„${esc(kolumne.name)}“, ` : ''}${kolumne.takt === 'woche' ? '1 pro Woche' : `${kolumne.anzahl} im Monat`} · <a href="#/profil">ändern</a>` }) : ''}
       ${andereSpalte(s.andere, opt)}
     </div>`;
 }

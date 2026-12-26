@@ -99,15 +99,13 @@ test('Fortschritt: pro Monat und pro Woche', () => {
   const e = (...tage) => tage.map((t) => ({ veroeffentlichung: `2026-12-${t}`, zaehlt: true }));
   assert.deepEqual(fortschritt(e('01', '02', '03'), { heute }), { anzahl: 3, ziel: 4, felder: [true, true, true, false], text: 'Noch 1 bis Monatsende.' });
   assert.equal(fortschritt(e('01', '02', '03', '04'), { heute }).text, 'Alles geschafft.');
-  assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 zusätzlich/);
+  assert.match(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).text, /1 mehr/);
   const w = fortschritt(e('02', '16'), { heute, takt: 'woche' });
   assert.deepEqual(w.felder, [true, false, true, false]);
   assert.equal(w.text, 'Woche 2 ohne Kolumne. Diese Woche ist erledigt.');
   assert.match(fortschritt(e('02', '09'), { heute, takt: 'woche' }).text, /^Diese Woche fehlt noch eine/);
   assert.match(fortschritt([], { heute: '2026-12-26', takt: 'woche' }).text, /^Woche 1, 2 und 3 ohne Kolumne/);
   assert.deepEqual(fortschritt(e('31'), { heute: '2026-12-31', takt: 'woche' }).felder, [false, false, false, true]);
-  // mehr als ausgemacht, z. B. Sonderkolumnen: eigene Felder nach dem Ziel
-  assert.deepEqual(fortschritt(e('01', '02', '03'), { heute, ziel: 2 }).felder, [true, true, true]);
 });
 
 test('Andere Beiträge: wenige einzeln, viele nach Art gebündelt', () => {

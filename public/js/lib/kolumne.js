@@ -11,7 +11,7 @@ const radio = (name, wert, an, titel, text = '') => `
 export const redakteurFelderHtml = (redakteur) => `
     <p class="frage">Bist du Redakteur:in?</p>
     <div class="kategorie" role="radiogroup" aria-label="Bist du Redakteur:in?">
-      ${radio('redakteur', 'ja', redakteur === true, 'Ja, ich bin Redakteur:in', 'Du hast honorierte Beiträge, mindestens 4 im Monat')}
+      ${radio('redakteur', 'ja', redakteur === true, 'Ja, ich bin Redakteur:in', 'Du hast honorierte Beiträge, 4 im Monat')}
       ${radio('redakteur', 'nein', redakteur === false, 'Nein', 'z. B. weil du nur eine Kolumne schreibst')}
     </div>
     ${fehlerZeile('redakteur')}`;
@@ -36,12 +36,12 @@ export function kolumneFelderHtml(k) {
         <p class="hinweis">Damit erkennt die App deine Kolumne auch, wenn der Tag „Kolumne“ fehlt.</p>
       </div>
       <div class="kategorie kolumne-takt" role="radiogroup" aria-label="Wie oft ist ausgemacht?">
-        ${radio('kolumne_takt', 'monat', wahl === 'monat', 'Mindestens 4 im Monat')}
-        ${radio('kolumne_takt', 'woche', wahl === 'woche', 'Mindestens 1 pro Woche')}
+        ${radio('kolumne_takt', 'monat', wahl === 'monat', '4 im Monat')}
+        ${radio('kolumne_takt', 'woche', wahl === 'woche', '1 pro Woche')}
         ${radio('kolumne_takt', 'zahl', wahl === 'zahl', 'Anders ausgemacht')}
       </div>
       <div class="feld" data-kolumne-zahl ${wahl === 'zahl' ? '' : 'hidden'}>
-        <label for="kolumne-anzahl">Mindestens so viele Kolumnen pro Monat</label>
+        <label for="kolumne-anzahl">Kolumnen pro Monat</label>
         <input id="kolumne-anzahl" name="kolumne_anzahl" type="number" inputmode="numeric" min="1" max="31" value="${esc(k.anzahl)}">
         ${fehlerZeile('kolumne_anzahl')}
       </div>

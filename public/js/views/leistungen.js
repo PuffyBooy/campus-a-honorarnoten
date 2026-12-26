@@ -199,7 +199,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
           <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
           <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Video, Interview oder
-            Reportage, vorher mit der Redaktion vereinbart</span></span></label>
+            eine unregelmäßige Kolumne (z. B. Autotest), vorher mit der Redaktion vereinbart</span></span></label>
         ${redigierenMoeglich ? `
         <label class="radio"><input type="radio" name="kategorie" value="redigieren" ${red ? 'checked' : ''}>
           <span><strong>Redigieren</strong><br><span class="klein">campus a college · ${esc(formatEuro(satzFuer(saetze, 'college', 'redigieren')))} pro Text</span></span></label>` : ''}
@@ -229,7 +229,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       <div class="zeile">
         <div class="feld" id="l-art-feld" ${kat === 'ausserordentlich' ? '' : 'hidden'}>
           <label for="l-art">Art der Anerkennungsprämie <span class="pflicht" aria-hidden="true">*</span></label>
-          <input id="l-art" name="art" maxlength="100" autocomplete="off" placeholder="z. B. Interview, Reportage, Fotostrecke"
+          <input id="l-art" name="art" maxlength="100" autocomplete="off" placeholder="z. B. Interview, Reportage, Autotest"
                  value="${esc(p ? artText(p) : '')}">
           <p class="feldfehler" data-fehler="art"></p>
         </div>
