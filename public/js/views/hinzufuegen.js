@@ -11,7 +11,8 @@ const SCHERE = '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><
 export const KACHELN = {
   beitrag: { name: 'Honorierter Beitrag', kategorie: 'beitrag', medium: 'college', bild: '<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>' },
   kolumne: { name: 'Kolumne', kategorie: 'kolumne', medium: 'college', bild: '<path d="M20 4C12 4 7 9 6 18M4 21l2-3M6 18c7 0 12-4 14-14M10 13h5"/>' },
-  text: { name: 'Text', kategorie: 'text', medium: 'campus-a', bild: '<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>' },
+  text: { name: 'Faktentext', kategorie: 'text', medium: 'campus-a', bild: '<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>' },
+  meinung: { name: 'Meinungstext', kategorie: 'meinung', medium: 'campus-a', bild: '<path d="M4 4h16v12H11l-5 5v-5H4zM8 8.5h8M8 12h5"/>' },
   dreh: { name: 'Social-Media-Dreh', kategorie: 'dreh', medium: 'campus-a', bild: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><circle cx="12" cy="11" r="2.5"/><path d="M11 19h2"/>' },
   schnitt: { name: 'Social-Media-Schnitt', kategorie: 'schnitt', medium: 'campus-a', bild: SCHERE },
   video: { name: 'Video', kategorie: 'ausserordentlich', art: 'Video', bild: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>' },
@@ -90,8 +91,8 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
   const direkt = (a, kategorie) => Boolean(a.datum) && kategorie !== 'ausserordentlich' && satzFuer(saetze, a.medium, kategorie) != null;
   const stand = (a) => {
     if (!gewaehlt.has(a.url)) {
-      const { kategorie } = artikelVorschlag(a, kolumne);
-      gewaehlt.set(a.url, { kategorie, an: istNeu(a, heute) && direkt(a, kategorie) && (!filter.kategorie || filter.kategorie === kategorie) });
+      const { kategorie, unsicher, hinweis } = artikelVorschlag(a, kolumne);
+      gewaehlt.set(a.url, { kategorie, pruefen: unsicher ? hinweis : '', an: !unsicher && istNeu(a, heute) && direkt(a, kategorie) && (!filter.kategorie || filter.kategorie === kategorie) });
     }
     return gewaehlt.get(a.url);
   };
@@ -100,15 +101,15 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
 
   function zeile(a) {
     const s = stand(a);
-    const farbe = { beitrag: 'beitraege', kolumne: 'kolumnen', text: 'texte' }[s.kategorie] ?? 'andere';
-    const arten = a.medium === 'campus-a' ? ['text'] : [
+    const farbe = { beitrag: 'beitraege', kolumne: 'kolumnen', text: 'texte', meinung: 'meinung' }[s.kategorie] ?? 'andere';
+    const arten = a.medium === 'campus-a' ? ['text', 'meinung'] : [
       ...(kolumne.redakteur !== false || s.kategorie === 'beitrag' ? ['beitrag'] : []), ...(kolumne.hat !== false || s.kategorie === 'kolumne' ? ['kolumne'] : [])];
     const geht = direkt(a, s.kategorie);
     const nr = daten.artikel.indexOf(a);
     return `<li class="hinzu-artikel spalte-${farbe}${s.an ? ' an' : ''}">
       ${geht ? `<input type="checkbox" id="hinzu-a-${nr}" data-artikel="${nr}" ${s.an ? 'checked' : ''}>` : '<span></span>'}
       <span class="hinzu-text"><label for="hinzu-a-${nr}">${esc(a.titel)}</label>
-        <span class="klein">${a.datum ? formatDatum(a.datum) : 'Datum unbekannt'} · ${artikelLink(a.url, 'ansehen', '', a.medium)}</span></span>
+        <span class="klein">${a.datum ? formatDatum(a.datum) : 'Datum unbekannt'} · ${artikelLink(a.url, 'ansehen', '', a.medium)}</span>${s.pruefen ? `<span class="klein hinzu-pruefen">${esc(s.pruefen)}</span>` : ''}</span>
       ${geht ? `<select data-art="${nr}" aria-label="Art von ${esc(a.titel)}">
           ${arten.map((k) => `<option value="${k}" ${k === s.kategorie ? 'selected' : ''}>${KACHELN[k].name}</option>`).join('')}
           <option value="andere">Etwas anderes …</option></select>
@@ -264,14 +265,14 @@ export function gefundenZeichnen(el, daten, { kolumne, saetze, heute }) {
   for (const box of el.querySelectorAll('[data-gefunden]')) {
     const { zeigen = [], mehr = 0 } = neu[box.dataset.gefunden] ?? {};
     box.innerHTML = zeigen.length ? `<p class="gefunden-titel">Neu gefunden</p>
-      ${zeigen.map(({ a, kategorie }) => {
+      ${zeigen.map(({ a, kategorie, pruefen }) => {
         const nr = daten.artikel.indexOf(a);
         const satz = satzFuer(saetze, a.medium, kategorie);
         const direkt = satz != null && kategorie !== 'ausserordentlich';
         return `<div class="kachel kachel-gefunden">
           <span class="kachel-titel">${artikelLink(a.url, a.titel, 'artikel-titel', a.medium)}</span>
           <span class="kachel-betrag">${direkt ? esc(formatEuro(satz)) : ''}</span>
-          <span class="klein kachel-zusatz">${formatDatum(a.datum)}</span>
+          <span class="klein kachel-zusatz">${formatDatum(a.datum)}${pruefen ? `<br>${esc(pruefen)}` : ''}</span>
           <span class="kachel-aktionen">
             <button type="button" class="btn btn-klein btn-primaer" ${direkt ? 'data-passt' : 'data-uebernehmen'}="${nr}" aria-label="${esc(a.titel)} hinzufügen">Hinzufügen${direkt ? '' : ' …'}</button>
             ${direkt ? `<button type="button" class="link-knopf" data-uebernehmen="${nr}" aria-label="${esc(a.titel)}: andere Art wählen">Andere Art …</button>` : ''}</span>

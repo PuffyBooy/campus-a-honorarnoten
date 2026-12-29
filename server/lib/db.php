@@ -503,6 +503,37 @@ const MIGRATIONEN = [
     create index positionen_autor on positionen(autor_id);
     create index positionen_artikel on positionen(artikel_url);
     SQL,
+    // v32: Meinungstexte (campus a master) haben einen eigenen Satz
+    <<<'SQL'
+    create table positionen_neu (
+      id                text primary key,
+      autor_id          text not null references nutzer(id) on delete cascade,
+      kategorie         text not null check (kategorie in ('beitrag', 'kolumne', 'text', 'meinung', 'dreh', 'schnitt', 'ausserordentlich', 'redigieren')),
+      art               text not null,
+      titel             text not null,
+      veroeffentlichung text not null,
+      ausgabe           text not null default '',
+      vereinbart_mit    text not null default '',
+      betrag_cent       integer not null check (betrag_cent > 0),
+      notiz             text not null default '',
+      erstellt_am       text not null,
+      geaendert_am      text,
+      kolumnenart       text not null default '',
+      artikel_url       text not null default '',
+      medium            text not null default 'college',
+      anzahl            integer not null default 0,
+      zurueck_nummer    text not null default '',
+      zurueck_grund     text not null default ''
+    );
+    insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund)
+      select id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund from positionen;
+    drop table positionen;
+    alter table positionen_neu rename to positionen;
+    create index positionen_autor on positionen(autor_id);
+    create index positionen_artikel on positionen(artikel_url);
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -986,6 +1017,42 @@ const MYSQL_MIGRATIONEN = [
       index positionen_artikel (artikel_url),
       foreign key (autor_id) references nutzer(id) on delete cascade,
       check (kategorie in ('beitrag', 'kolumne', 'text', 'dreh', 'schnitt', 'ausserordentlich', 'redigieren')),
+      check (betrag_cent > 0)
+    ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+    insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund)
+      select id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,
+        notiz, erstellt_am, geaendert_am, kolumnenart, artikel_url, medium, anzahl, zurueck_nummer, zurueck_grund from positionen;
+    rename table positionen to positionen_alt, positionen_neu to positionen;
+    drop table positionen_alt;
+    SQL,
+    // v27 = SQLite-Version 32: Meinungstexte (Umbau wie bei v21)
+    <<<'SQL'
+    drop table if exists positionen_neu;
+    drop table if exists positionen_alt;
+    create table positionen_neu (
+      id                varchar(36) not null primary key,
+      autor_id          varchar(36) not null,
+      kategorie         varchar(20) not null,
+      art               varchar(100) not null,
+      titel             varchar(200) not null,
+      veroeffentlichung varchar(10) not null,
+      ausgabe           varchar(100) not null default '',
+      vereinbart_mit    varchar(100) not null default '',
+      betrag_cent       int not null,
+      notiz             varchar(1000) not null default '',
+      erstellt_am       varchar(30) not null,
+      geaendert_am      varchar(30) null,
+      kolumnenart       varchar(100) not null default '',
+      artikel_url       varchar(320) not null default '',
+      medium            varchar(20) not null default 'college',
+      anzahl            int not null default 0,
+      zurueck_nummer    varchar(255) not null default '',
+      zurueck_grund     varchar(1000) not null default '',
+      index positionen_autor (autor_id),
+      index positionen_artikel (artikel_url),
+      foreign key (autor_id) references nutzer(id) on delete cascade,
+      check (kategorie in ('beitrag', 'kolumne', 'text', 'meinung', 'dreh', 'schnitt', 'ausserordentlich', 'redigieren')),
       check (betrag_cent > 0)
     ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
     insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,

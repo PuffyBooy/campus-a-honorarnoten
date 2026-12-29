@@ -1194,7 +1194,7 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 }
 :root[data-darstellung="dunkel"] { --kolumne: #b3a5ee; --kolumne-hell: #2a2444; --kolumne-text: #cdc3f5; --andere: #a9b6b1; }
 .spalte-beitraege, .spalte-texte { --spalte: var(--marke); --spalte-hell: var(--marke-hell); --spalte-text: var(--marke-dunkel); }
-.spalte-kolumnen { --spalte: var(--kolumne); --spalte-hell: var(--kolumne-hell); --spalte-text: var(--kolumne-text); }
+.spalte-kolumnen, .spalte-meinung { --spalte: var(--kolumne); --spalte-hell: var(--kolumne-hell); --spalte-text: var(--kolumne-text); }
 .spalte-andere, .spalte-andere-master { --spalte: var(--andere); --spalte-hell: var(--flaeche-tief); --spalte-text: var(--text); }
 .kopf-knoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
 .monat-spalten { display: grid; gap: 1rem; margin-bottom: 1rem; }
@@ -1309,6 +1309,7 @@ fieldset > .hinweis + .kategorie { margin-top: .6rem; }
 .hinzu-artikel { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: .3rem .75rem; align-items: center; padding: .65rem .8rem; border-radius: 12px; background: var(--flaeche-leise); }
 .hinzu-artikel.an { background: var(--spalte-hell); }
 .hinzu-artikel input { width: 20px; height: 20px; margin: 0; accent-color: var(--marke); }
+.hinzu-pruefen { display: block; }
 .hinzu-text label { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .hinzu-artikel .klein { color: inherit; }
 .hinzu-artikel select { width: auto; min-height: 40px; padding-block: .25rem; border-radius: 99px; font-size: .88rem; font-weight: 600; color: var(--spalte-text); }

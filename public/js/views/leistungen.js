@@ -63,7 +63,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Faktentext', meinung: 'als Meinungstext', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -174,7 +174,7 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
   const kachel = kachelVon(kat, p ? artText(p) : '');
   const kacheln = [
     kolumne.redakteur !== false || kat === 'beitrag' ? 'beitrag' : '', kolumne.hat !== false || kat === 'kolumne' ? 'kolumne' : '',
-    ...(medien.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'videoschnitt', redigierenMoeglich ? 'redigieren' : '', 'anderes',
+    ...(medien.includes('campus-a') ? ['text', 'meinung', 'dreh', 'schnitt'] : []), 'video', 'videoschnitt', redigierenMoeglich ? 'redigieren' : '', 'anderes',
   ].filter((k) => k && (KACHELN[k].medium !== 'college' || medien.includes('college')));
   return `
     <form id="l-form" novalidate>
@@ -397,7 +397,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   // Kolumnen haben immer einen Artikel und stehen darum nicht dabei (im Formular gibt es sie weiter)
   const college = medienListe.includes('college');
   const ohneArtikel = [
-    ...(college && kolumne.redakteur !== false ? ['beitrag'] : []), ...(medienListe.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []),
+    ...(college && kolumne.redakteur !== false ? ['beitrag'] : []), ...(medienListe.includes('campus-a') ? ['text', 'meinung', 'dreh', 'schnitt'] : []),
     'video', ...(college ? ['videoschnitt'] : []), ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
   const fenster = spalten ? fensterHtml({
     titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel,
@@ -861,7 +861,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     }
     const { neu: kategorie, neuMedium: medium } = neu.dataset;
     // honorierte Beiträge, Kolumnen und Texte haben meist einen Artikel: zuerst die Auswahl. Alles andere gleich ins Formular.
-    if (['beitrag', 'kolumne', 'text'].includes(kategorie) && artikelVerknuepft) {
+    if (['beitrag', 'kolumne', 'text', 'meinung'].includes(kategorie) && artikelVerknuepft) {
       hinzu.wahl({ medium, kategorie });
       return;
     }

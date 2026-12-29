@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-29d', datum: '2026-12-29', titel: 'campus a master: Faktentexte und Meinungstexte',
+    punkte: [
+      ['autor', 'Bei campus a master gibt es für Faktentexte und Meinungstexte jetzt verschiedene Beträge. Die App liest von der Webseite ab, was es ist, du bestätigst nur noch.'],
+      ['autor', 'Hast du dort heute schon einen Meinungstext gesammelt, tipp bitte auf „Bearbeiten“ und wähl „Meinungstext“.'],
+      ['admin', 'Die Sätze stehen unter Einstellungen → Prämiensätze: 30 € pro Faktentext und 15 € pro Meinungstext.'],
+    ],
+  },
+  {
     id: '2026-12-29c', datum: '2026-12-29', titel: 'Beitrag hinzufügen: einfacher und schöner',
     punkte: [
       ['autor', 'Neue Artikel der letzten 7 Tage stehen gestrichelt gleich in der passenden Spalte. Ein Tipp auf „Hinzufügen“ genügt.'],

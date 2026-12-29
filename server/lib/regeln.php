@@ -242,8 +242,8 @@ function honorarnote_nummer(string $vorname, string $nachname, int $jahr, int $l
 
 // ------------------------------------------------------------------ Prämiensätze (honorarsaetze.js)
 
-const SATZ_KATEGORIEN = ['college' => ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['text', 'dreh', 'schnitt', 'ausserordentlich']];
-const SATZ_STANDARD = ['beitrag' => 15, 'kolumne' => 15, 'text' => 30, 'dreh' => 20, 'schnitt' => 30, 'ausserordentlich' => null, 'redigieren' => 2];
+const SATZ_KATEGORIEN = ['college' => ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['text', 'meinung', 'dreh', 'schnitt', 'ausserordentlich']];
+const SATZ_STANDARD = ['beitrag' => 15, 'kolumne' => 15, 'text' => 30, 'meinung' => 15, 'dreh' => 20, 'schnitt' => 30, 'ausserordentlich' => null, 'redigieren' => 2];
 
 function standard_saetze(): array
 {
@@ -286,7 +286,7 @@ function saetze_normalisieren(mixed $saetze = []): array
 // ------------------------------------------------------------------ Formatierung (format.js)
 
 const STATUS_LABEL = ['eingereicht' => 'Eingereicht', 'angenommen' => 'Angenommen', 'abgelehnt' => 'Abgelehnt', 'bezahlt' => 'Bezahlt'];
-const KATEGORIE_LABEL = ['beitrag' => 'Honorierter Beitrag', 'kolumne' => 'Kolumne', 'text' => 'Text', 'dreh' => 'Social-Media-Dreh', 'schnitt' => 'Social-Media-Schnitt', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
+const KATEGORIE_LABEL = ['beitrag' => 'Honorierter Beitrag', 'kolumne' => 'Kolumne', 'text' => 'Faktentext', 'meinung' => 'Meinungstext', 'dreh' => 'Social-Media-Dreh', 'schnitt' => 'Social-Media-Schnitt', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
 // Vorlagen für Rückgabegründe der Redaktion (wie public/js/lib/vorlagen.js)
 const STANDARD_RUECKGABE = [
     'Der Artikel ist noch nicht erschienen. Bitte erst nach der Veröffentlichung abrechnen.',
