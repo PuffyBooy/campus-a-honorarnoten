@@ -14,11 +14,11 @@ const MEDIEN = [
         'artikel' => '~^https://www\.campus-a-college\.at/news/detail/[a-z0-9-]{1,250}$~',
     ],
     'campus-a' => [
-        'name' => 'campus a',
-        'seite' => 'campus-a.at',
-        'basis' => 'https://campus-a.at',
-        'profilLink' => '~^(?:https?://)?(?:www\.)?campus-a\.at/profil/([0-9a-fA-F]+)/?(?:[?#].*)?$~',
-        'artikel' => '~^https://campus-a\.at/news/news-detail/[a-z0-9-]{1,250}$~',
+        'name' => 'campus a master',
+        'seite' => 'campus-a-master.at',
+        'basis' => 'https://campus-a-master.at',
+        'profilLink' => '~^(?:https?://)?(?:www\.)?campus-a(?:-master)?\.at/profil/([0-9a-fA-F]+)/?(?:[?#].*)?$~',
+        'artikel' => '~^https://campus-a(?:-master)?\.at/news/news-detail/[a-z0-9-]{1,250}$~',
     ],
 ];
 const MEDIUM_KEYS = ['college', 'campus-a'];
@@ -76,6 +76,12 @@ function medium_von_artikel(mixed $url): ?string
         if (preg_match(MEDIEN[$m]['artikel'], $u)) return $m;
     }
     return null;
+}
+
+/** Artikel-Adresse, wie sie gespeichert wird: campus-a.at (bis Ende 2026) heißt jetzt campus-a-master.at */
+function artikel_adresse(mixed $url): string
+{
+    return preg_replace('~^https://campus-a\.at/~', MEDIEN['campus-a']['basis'] . '/', tr($url));
 }
 
 // ------------------------------------------------------------------ Konto (konto.js)

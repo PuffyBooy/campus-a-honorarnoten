@@ -2,6 +2,13 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-29a', datum: '2026-12-29', titel: 'campus a heißt jetzt campus a master',
+    punkte: [
+      ['', 'In der App, in E-Mails und in den Abrechnungen steht jetzt „campus a master“. Deine Beiträge, Abrechnungen und Prämiensätze bleiben, wie sie sind.'],
+      ['autor', 'Die Artikel kommen jetzt von campus-a-master.at. Dein Profil-Link gilt weiter, du musst nichts ändern.'],
+    ],
+  },
+  {
     id: '2026-12-26c', datum: '2026-12-26', titel: 'Redaktion: nach Art gruppiert prüfen',
     punkte: [
       ['redaktion', 'Die Beiträge einer Abrechnung stehen jetzt in Gruppen: Honorierte Beiträge, Kolumnen und Andere, jede mit Summe und Prüfstand.'],

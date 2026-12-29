@@ -1,6 +1,6 @@
 // Konto einrichten: Pflicht beim ersten Anmelden mit dem Startpasswort.
 // Alle legen ein eigenes Passwort fest; Autor:innen tragen außerdem Adresse, Bankverbindung und
-// mindestens einen Profil-Link (campus-a-college.at und/oder campus-a.at) ein. Vorher geht nichts anderes.
+// mindestens einen Profil-Link (campus-a-college.at und/oder campus-a-master.at) ein. Vorher geht nichts anderes.
 import { esc } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';

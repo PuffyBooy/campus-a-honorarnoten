@@ -52,8 +52,8 @@ export const artikelSeite = ({ titel, ressort, region, kategorie, datum, schlagw
   <div class="news-card-body"><a href="/tags/tag/vorschlag">Vorschlag</a></div>
   <footer><a href="/tags/tag/fusszeile">Fußzeile</a></footer></body></html>`;
 
-// campus-a.at: eigenes Profil, Artikel unter /news/news-detail/
-const CAMPUS_A = 'https://campus-a.at';
+// campus-a-master.at: eigenes Profil, Artikel unter /news/news-detail/
+const CAMPUS_A = 'https://campus-a-master.at';
 export const CAMPUS_A_PROFIL = '0eb9253511e3f774dab6';
 export const campusAListe = `<!DOCTYPE html><html><body><div id="newsSection">
   ${karte('das-geschaeft-mit-universitaets-rankings', 'Das Geschäft mit Universitäts-Rankings', 'Wissenschaft', 'news-detail')}

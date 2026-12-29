@@ -102,7 +102,7 @@ function artikelKarteHtml(daten, kolumne) {
   if (daten.fehler) return `<p class="fehlerbox" role="alert">${esc(daten.fehler)}</p><button type="button" class="link-knopf" id="artikel-neu">Erneut versuchen</button>`;
   if (!daten.verknuepft) {
     return `<p class="klein">Trag im <a href="#/profil">Profil</a> den Link zu deiner Autor:innen-Seite auf campus-a-college.at
-      oder campus-a.at ein. Dann erscheinen hier alle deine Artikel und du übernimmst sie mit einem Klick.</p>`;
+      oder campus-a-master.at ein. Dann erscheinen hier alle deine Artikel und du übernimmst sie mit einem Klick.</p>`;
   }
   const offen = daten.artikel.filter((a) => !a.erfasst).length;
   const medien = daten.medien ?? [];
@@ -597,7 +597,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     });
   });
 
-  // ---- Artikel von campus-a-college.at und campus-a.at
+  // ---- Artikel von campus-a-college.at und campus-a-master.at
   const artikelAnzeige = el.querySelector('#l-artikel');
   let artikelMedium = bearbeite ? mediumOder(bearbeite.medium) : null;
   function artikelSetzen(url, medium = form.medium.value) {

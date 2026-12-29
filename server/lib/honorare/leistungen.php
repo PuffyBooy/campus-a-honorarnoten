@@ -30,7 +30,7 @@ trait HonorareLeistungen
             'art' => $kat === 'ausserordentlich' ? art_normalisieren($d['art'] ?? '') : '',
             'kolumnenart' => $istKolumne ? art_normalisieren($d['kolumnenart'] ?? '') : '',
             'titel' => kuerze(tr($d['titel'] ?? '') ?: ($istRedigieren && $anzahl !== null ? 'Redigieren (' . text_anzahl($anzahl) . ')' : ''), 200),
-            'artikel_url' => $istRedigieren ? '' : tr($d['artikel_url'] ?? ''),
+            'artikel_url' => $istRedigieren ? '' : artikel_adresse($d['artikel_url'] ?? ''),
             // ohne Angabe: das (erste) Medium mit Profil-Link
             'medium' => $istRedigieren ? 'college' : ($d['medium'] ?? (verbundene_medien($n['profil'])[0] ?? 'college')),
             'veroeffentlichung' => s($d['veroeffentlichung'] ?? ''),
@@ -46,7 +46,7 @@ trait HonorareLeistungen
         $anzahl = (int) $anzahl;
         pruefe(!leer($p['titel']), 'Bitte den Titel des Beitrags angeben.');
         if ($kat === 'ausserordentlich') pruefe(!leer($p['art']), 'Bitte die Art der Anerkennungsprämie angeben.');
-        pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a.');
+        pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a master.');
         // nur Medien mit Profil-Link (Redigieren: Rolle vom Admin, immer campus a college); eine ältere Leistung darf ihr Medium behalten
         $id = isset($d['id']) && $d['id'] !== '' && $d['id'] !== null ? s($d['id']) : null;
         $bisher = $id ? wert($db, 'select medium from positionen where id = ? and autor_id = ?', [$id, $n['id']]) : false;

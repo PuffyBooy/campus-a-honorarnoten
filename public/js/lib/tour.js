@@ -21,7 +21,7 @@ function schritteFuer(nutzer) {
         text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '
           + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },
       { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
-        text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a.at (über den Profil-Link). '
+        text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a-master.at (über den Profil-Link). '
           + 'Die App erkennt Kolumnen am Tag „Kolumne“ und schlägt die Art vor. Mit „Passt“ ist der Artikel gespeichert – kein Abtippen. '
           + 'Alles ohne Online-Artikel, etwa Redigieren, erfasst du unten unter „von Hand erfassen“.' },
       { route: 'leistungen', ziel: '#abrechnungen', titel: 'Einmal im Monat einreichen',
@@ -44,7 +44,7 @@ function schritteFuer(nutzer) {
   }
   if (r.includes('redaktion') || r.includes('admin')) {
     s.push(
-      { route: 'redaktion', ziel: '.medium-schalter', titel: 'Redaktion: campus a oder college',
+      { route: 'redaktion', ziel: '.medium-schalter', titel: 'Redaktion: campus a master oder college',
         text: 'Oben wählst du, für welches Medium du prüfst. Die Zahl zeigt, wie viele Abrechnungen dort auf dich warten.' },
       { route: 'redaktion', ziel: 'main nav.reiter', titel: 'Was zu tun ist',
         text: '„Zu prüfen“ zeigt neue Abrechnungen. Eine antippen: die Prüfansicht zeigt alle Beiträge mit Artikel-Links. '

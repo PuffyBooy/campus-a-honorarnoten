@@ -143,8 +143,8 @@ const UMBAU = `
 require 'server/lib/basis.php'; require 'server/lib/db.php';
 $k = json_decode(getenv('HONORARE_TEST_MYSQL') ?: 'null', true);
 $nutzer = "insert into nutzer (id, email, vorname, nachname, passwort, erstellt_am) values ('n', 'a@example.org', 'A', 'B', 'x', '2026-01-01')";
-$leistung = "insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, anzahl, zurueck_grund)
-  values ('p', 'n', 'kolumne', '', 'Ältere Kolumne', '2026-12-01', 1500, '2026-12-01', 2, 'Betrag prüfen')";
+$leistung = "insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, anzahl, zurueck_grund, artikel_url, medium)
+  values ('p', 'n', 'kolumne', '', 'Ältere Kolumne', '2026-12-01', 1500, '2026-12-01', 2, 'Betrag prüfen', 'https://campus-a.at/news/news-detail/x-y', 'campus-a')";
 if ($k) {
   $name = 'hn_umbau_' . getmypid();
   $db = new PDO("mysql:host={$k['host']};port=" . ($k['port'] ?? 3306) . ';charset=utf8mb4', $k['benutzer'], $k['passwort'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -160,11 +160,13 @@ if ($k) {
   $db->exec('pragma user_version = 27');
 }
 $db->exec($nutzer); $db->exec($leistung);
+$db->exec("insert into artikel_listen (schluessel, zeit, artikel) values ('campus-a:abc', 1, '[{\\"url\\":\\"https://campus-a.at/news/news-detail/x-y\\"}]')");
 $neu = oeffne_datenbank($ziel);
 $neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am) values ('b', 'n', 'beitrag', '', 'Neu', '2026-12-02', 1500, '2026-12-02')");
 try { $neu->exec("update positionen set kategorie = 'quatsch' where id = 'b'"); $geprueft = false; } catch (PDOException) { $geprueft = true; }
 $r = ['leistungen' => zeilen($neu, 'select id, kategorie, titel, anzahl, zurueck_grund from positionen order by id'),
-  'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft];
+  'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft,
+  'url' => wert($neu, "select artikel_url from positionen where id = 'p'"), 'liste' => json_decode(wert($neu, 'select artikel from artikel_listen'), true)];
 $neu->exec("delete from nutzer"); $r['rest'] = (int) wert($neu, 'select count(*) from positionen');
 if ($k) $db->exec("drop database $name"); else unlink($ziel);
 echo json_encode($r);`;
@@ -176,6 +178,9 @@ test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt
     { id: 'p', kategorie: 'kolumne', titel: 'Ältere Kolumne', anzahl: 2, zurueck_grund: 'Betrag prüfen' },
   ]);
   assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
+  // campus-a.at heißt jetzt campus-a-master.at: gespeicherte Adressen ziehen mit
+  assert.equal(r.url, 'https://campus-a-master.at/news/news-detail/x-y');
+  assert.deepEqual(r.liste, [{ url: r.url }]);
   assert.ok(r.geprueft, 'unbekannte Kategorien lehnt die Datenbank ab');
   assert.equal(r.rest, 0, 'Leistungen verschwinden mit dem Konto');
 });

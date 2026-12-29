@@ -113,30 +113,32 @@ test('Artikel eines Profils: beim Aktualisieren nur neue Artikel nachladen (Serv
   }
 });
 
-test('Zwei Medien: Profil-Links und Artikel-Adressen von campus-a.at', async () => {
+test('Zwei Medien: Profil-Links und Artikel-Adressen von campus-a-master.at', async () => {
   const { mediumVonArtikel, mediumName, mediumOder } = await import('../public/js/lib/campus.js');
   const id = '0eb9253511e3f774dab6';
-  assert.equal(profilIdAusLink(`https://campus-a.at/profil/${id}`, 'campus-a'), id);
-  assert.equal(profilIdAusLink(`www.campus-a.at/profil/${id}`, 'campus-a'), id);
-  assert.equal(profilIdAusLink(`https://campus-a.at/profil/${id}`, 'college'), null, 'Link der anderen Seite');
+  assert.equal(profilIdAusLink(`https://campus-a-master.at/profil/${id}`, 'campus-a'), id);
+  assert.equal(profilIdAusLink(`www.campus-a-master.at/profil/${id}`, 'campus-a'), id);
+  assert.equal(profilIdAusLink(`https://campus-a.at/profil/${id}`, 'campus-a'), id, 'alte Adresse gilt weiter');
+  assert.equal(mediumVonArtikel('https://campus-a.at/news/news-detail/x-y'), 'campus-a', 'alte Adresse gilt weiter');
+  assert.equal(profilIdAusLink(`https://campus-a-master.at/profil/${id}`, 'college'), null, 'Link der anderen Seite');
   assert.equal(profilIdAusLink(`https://www.campus-a-college.at/profil/${id}`, 'campus-a'), null);
-  assert.equal(profilLink(id, 'campus-a'), `https://campus-a.at/profil/${id}`);
-  assert.equal(mediumVonArtikel('https://campus-a.at/news/news-detail/x-y'), 'campus-a');
+  assert.equal(profilLink(id, 'campus-a'), `https://campus-a-master.at/profil/${id}`);
+  assert.equal(mediumVonArtikel('https://campus-a-master.at/news/news-detail/x-y'), 'campus-a');
   assert.equal(mediumVonArtikel('https://www.campus-a-college.at/news/detail/x-y'), 'college');
-  assert.equal(mediumVonArtikel('https://campus-a.at/news/detail/x-y'), null);
-  assert.equal(artikelSuche('A B', 'campus-a'), 'https://campus-a.at/suchergebnisse?tx_solr%5Bq%5D=A%20B');
-  assert.match(titelLink('', 'X', 'artikel-titel', 'campus-a'), /href="https:\/\/campus-a\.at\/suchergebnisse/);
-  assert.match(artikelLink('https://campus-a.at/news/news-detail/x-y', 'X', '', 'campus-a'), /href="https:\/\/campus-a\.at\/news\/news-detail\/x-y"/);
-  assert.equal(mediumName('campus-a'), 'campus a');
+  assert.equal(mediumVonArtikel('https://campus-a-master.at/news/detail/x-y'), null);
+  assert.equal(artikelSuche('A B', 'campus-a'), 'https://campus-a-master.at/suchergebnisse?tx_solr%5Bq%5D=A%20B');
+  assert.match(titelLink('', 'X', 'artikel-titel', 'campus-a'), /href="https:\/\/campus-a-master\.at\/suchergebnisse/);
+  assert.match(artikelLink('https://campus-a-master.at/news/news-detail/x-y', 'X', '', 'campus-a'), /href="https:\/\/campus-a-master\.at\/news\/news-detail\/x-y"/);
+  assert.equal(mediumName('campus-a'), 'campus a master');
   assert.equal(mediumName(undefined), 'campus a college', 'ältere Einträge ohne Medium');
   assert.equal(mediumOder('quatsch'), 'college');
 });
 
-test('Artikelliste von campus-a.at auslesen (/news/news-detail/)', async () => {
+test('Artikelliste von campus-a-master.at auslesen (/news/news-detail/)', async () => {
   const { campusAListe } = await import('./campus-fixtures.mjs');
   const listeParsen = (html, medium) => php('liste_parsen', html, medium);
   assert.deepEqual(listeParsen(campusAListe, 'campus-a').artikel, [{
-    url: 'https://campus-a.at/news/news-detail/das-geschaeft-mit-universitaets-rankings',
+    url: 'https://campus-a-master.at/news/news-detail/das-geschaeft-mit-universitaets-rankings',
     titel: 'Das Geschäft mit Universitäts-Rankings', ressort: 'Wissenschaft',
   }]);
   assert.deepEqual(listeParsen(campusAListe, 'college').artikel, [], 'Adressen der anderen Seite zählen nicht');

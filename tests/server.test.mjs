@@ -819,12 +819,15 @@ test('campus a und campus a college: Artikel beider Seiten, getrennte Prämienab
   assert.deepEqual(medien, ['campus-a']);
   assert.deepEqual(artikel.map((a) => [a.medium, a.titel, a.datum]), [['campus-a', 'Das Geschäft mit Universitäts-Rankings', '2026-09-11']]);
   const url = artikel[0].url;
-  assert.equal(url, 'https://campus-a.at/news/news-detail/das-geschaeft-mit-universitaets-rankings');
+  assert.equal(url, 'https://campus-a-master.at/news/news-detail/das-geschaeft-mit-universitaets-rankings');
 
   const basis = { kategorie: 'kolumne', titel: 'Rankings', veroeffentlichung: '2026-09-11', betrag: 15 };
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'college', artikel_url: url })).fehler, /campus-a-college\.at/, 'Artikel passt nicht zum Medium');
-  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'zeitung' })).fehler, /campus a college oder campus a/);
-  await b.ok('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url });
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'zeitung' })).fehler, /campus a college oder campus a master/);
+  // eine alte Adresse (campus-a.at) wird auf die neue umgeschrieben und gilt als derselbe Artikel
+  await b.ok('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url.replace('campus-a-master.at', 'campus-a.at') });
+  assert.equal((await b.ok('meineLeistungen')).find((p) => p.titel === 'Rankings').artikel_url, url);
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url })).fehler, /schon/);
   // nur Medien mit Profil-Link: ohne Link zu campus-a-college.at keine Leistung dafür
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Schulbeitrag', medium: 'college' })).fehler, /kein Profil-Link/);
   await b.ok('leistungSpeichern', { ...basis, titel: 'Ohne Medium' });

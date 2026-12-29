@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/No_framework-no_build_step-0f1b33?style=for-the-badge&logo=javascript&logoColor=white" alt="No framework, no build step">
 </p>
 
-A web app that handles the **reward payouts** for the authors of **campus a college** (an Austrian student newspaper) and **campus a** (a student magazine). Authors log each article once it is published and submit **one claim per month**. The editorial team reviews it, and accounting downloads every approved claim of the week as **a single PDF** or a **SEPA file**, pays, and marks the week as paid.
+A web app that handles the **reward payouts** for the authors of **campus a college** (an Austrian student newspaper) and **campus a master** (a student magazine). Authors log each article once it is published and submit **one claim per month**. The editorial team reviews it, and accounting downloads every approved claim of the week as **a single PDF** or a **SEPA file**, pays, and marks the week as paid.
 
 It runs on ordinary shared hosting, with no server to maintain and no build step.
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ### ✍️ Authors
 - Request access, then set up the account in one go: password, address, bank details and a profile link
-- **Import your own articles** straight from campus-a-college.at and campus-a.at with title, date and section
+- **Import your own articles** straight from campus-a-college.at and campus-a-master.at with title, date and section
 - Amounts pre-filled from the reward rate per publication, each article can only be claimed once
 - Submit one claim per publication per month, follow its status, withdraw it while it's still under review
 - Generator for invoices to **other clients** (Word or PDF)

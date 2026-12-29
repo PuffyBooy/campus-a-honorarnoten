@@ -259,7 +259,7 @@ export async function jahresuebersichtPdf(alle, jahr, person, PDFLib, heute = ne
   d.seitenDerNote = [];
   d.neueSeite();
   d.absatz(`Jahresübersicht ${jahr}`, { fett: true, groesse: 18, nach: 2 });
-  d.absatz('Anerkennungsprämien campus a und campus a college', { groesse: 11, nach: 10 });
+  d.absatz('Anerkennungsprämien campus a master und campus a college', { groesse: 11, nach: 10 });
   d.angaben(
     [['Name', name], ['Straße und Hausnummer', p.strasse ?? ''], ['PLZ und Ort', p.plz_ort ?? ''], ['Erstellt am', formatDatum(heute.toISOString())]],
     [], 'Person', '',

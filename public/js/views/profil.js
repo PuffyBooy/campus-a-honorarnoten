@@ -183,7 +183,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
         }
       }
       if (!MEDIUM_KEYS.some((m) => form.elements[PROFIL_FELD[m]].value.trim())) {
-        f[PROFIL_FELD.college] = 'Bitte mindestens einen Profil-Link angeben (campus-a-college.at oder campus-a.at).';
+        f[PROFIL_FELD.college] = 'Bitte mindestens einen Profil-Link angeben (campus-a-college.at oder campus-a-master.at).';
       }
       Object.assign(f, kolumne.fehler);
     }
@@ -338,7 +338,7 @@ function zweiFaktor(el, { store, neuLaden }) {
             <div class="aktionen"><button class="btn" type="button" id="zf-laden">Codes herunterladen</button>
               <button class="btn btn-primaer" type="button" id="zf-fertig">Fertig</button></div>`;
           schritte.querySelector('#zf-laden').addEventListener('click', () => downloadBlob('ersatz-codes-campus-a-praemien.txt',
-            new Blob([`Ersatz-Codes für die Anerkennungsprämien (campus a / campus a college)\nJeder Code gilt einmal.\n\n${ersatzcodes.join('\n')}\n`], { type: 'text/plain' })));
+            new Blob([`Ersatz-Codes für die Anerkennungsprämien (campus a master / campus a college)\nJeder Code gilt einmal.\n\n${ersatzcodes.join('\n')}\n`], { type: 'text/plain' })));
           schritte.querySelector('#zf-fertig').addEventListener('click', neuLaden);
         } catch (e) {
           fehler.textContent = fehlerText(e);

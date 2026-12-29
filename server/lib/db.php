@@ -465,6 +465,13 @@ const MIGRATIONEN = [
     <<<'SQL'
     alter table nutzer add column ist_redakteur integer;
     SQL,
+    // v30: campus-a.at ist auf campus-a-master.at umgezogen – gespeicherte Artikel-Adressen mitnehmen
+    <<<'SQL'
+    update positionen set artikel_url = replace(artikel_url, 'https://campus-a.at/', 'https://campus-a-master.at/') where artikel_url like 'https://campus-a.at/%';
+    update note_positionen set artikel_url = replace(artikel_url, 'https://campus-a.at/', 'https://campus-a-master.at/') where artikel_url like 'https://campus-a.at/%';
+    update artikel set url = replace(url, 'https://campus-a.at/', 'https://campus-a-master.at/') where url like 'https://campus-a.at/%';
+    update artikel_listen set artikel = replace(artikel, 'campus-a.at', 'campus-a-master.at') where schluessel like 'campus-a:%';
+    SQL,
 ];
 
 // MySQL/MariaDB (z. B. bei World4You, wo SQLite fehlt): dasselbe Schema in einem Schritt. Spätere Änderungen
@@ -913,6 +920,13 @@ const MYSQL_MIGRATIONEN = [
     // v24 = SQLite-Version 29
     <<<'SQL'
     alter table nutzer add column ist_redakteur tinyint null;
+    SQL,
+    // v25 = SQLite-Version 30: campus-a.at ist auf campus-a-master.at umgezogen
+    <<<'SQL'
+    update positionen set artikel_url = replace(artikel_url, 'https://campus-a.at/', 'https://campus-a-master.at/') where artikel_url like 'https://campus-a.at/%';
+    update note_positionen set artikel_url = replace(artikel_url, 'https://campus-a.at/', 'https://campus-a-master.at/') where artikel_url like 'https://campus-a.at/%';
+    update artikel set url = replace(url, 'https://campus-a.at/', 'https://campus-a-master.at/') where url like 'https://campus-a.at/%';
+    update artikel_listen set artikel = replace(artikel, 'campus-a.at', 'campus-a-master.at') where schluessel like 'campus-a:%';
     SQL,
 ];
 
