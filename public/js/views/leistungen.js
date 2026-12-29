@@ -293,7 +293,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const bearbeite = liste.find((p) => p.id === bearbeiteId) ?? null;
   const vorlagen = wiederkehrende(meineNoten, nutzer);
   if (!bearbeite) bearbeiteId = null;
-  // campus a und campus a college werden getrennt abgerechnet: eine Karte pro Medium
+  // campus a master und campus a college werden getrennt abgerechnet: eine Karte pro Medium
   const gruppen = MEDIUM_KEYS.map((m) => ({ medium: m, positionen: liste.filter((p) => mediumOder(p.medium) === m) }))
     .filter((g) => g.positionen.length);
 

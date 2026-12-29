@@ -149,7 +149,7 @@ async function protokoll(inhalt, { store, neuLaden }) {
 let zugangsdaten = null;
 
 function zugangsText(z) {
-  return `Hallo ${z.vorname},\n\ndein Zugang zu den Anerkennungsprämien von campus a college und campus a ist bereit.\n\n`
+  return `Hallo ${z.vorname},\n\ndein Zugang zu den Anerkennungsprämien von campus a college und campus a master ist bereit.\n\n`
     + `Mit diesem Link bist du direkt angemeldet (gilt einmal, 7 Tage):\n${z.link}\n\n`
     + (z.nachricht ? `${z.nachricht}\n\n` : '')
     + `Oder anmelden mit\nE-Mail: ${z.email}\nStartpasswort: ${z.passwort}\n\n`
@@ -640,7 +640,7 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
       <label for="e-plz">PLZ und Ort</label><input id="e-plz" name="plz_ort" value="${esc(e.empfaenger.plz_ort)}">
       <label for="e-uid">UID-Nummer</label><input id="e-uid" name="uid" value="${esc(e.empfaenger.uid)}">
       <h2 class="abstand-oben">Prämiensätze</h2>
-      <p class="tipp">Wird als Betrag vorausgefüllt, getrennt für campus a college und campus a. Leer = kein Standardsatz.</p>
+      <p class="tipp">Wird als Betrag vorausgefüllt, getrennt für campus a college und campus a master. Leer = kein Standardsatz.</p>
       ${MEDIUM_KEYS.map((m) => {
         const s = e.honorarsaetze?.[m] ?? {};
         const wert = (k) => (s[k] != null ? esc(formatBetragPlain(s[k])) : '');

@@ -200,9 +200,9 @@ trait HonorareLeistungen
             $platz = implode(',', array_fill(0, count($ids), '?'));
             $positionen = zeilen($db, "select * from positionen where autor_id = ? and id in ($platz) order by veroeffentlichung, erstellt_am", [$n['id'], ...$ids]);
             pruefe(count($positionen) === count(array_unique($ids)) && count($ids) === count(array_unique($ids)), 'Einige Leistungen gibt es nicht mehr. Bitte Seite neu laden.');
-            // campus a und campus a college bekommen getrennte Prämienabrechnungen
+            // campus a master und campus a college bekommen getrennte Prämienabrechnungen
             $medium = medium_oder($positionen[0]['medium']);
-            foreach ($positionen as $p) pruefe(medium_oder($p['medium']) === $medium, 'Leistungen für campus a und campus a college bitte getrennt abschicken.');
+            foreach ($positionen as $p) pruefe(medium_oder($p['medium']) === $medium, 'Leistungen für campus a master und campus a college bitte getrennt abschicken.');
             $nr = naechste_nummer($db, $n);
             $e = einstellungen_laden($db);
             $noteId = neue_id();

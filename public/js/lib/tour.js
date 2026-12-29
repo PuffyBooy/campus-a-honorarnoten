@@ -25,7 +25,7 @@ function schritteFuer(nutzer) {
           + 'Die App erkennt Kolumnen am Tag „Kolumne“ und schlägt die Art vor. Mit „Passt“ ist der Artikel gespeichert – kein Abtippen. '
           + 'Alles ohne Online-Artikel, etwa Redigieren, erfasst du unten unter „von Hand erfassen“.' },
       { route: 'leistungen', ziel: '#abrechnungen', titel: 'Einmal im Monat einreichen',
-        text: 'Alles Gesammelte landet hier, getrennt für campus a college und campus a. Am Monatsende einmal auf „einreichen“ '
+        text: 'Alles Gesammelte landet hier, getrennt für campus a college und campus a master. Am Monatsende einmal auf „einreichen“ '
           + 'tippen – daraus wird deine Abrechnung mit Nummer. Bis die Redaktion sie annimmt, kannst du sie zurückziehen.' },
     );
     if (zaehler && darfRedigieren(nutzer)) {

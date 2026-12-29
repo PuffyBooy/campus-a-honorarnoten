@@ -120,7 +120,7 @@ function mail_bauen(array $t): array
         . '</td></tr>'
         // Fuß
         . '<tr><td class="m-leise m-linie" style="padding:18px 0 0;border-top:1px solid ' . LINIE . ';' . m_stil(12, LEISE, 'line-height:18px;') . '">'
-        . 'Automatische Nachricht der Anerkennungsprämien-App von campus a college und campus a. Bitte nicht direkt antworten.'
+        . 'Automatische Nachricht der Anerkennungsprämien-App von campus a college und campus a master. Bitte nicht direkt antworten.'
         . '</td></tr></table></td></tr></table></body></html>';
 
     // Textfassung
@@ -137,7 +137,7 @@ function mail_bauen(array $t): array
     if (!empty($t['summe'])) $text .= "Gesamt: {$t['summe']}\n";
     if (!empty($t['positionen'])) $text .= "\n";
     if (!empty($t['knopf'][1])) $text .= $t['knopf'][0] . ': ' . $t['knopf'][1] . "\n" . (isset($t['nachsatz']) ? $t['nachsatz'] . "\n" : '') . "\n";
-    $text .= "--\nAutomatische Nachricht der Anerkennungsprämien-App von campus a college und campus a.\n";
+    $text .= "--\nAutomatische Nachricht der Anerkennungsprämien-App von campus a college und campus a master.\n";
 
     return ['betreff' => $t['betreff'], 'html' => $seite, 'text' => $text];
 }
