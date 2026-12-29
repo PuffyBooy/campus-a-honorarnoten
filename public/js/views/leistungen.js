@@ -171,11 +171,11 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
   const kat = !p || frueher ? standardFuer(medium, kolumne) : p.kategorie;
   // Redigieren nur mit der Rolle vom Admin (oder beim Bearbeiten einer vorhandenen Redigier-Leistung)
   const redigierenMoeglich = darfRedigieren(nutzer) || red;
-  const kachel = kachelVon(kat, p ? artText(p) : '');
+  const kachel = kachelVon(kat, p ? artText(p) : '', medium);
   const kacheln = [
     kolumne.redakteur !== false || kat === 'beitrag' ? 'beitrag' : '', kolumne.hat !== false || kat === 'kolumne' ? 'kolumne' : '',
     ...(medien.includes('campus-a') ? ['text', 'meinung', 'dreh', 'schnitt'] : []), 'video', 'videoschnitt', redigierenMoeglich ? 'redigieren' : '', 'anderes',
-  ].filter((k) => k && (KACHELN[k].medium !== 'college' || medien.includes('college')));
+  ].filter((k) => k && (k === 'redigieren' || KACHELN[k].medium !== 'college' || medien.includes('college')));
   return `
     <form id="l-form" novalidate>
       ${!p && vorlagen.length ? `<div class="wiederholen" aria-label="Wie letzten Monat">
@@ -183,11 +183,7 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
         ${vorlagen.map((v, i) => `<button type="button" class="vorlage" data-wiederholen="${i}" title="Übernehmen – nur noch Titel und Datum eintragen">
           ${new Set(vorlagen.map((x) => x.medium)).size > 1 ? mediumBadge(v.medium) : ''} ${esc(vorlageText(v))}</button>`).join('')}
       </div>` : ''}
-      ${kachelnHtml(kacheln, kachel, medium)}
-      <input type="hidden" name="kategorie" value="${esc(kat)}">
-      <p class="medium-fest" id="l-redigieren-medium" ${red ? '' : 'hidden'}>Für ${mediumBadge('college')}
-        <span class="klein">Redigieren gibt es nur bei campus a college.</span></p>
-      <div id="l-medium-bereich" ${red ? 'hidden' : ''}>
+      <div id="l-medium-bereich">
       ${medien.length > 1 ? `
       <fieldset class="medium-wahl">
         <legend>Für</legend>
@@ -196,6 +192,10 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
           <span><strong>${esc(MEDIEN[m].name)}</strong></span></label>`).join('')}
       </fieldset>` : `<input type="hidden" name="medium" value="${esc(medium)}">`}
       </div>
+      ${kachelnHtml(kacheln, kachel, medium)}
+      <input type="hidden" name="kategorie" value="${esc(kat)}">
+      <p class="medium-fest" id="l-redigieren-medium" ${red && medien.length < 2 ? '' : 'hidden'}>Für ${mediumBadge('college')}
+        <span class="klein">Redigieren gibt es nur bei campus a college.</span></p>
       <div class="feld" id="l-anzahl-feld" ${red ? '' : 'hidden'}>
         <label for="l-anzahl">Anzahl redigierter Texte <span class="pflicht" aria-hidden="true">*</span></label>
         <input id="l-anzahl" name="anzahl" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${red ? esc(p.anzahl) : ''}">
@@ -320,7 +320,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(artikelVorrat?.daten ?? null, kolumne)}</div>
           <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
             <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
-              <span class="klein">${bearbeite ? esc(bearbeite.titel) : darfRedigieren(nutzer) ? 'z. B. Video, Schnitt, Redigieren' : 'z. B. Video, Schnitt'}</span></summary>
+              <span class="klein">${bearbeite ? esc(bearbeite.titel) : `z. B. ${medienListe.length && !medienListe.includes('college') ? 'Social-Media-Dreh, Schnitt' : 'Video, Schnitt'}${darfRedigieren(nutzer) ? ', Redigieren' : ''}`}</span></summary>
             ${formularHtml(bearbeite, einstellungen, nutzer, { vorlagen })}
           </details>
         </section>`;
@@ -398,9 +398,9 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const college = medienListe.includes('college');
   const ohneArtikel = [
     ...(college && kolumne.redakteur !== false ? ['beitrag'] : []), ...(medienListe.includes('campus-a') ? ['text', 'meinung', 'dreh', 'schnitt'] : []),
-    'video', ...(college ? ['videoschnitt'] : []), ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
+    ...(college ? ['video', 'videoschnitt', ...(darfRedigieren(nutzer) ? ['redigieren'] : [])] : []), 'anderes'];
   const fenster = spalten ? fensterHtml({
-    titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel,
+    titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel, medien: medienListe,
     formular: formularHtml(bearbeite, einstellungen, nutzer, { imFenster: true }),
   }) : '';
 
@@ -513,23 +513,20 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     el.querySelector('#l-speichern').textContent = betrag ? `${formatEuro(betrag)} hinzufügen` : 'Hinzufügen';
   };
   form.addEventListener('input', knopfText);
+  const zweiMedien = form.medium.type !== 'hidden';
   const auswahlAnpassen = () => {
     // jedes Medium hat eigene Arten: die anderen ausblenden, und was es dort nicht gibt, durch die übliche Art ersetzen
-    form.querySelectorAll('[data-fuer]').forEach((r) => { r.hidden = r.dataset.fuer !== form.medium.value; });
-    // Schneiden gibt es bei beiden Medien, aber als verschiedene Kategorien
-    if (form.medium.value === 'campus-a' && kachelVon(form.kategorie.value, form.art.value) === 'videoschnitt') {
-      form.kategorie.value = 'schnitt';
-      form.art.value = '';
-    } else if (form.medium.value === 'college' && form.kategorie.value === 'schnitt') {
-      form.kategorie.value = 'ausserordentlich';
-      form.art.value = KACHELN.videoschnitt.art;
-    }
-    if (form.kategorie.value !== 'redigieren' && !KATEGORIEN[form.medium.value].includes(form.kategorie.value)) {
+    // Wer nur für campus a master schreibt und trotzdem redigiert, wählt das in der alten Ansicht hier, sonst in der Spalte
+    form.querySelectorAll('[data-fuer]').forEach((r) => {
+      const redigieren = r.querySelector('input').value === 'redigieren' && !zweiMedien && (!hinzu || form.kategorie.value === 'redigieren');
+      r.hidden = r.dataset.fuer !== form.medium.value && !redigieren;
+    });
+    if ((zweiMedien || form.kategorie.value !== 'redigieren') && !KATEGORIEN[form.medium.value].includes(form.kategorie.value)) {
       form.kategorie.value = standardFuer(form.medium.value, kolumne);
     }
     const kat = form.kategorie.value;
     const red = kat === 'redigieren';
-    const kachel = kachelVon(kat, form.art.value);
+    const kachel = kachelVon(kat, form.art.value, form.medium.value);
     form.kachel.value = kachel;
     // Redigieren gilt immer für campus a college
     const medium = red ? 'college' : form.medium.value;
@@ -538,8 +535,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     el.querySelector('#l-kolumnenart-feld').hidden = kat !== 'kolumne';
     el.querySelector('#l-anzahl-feld').hidden = !red;
     el.querySelector('#l-nachweis-feld').hidden = !red;
-    el.querySelector('#l-medium-bereich').hidden = red;
-    el.querySelector('#l-redigieren-medium').hidden = !red;
+    el.querySelector('#l-redigieren-medium').hidden = !red || zweiMedien;
     el.querySelector('#l-titel-label').textContent = red ? 'Beschreibung' : 'Titel des Beitrags';
     el.querySelector('label[for=l-titel] .pflicht').hidden = red;
     el.querySelector('label[for=l-titel] .optional').hidden = !red;
@@ -574,9 +570,9 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   };
   /** Kachel gewählt: Kategorie und, bei anderen Beiträgen, gleich die Art */
   const kachelWaehlen = (k, medium = null) => {
-    if (medium && form.medium.type !== 'hidden') form.medium.value = medium;
-    if (KACHELN[k].medium && form.medium.type !== 'hidden') form.medium.value = KACHELN[k].medium;
-    const bisher = kachelVon('ausserordentlich', form.art.value);
+    if (medium && zweiMedien) form.medium.value = medium;
+    if (KACHELN[k].medium && zweiMedien) form.medium.value = KACHELN[k].medium;
+    const bisher = kachelVon('ausserordentlich', form.art.value, form.medium.value);
     form.kategorie.value = KACHELN[k].kategorie;
     form.art.value = KACHELN[k].art || (k === 'anderes' && bisher === 'anderes' ? form.art.value : '');
     auswahlAnpassen();
@@ -600,7 +596,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   form.addEventListener('change', (ev) => {
     if (ev.target.name === 'kachel') kachelWaehlen(ev.target.value);
     if (ev.target.name === 'medium') {
-      auswahlAnpassen();
+      // Drehen und Schneiden gibt es bei beiden Medien, aber als verschiedene Kategorien
+      const gleich = Object.entries({ video: 'dreh', videoschnitt: 'schnitt' }).find(([college, master]) => (form.medium.value === 'campus-a'
+        ? kachelVon(form.kategorie.value, form.art.value) === college : form.kategorie.value === master));
+      if (gleich) kachelWaehlen(gleich[form.medium.value === 'campus-a' ? 1 : 0]);
+      else auswahlAnpassen();
       // ein verknüpfter Artikel gehört zu einem Medium – passt er nicht mehr, Verknüpfung lösen
       if (form.artikel_url.value && artikelMedium !== form.medium.value) artikelSetzen('');
     }

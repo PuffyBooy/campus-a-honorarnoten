@@ -74,7 +74,7 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    Redigieren, fragt die App bei allen mit Redigier-Rolle vorher nach.
    **Beitrag hinzufügen:** Neue Artikel der letzten 7 Tage stehen gestrichelt in der passenden Spalte, höchstens zwei je
    Spalte, und sind mit „Hinzufügen“ gespeichert. Alles andere geht über das Fenster „Beitrag hinzufügen“: Artikel anhaken
-   (auch ältere) oder Video, Schnitt, Redigieren und Anderes antippen. Betrag und Person vom letzten Mal sind vorgeschlagen.
+   (auch ältere) oder die Art antippen (Redigieren nur mit der Rolle, bei campus a master Social-Media-Dreh statt Video). Wer für beide schreibt, schaltet zwischen campus a college und campus a master um. Betrag und Person vom letzten Mal sind vorgeschlagen.
    **Artikel übernehmen (alte Ansicht):** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
    campus-a-college.at und campus-a-master.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
    und Kategorie (z. B. „Meinung“). Aus dem Schlagwort „Kolumne“ unter dem Text (oder dem Namen der eigenen

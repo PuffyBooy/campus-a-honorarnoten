@@ -292,6 +292,9 @@ test('neue Artikel: nur die letzten 7 Tage, höchstens zwei je Spalte, ohne scho
 test('Beitrag hinzufügen: Kachel zur Art, Vorschlag vom letzten Mal', () => {
   assert.deepEqual([kachelVon('kolumne'), kachelVon('ausserordentlich', 'video'), kachelVon('ausserordentlich', 'Schnitt'), kachelVon('ausserordentlich', 'Autotest'), kachelVon('ausserordentlich', '')],
     ['kolumne', 'video', 'videoschnitt', 'anderes', 'anderes']);
+  assert.equal(kachelVon('ausserordentlich', 'Video', 'campus-a'), 'anderes', 'campus a master hat kein Video, nur Social-Media-Dreh');
+  assert.deepEqual(Object.keys(KACHELN).filter((k) => KACHELN[k].medium !== 'campus-a'), ['beitrag', 'kolumne', 'video', 'videoschnitt', 'redigieren', 'anderes']);
+  assert.deepEqual(Object.keys(KACHELN).filter((k) => KACHELN[k].medium !== 'college'), ['text', 'meinung', 'dreh', 'schnitt', 'anderes']);
   const video = (datum, betrag, mit) => p('ausserordentlich', datum, { art: 'Video', betrag, vereinbart_mit: mit });
   const z = zuletztVereinbart([video('2026-12-01', 40, 'Rita')], [
     { status: 'bezahlt', positionen: [video('2026-11-01', 30, 'Karl')] }, { status: 'abgelehnt', positionen: [video('2026-12-20', 99, 'Falsch')] }]);

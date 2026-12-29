@@ -170,7 +170,7 @@ function masterTeil(s, opt, saetze) {
     [mini('texte', 'Fakten', diesenMonat(s.texte)), mini('meinung', 'Meinung', diesenMonat(s.meinung)), mini('andere', 'Andere', diesenMonat(s.andereMaster))],
     [spalte({ art: 'texte', titel: 'Faktentexte', untertitel: proText('text'), eintraege: s.texte, stand: null, knopf: 'Faktentext hinzufügen', kategorie: 'text', opt }),
       spalte({ art: 'meinung', titel: 'Meinungstexte', untertitel: proText('meinung'), eintraege: s.meinung, stand: null, knopf: 'Meinungstext hinzufügen', kategorie: 'meinung', opt }),
-      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')}, Videos …` })],
+      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')} …` })],
   ];
 }
 

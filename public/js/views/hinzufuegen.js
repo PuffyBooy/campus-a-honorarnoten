@@ -1,7 +1,7 @@
 // „Beitrag hinzufügen“: Kacheln für die Art, das Fenster mit den noch nicht erfassten Artikeln
 // und die neuen Artikel der Woche in den Spalten von „Mein Monat“
 import { esc, formatDatum, formatEuro } from '../lib/format.js';
-import { artikelLink, mediumBadge } from '../lib/campus.js';
+import { MEDIEN, artikelLink } from '../lib/campus.js';
 import { satzFuer } from '../lib/honorarsaetze.js';
 import { artikelVorschlag, istNeu, neueArtikel } from '../lib/monat.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
@@ -15,19 +15,20 @@ export const KACHELN = {
   meinung: { name: 'Meinungstext', kategorie: 'meinung', medium: 'campus-a', bild: '<path d="M4 4h16v12H11l-5 5v-5H4zM8 8.5h8M8 12h5"/>' },
   dreh: { name: 'Social-Media-Dreh', kategorie: 'dreh', medium: 'campus-a', bild: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><circle cx="12" cy="11" r="2.5"/><path d="M11 19h2"/>' },
   schnitt: { name: 'Social-Media-Schnitt', kategorie: 'schnitt', medium: 'campus-a', bild: SCHERE },
-  video: { name: 'Video', kategorie: 'ausserordentlich', art: 'Video', bild: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>' },
+  // Videos heißen bei campus a master Social-Media-Dreh und haben dort einen Satz
+  video: { name: 'Video', kategorie: 'ausserordentlich', art: 'Video', medium: 'college', bild: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>' },
   // campus a master hat fürs Schneiden eine eigene Kategorie mit Satz, bei campus a college wird der Betrag ausgemacht
   videoschnitt: { name: 'Schnitt', kategorie: 'ausserordentlich', art: 'Schnitt', medium: 'college', bild: SCHERE },
-  redigieren: { name: 'Redigieren', kategorie: 'redigieren', bild: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>' },
+  redigieren: { name: 'Redigieren', kategorie: 'redigieren', medium: 'college', bild: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>' },
   anderes: { name: 'Anderes', kategorie: 'ausserordentlich', art: '', bild: '<path d="M12 5v14M5 12h14"/>' },
 };
 const symbol = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${KACHELN[k].bild}</svg>`;
 
 /** Welche Kachel gehört zu diesem Beitrag? */
-export function kachelVon(kategorie, art = '') {
+export function kachelVon(kategorie, art = '', medium = 'college') {
   if (kategorie !== 'ausserordentlich') return kategorie;
   const a = String(art).trim().toLowerCase();
-  return Object.keys(KACHELN).find((k) => KACHELN[k].art?.toLowerCase() === a && a) ?? 'anderes';
+  return Object.keys(KACHELN).find((k) => a && KACHELN[k].art?.toLowerCase() === a && KACHELN[k].medium === medium) ?? 'anderes';
 }
 
 export const kachelnHtml = (namen, gewaehlt, medium) => `<fieldset class="art-kacheln">
@@ -50,7 +51,7 @@ export function zuletztVereinbart(liste, noten) {
 const ALTE_ANFANG = 6; // so viele ältere Artikel zuerst, der Rest auf Knopfdruck
 const SUCHE_AB = 10;
 
-export const fensterHtml = ({ titel, formular, ohneArtikel, bearbeiten }) => `
+export const fensterHtml = ({ titel, formular, ohneArtikel, bearbeiten, medien }) => `
   <dialog class="dialog hinzu" id="hinzu" aria-labelledby="hinzu-titel">
     <div class="hinzu-kopf">
       <button type="button" class="hinzu-rund" data-hinzu-zurueck aria-label="Zurück zur Auswahl" hidden>←</button>
@@ -58,6 +59,8 @@ export const fensterHtml = ({ titel, formular, ohneArtikel, bearbeiten }) => `
       <button type="button" class="hinzu-rund" data-hinzu-zu aria-label="Schließen">✕</button>
     </div>
     <div class="hinzu-inhalt" id="hinzu-wahl" ${bearbeiten ? 'hidden' : ''}>
+      ${medien.length > 1 ? `<div class="hinzu-medien" role="group" aria-label="Wofür ist der Beitrag?">
+        ${medien.map((m) => `<button type="button" data-wahl-medium="${m}" aria-pressed="false">${esc(MEDIEN[m].name)}<span class="klein" data-neue="${m}"></span></button>`).join('')}</div>` : ''}
       <div id="artikel-inhalt" aria-live="polite"></div>
       <h3>Nicht dabei oder ohne Artikel?</h3>
       <div class="art-kacheln">${ohneArtikel.map((k) => `<button type="button" class="art-kachel" data-ohne-artikel="${k}">${symbol(k)}<span>${KACHELN[k].name}</span></button>`).join('')}</div>
@@ -87,6 +90,16 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
   let alleAlten = false;
   let suche = '';
   const gewaehlt = new Map(); // Artikel-Adresse → { an, kategorie }
+
+  // schreibt jemand für beide, zeigt das Fenster immer nur eines, zum Umschalten
+  const schalter = [...wahl.querySelectorAll('[data-wahl-medium]')];
+  function mediumZeigen() {
+    schalter.forEach((b) => b.setAttribute('aria-pressed', b.dataset.wahlMedium === filter.medium));
+    wahl.querySelectorAll('[data-ohne-artikel]').forEach((b) => {
+      const m = KACHELN[b.dataset.ohneArtikel].medium;
+      b.hidden = Boolean(filter.medium && m && m !== filter.medium);
+    });
+  }
 
   const direkt = (a, kategorie) => Boolean(a.datum) && kategorie !== 'ausserordentlich' && satzFuer(saetze, a.medium, kategorie) != null;
   const stand = (a) => {
@@ -150,12 +163,16 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
       const altenOffen = inhalt.querySelector('.hinzu-alte')?.open ?? false;
       inhalt.innerHTML = `
         ${daten.warnung ? `<p class="hinweisbox">${esc(daten.warnung)}</p>` : ''}
-        <h3>Neu diese Woche${filter.medium && (daten.medien ?? []).length > 1 ? ` ${mediumBadge(filter.medium)}` : ''}</h3>
+        <h3>Neu diese Woche</h3>
         ${frische.length ? `<ul class="hinzu-liste">${frische.map(zeile).join('')}</ul>` : '<p class="klein">Kein neuer Artikel in den letzten 7 Tagen.</p>'}
         ${alte ? `<details class="aufklapp hinzu-alte" ${altenOffen ? 'open' : ''}><summary>Ältere Artikel (${alte})</summary>
           ${alte >= SUCHE_AB ? `<input type="search" class="hinzu-suche" placeholder="Titel suchen …" aria-label="Ältere Artikel suchen" autocomplete="off" value="${esc(suche)}">` : ''}
           <div data-alte>${altenHtml()}</div></details>` : ''}
         <button type="button" class="link-knopf klein" data-liste-neu>Liste aktualisieren</button>`;
+    }
+    for (const n of wahl.querySelectorAll('[data-neue]')) {
+      const neue = (daten?.artikel ?? []).filter((a) => !a.erfasst && a.medium === n.dataset.neue && istNeu(a, heute)).length;
+      n.textContent = neue ? `${neue} neu` : '';
     }
     knopfZeichnen();
   }
@@ -170,18 +187,14 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
     zeichnen,
     /** Auswahl mit den Artikeln; aus einer Spalte geöffnet sind nur deren Artikel angehakt */
     wahl(f = {}) {
-      filter = f;
+      filter = { ...f, medium: f.medium ?? schalter[0]?.dataset.wahlMedium };
       gewaehlt.clear();
       suche = '';
       alleAlten = false;
       fehler.textContent = '';
       titel('Beitrag hinzufügen');
       zurueck.hidden = true;
-      // aus einer Spalte geöffnet: nur, was es bei diesem Medium gibt (Redigieren gehört zu campus a college)
-      wahl.querySelectorAll('[data-ohne-artikel]').forEach((b) => {
-        const m = b.dataset.ohneArtikel === 'redigieren' ? 'college' : KACHELN[b.dataset.ohneArtikel].medium;
-        b.hidden = Boolean(filter.medium && m && m !== filter.medium);
-      });
+      mediumZeigen();
       zeichnen();
       zeigen('wahl');
       d.querySelector('#hinzu-titel').focus();
@@ -229,6 +242,15 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
       zurueck.hidden = true;
       zeigen('wahl');
       d.querySelector('#hinzu-titel').focus();
+    } else if (b.dataset.wahlMedium) {
+      if (b.dataset.wahlMedium === filter.medium) return;
+      filter = { medium: b.dataset.wahlMedium };
+      gewaehlt.clear();
+      suche = '';
+      alleAlten = false;
+      fehler.textContent = '';
+      mediumZeigen();
+      zeichnen();
     } else if (b.dataset.ohneArtikel) ohneArtikel(b.dataset.ohneArtikel, filter.medium);
     else if (b.dataset.eintragen !== undefined) insFormular(daten.artikel[Number(b.dataset.eintragen)]);
     else if (b.matches('[data-liste-neu]')) neuLaden();

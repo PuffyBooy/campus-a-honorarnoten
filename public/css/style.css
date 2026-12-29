@@ -1305,6 +1305,11 @@ fieldset > .hinweis + .kategorie { margin-top: .6rem; }
 .hinzu-inhalt .feld input { min-height: 46px; border-radius: 10px; }
 .hinzu #l-form > .aktionen { flex-direction: row-reverse; justify-content: flex-start; }
 .hinzu .aktionen { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem -1.25rem; padding: .8rem 1.25rem; flex-wrap: nowrap; background: var(--flaeche); border-top: 1px solid var(--rand); }
+.hinzu-medien { display: flex; gap: .25rem; margin-bottom: 1.1rem; padding: .25rem; border-radius: 12px; background: var(--flaeche-tief); }
+.hinzu-medien button { flex: 1; min-height: 44px; padding: .3rem .5rem; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.hinzu-medien button[aria-pressed="true"] { background: var(--flaeche); color: var(--marke-dunkel); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.hinzu-medien span { margin-left: .4rem; }
+.hinzu-medien span:empty { display: none; }
 .hinzu-liste { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .5rem; }
 .hinzu-artikel { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: .3rem .75rem; align-items: center; padding: .65rem .8rem; border-radius: 12px; background: var(--flaeche-leise); }
 .hinzu-artikel.an { background: var(--spalte-hell); }

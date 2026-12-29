@@ -26,12 +26,12 @@ function schritteFuer(nutzer) {
           + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },
       nutzer.ansicht !== 'klassisch' ? { route: 'leistungen', ziel: '#hinzu-knopf', titel: 'Beitrag hinzufügen',
         text: 'Neue Artikel der letzten 7 Tage findet die App über deinen Profil-Link und zeigt sie gestrichelt in der passenden Spalte. '
-          + 'Ein Tipp auf „Hinzufügen“ genügt. Ältere Artikel und alles ohne Artikel, etwa ein Video, fügst du über diesen Knopf hinzu.' }
+          + 'Ein Tipp auf „Hinzufügen“ genügt. Ältere Artikel und alles ohne Artikel, etwa ' + (nurMaster ? 'einen Social-Media-Dreh' : 'ein Video') + ', fügst du über diesen Knopf hinzu.' }
         : { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
         text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a-master.at (über den Profil-Link). '
           + `Die App erkennt ${nurMaster ? 'Faktentexte und Meinungstexte' : 'Kolumnen am Tag „Kolumne“'} und schlägt die Art vor. `
           + ' Mit „Passt“ ist der Artikel gespeichert – kein Abtippen. '
-          + 'Alles ohne Online-Artikel, etwa Redigieren, erfasst du unten unter „von Hand erfassen“.' },
+          + `Alles ohne Online-Artikel, etwa ${darfRedigieren(nutzer) ? 'Redigieren' : nurMaster ? 'einen Social-Media-Dreh' : 'ein Video'}, erfasst du unten unter „von Hand erfassen“.` },
       { route: 'leistungen', ziel: '#abrechnungen', titel: 'Einmal im Monat einreichen',
         text: 'Alles Gesammelte landet hier, getrennt für campus a college und campus a master. Am Monatsende einmal auf „einreichen“ '
           + 'tippen – daraus wird deine Abrechnung mit Nummer. Bis die Redaktion sie annimmt, kannst du sie zurückziehen.' },
