@@ -163,6 +163,14 @@ try {
       for (const p of seiten) {
         await s.goto(`${BASIS}#/${p}`);
         await pruefen(s, `${schema}: ${email} /${p}`);
+        // Fenster „Beitrag hinzufügen“: Auswahl und Formular
+        if (p === 'leistungen' && await s.locator('#hinzu-knopf').count()) {
+          await s.click('#hinzu-knopf');
+          await pruefen(s, `${schema}: ${email} Fenster Auswahl`);
+          await s.click('[data-ohne-artikel=video]');
+          await pruefen(s, `${schema}: ${email} Fenster Formular`);
+          await s.click('#hinzu-formular #l-abbrechen');
+        }
       }
       await ctx2.close();
     }

@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, istNeu, monatsSpalten, nachArt, nachStand, neueArtikel, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
+import { kachelVon, zuletztVereinbart } from '../public/js/views/hinzufuegen.js';
 import { auffaellig, gruppenHtml, gruppenStand, hinweise, pruefGruppen } from '../public/js/views/pruef-gruppen.js';
 import { STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
 import { standardAbschnitte } from '../public/js/lib/format.js';
@@ -261,4 +262,29 @@ test('campus a master: Vorschlag, Abschnitt auf der Abrechnung, Gruppen der Reda
   assert.deepEqual(standardAbschnitte(positionen, 'campus-a').map((a) => a.titel), ['Texte']);
   assert.deepEqual(standardAbschnitte([], 'campus-a').map((a) => a.titel), ['Texte']);
   assert.deepEqual(pruefGruppen(positionen).map((g) => g.titel), ['Texte', 'Andere Beiträge']);
+});
+
+test('neue Artikel: nur die letzten 7 Tage, höchstens zwei je Spalte, ohne schon erfasste', () => {
+  const a = (titel, datum, mehr = {}) => ({ titel, datum, medium: 'college', ...mehr });
+  assert.equal(istNeu(a('X', '2026-12-23'), '2026-12-29'), true);
+  assert.equal(istNeu(a('X', '2026-12-22'), '2026-12-29'), false, 'derselbe Wochentag der Vorwoche');
+  assert.equal(istNeu(a('X', null), '2026-12-29'), false);
+  const neu = neueArtikel([
+    a('B1', '2026-12-24'), a('B2', '2026-12-28'), a('B3', '2026-12-26'), a('erfasst', '2026-12-28', { erfasst: true }), a('alt', '2026-12-10'),
+    a('K', '2026-12-27', { schlagworte: 'Kolumne' }), a('M', '2026-12-27', { medium: 'campus-a' }),
+  ], kolumneVon({ redakteur: true, kolumne: { hat: true } }), '2026-12-29');
+  assert.deepEqual(neu.beitraege.zeigen.map((x) => x.a.titel), ['B2', 'B3'], 'die neuesten zuerst');
+  assert.equal(neu.beitraege.mehr, 1);
+  assert.deepEqual([neu.kolumnen.zeigen[0].kategorie, neu.texte.zeigen[0].kategorie], ['kolumne', 'text']);
+  // weder Redakteur:in noch Kolumne: steht bei den anderen
+  assert.deepEqual(Object.keys(neueArtikel([a('X', '2026-12-28')], kolumneVon({ redakteur: false, kolumne: { hat: false } }), '2026-12-29')), ['andere']);
+});
+
+test('Beitrag hinzufügen: Kachel zur Art, Vorschlag vom letzten Mal', () => {
+  assert.deepEqual([kachelVon('kolumne'), kachelVon('ausserordentlich', 'video'), kachelVon('ausserordentlich', 'Reportage'), kachelVon('ausserordentlich', '')],
+    ['kolumne', 'video', 'anderes', 'anderes']);
+  const video = (datum, betrag, mit) => p('ausserordentlich', datum, { art: 'Video', betrag, vereinbart_mit: mit });
+  const z = zuletztVereinbart([video('2026-12-01', 40, 'Rita')], [
+    { status: 'bezahlt', positionen: [video('2026-11-01', 30, 'Karl')] }, { status: 'abgelehnt', positionen: [video('2026-12-20', 99, 'Falsch')] }]);
+  assert.deepEqual([z.betrag('video'), z.mit, z.betrag('interview'), z.betrag('anderes')], [40, 'Rita', null, null]);
 });

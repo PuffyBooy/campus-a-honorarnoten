@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-29c', datum: '2026-12-29', titel: 'Beitrag hinzufügen: einfacher und schöner',
+    punkte: [
+      ['autor', 'Neue Artikel der letzten 7 Tage stehen gestrichelt gleich in der passenden Spalte. Ein Tipp auf „Hinzufügen“ genügt.'],
+      ['autor', 'Alles andere fügst du in einem Fenster hinzu: Artikel anhaken, auch ältere, oder Video, Interview und Ähnliches antippen.'],
+      ['autor', 'Bei Videos und Ähnlichem schlägt die App vor, was beim letzten Mal ausgemacht war. Bitte prüfe Betrag und Person vor dem Hinzufügen.'],
+    ],
+  },
+  {
     id: '2026-12-29b', datum: '2026-12-29', titel: 'campus a master: ein Satz für jeden Text',
     punkte: [
       ['autor', 'Für campus a master bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. Honorierte Beiträge und Kolumnen gibt es nur bei campus a college.'],

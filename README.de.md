@@ -72,7 +72,10 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    laufenden Monat erschienen ist: Eingereichtes und Gesammeltes. Redigieren laut Zähler, das noch nicht hinzugefügt ist, steht gestrichelt dabei. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
    bleibt am Konto gespeichert. Ob jemand Redakteur:in ist und eine Kolumne hat, steht im Profil. Fehlt beim Einreichen das
    Redigieren, fragt die App bei allen mit Redigier-Rolle vorher nach.
-   **Artikel übernehmen:** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
+   **Beitrag hinzufügen:** Neue Artikel der letzten 7 Tage stehen gestrichelt in der passenden Spalte, höchstens zwei je
+   Spalte, und sind mit „Hinzufügen“ gespeichert. Alles andere geht über das Fenster „Beitrag hinzufügen“: Artikel anhaken
+   (auch ältere) oder Video, Interview, Autotest, Redigieren und Anderes antippen. Betrag und Person vom letzten Mal sind vorgeschlagen.
+   **Artikel übernehmen (alte Ansicht):** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
    campus-a-college.at und campus-a-master.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
    und Kategorie (z. B. „Meinung“). Aus dem Schlagwort „Kolumne“ unter dem Text (oder dem Namen der eigenen
    Kolumne im Titel) schlägt die App die Art vor: „Passt“ speichert den Artikel gleich zum Prämiensatz und

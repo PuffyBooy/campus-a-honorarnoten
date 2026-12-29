@@ -51,6 +51,7 @@ function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategori
     <p class="spalte-stand">${esc(stand.text)}</p>`
     : `<p class="spalte-zahl spalte-zahl-frei"><strong>${diesenMonat(eintraege)}</strong> diesen Monat</p>`}
     <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
+    <div data-gefunden="${art}"></div>
     <button type="button" class="kachel-neu" data-neu="${kategorie}" data-neu-medium="${opt.medium}">＋ ${knopf}</button>
     ${fuss(art, nach, opt)}
   </section>`;
@@ -114,6 +115,7 @@ function andereSpalte(eintraege, optionen) {
     <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
     <div class="kacheln">${gruppen}</div>
     <div ${master ? '' : 'data-gezaehlt="kachel"'}>${gezaehlt.kachel}</div>
+    ${master ? '' : '<div data-gefunden="andere"></div>'}
     <button type="button" class="kachel-neu" data-neu="${opt.nurRedigieren ? 'redigieren' : 'ausserordentlich'}" data-neu-medium="${opt.medium}">＋ ${opt.nurRedigieren ? 'Redigieren' : 'Anderen Beitrag'} hinzufügen</button>
     ${fuss(art, nach, opt)}
     <div ${master ? '' : 'data-gezaehlt="summe"'}>${gezaehlt.summe}</div>

@@ -12,6 +12,7 @@ import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
 import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie, vonFrueher } from '../lib/monat.js';
 import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
+import { KACHELN, fensterBinden, fensterHtml, gefundenZeichnen, kachelVon, kachelnHtml, zuletztVereinbart } from './hinzufuegen.js';
 import { buendelMerken, gezaehltZeichnen, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
 import { noteKarte, notenAktionen } from './noten.js';
@@ -159,7 +160,7 @@ function wiederkehrende(noten, nutzer) {
 const vorlageText = (v) => [KATEGORIE_LABEL[v.kategorie], v.kategorie === 'redigieren' ? `${v.anzahl} Texte` : artText(v) || v.kolumnenart,
   formatEuro(v.betrag_eingereicht ?? v.betrag)].filter(Boolean).join(' · ');
 
-function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
+function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = false } = {}) {
   const saetze = einstellungen.honorarsaetze;
   const kolumne = kolumneVon(nutzer);
   const medien = waehlbareMedien(nutzer, p);
@@ -168,9 +169,13 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
   // von früher, für campus a master als Kolumne gesammelt: gleich die Art und den Satz von dort vorschlagen
   const frueher = p ? vonFrueher(p) : false;
   const kat = !p || frueher ? standardFuer(medium, kolumne) : p.kategorie;
-  const fuer = (m) => `data-fuer="${m}" ${m === medium ? '' : 'hidden'}`;
   // Redigieren nur mit der Rolle vom Admin (oder beim Bearbeiten einer vorhandenen Redigier-Leistung)
   const redigierenMoeglich = darfRedigieren(nutzer) || red;
+  const kachel = kachelVon(kat, p ? artText(p) : '');
+  const kacheln = [
+    kolumne.redakteur !== false || kat === 'beitrag' ? 'beitrag' : '', kolumne.hat !== false || kat === 'kolumne' ? 'kolumne' : '',
+    medien.includes('campus-a') ? 'text' : '', 'video', 'interview', 'autotest', redigierenMoeglich ? 'redigieren' : '', 'anderes',
+  ].filter((k) => k && (KACHELN[k].medium !== 'college' || medien.includes('college')));
   return `
     <form id="l-form" novalidate>
       ${!p && vorlagen.length ? `<div class="wiederholen" aria-label="Wie letzten Monat">
@@ -178,39 +183,19 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
         ${vorlagen.map((v, i) => `<button type="button" class="vorlage" data-wiederholen="${i}" title="Übernehmen – nur noch Titel und Datum eintragen">
           ${new Set(vorlagen.map((x) => x.medium)).size > 1 ? mediumBadge(v.medium) : ''} ${esc(vorlageText(v))}</button>`).join('')}
       </div>` : ''}
+      ${kachelnHtml(kacheln, kachel, medium)}
+      <input type="hidden" name="kategorie" value="${esc(kat)}">
       <p class="medium-fest" id="l-redigieren-medium" ${red ? '' : 'hidden'}>Für ${mediumBadge('college')}
         <span class="klein">Redigieren gibt es nur bei campus a college.</span></p>
       <div id="l-medium-bereich" ${red ? 'hidden' : ''}>
       ${medien.length > 1 ? `
-      <fieldset class="kategorie medium-wahl">
+      <fieldset class="medium-wahl">
         <legend>Für</legend>
         ${medien.map((m) => `
         <label class="radio"><input type="radio" name="medium" value="${m}" ${m === medium ? 'checked' : ''}>
           <span><strong>${esc(MEDIEN[m].name)}</strong></span></label>`).join('')}
-      </fieldset>` : `
-      <input type="hidden" name="medium" value="${esc(medium)}">
-      <p class="medium-fest">Für ${mediumBadge(medium)}</p>
-      <p class="klein medium-fest-hinweis">Schreibst du auch für ${esc(mediumName(MEDIUM_KEYS.find((m) => m !== medium)))}?
-        Dann im <a href="#/profil">Profil</a> den zweiten Profil-Link eintragen.</p>`}
+      </fieldset>` : `<input type="hidden" name="medium" value="${esc(medium)}">`}
       </div>
-      <fieldset class="kategorie">
-        <legend class="sr-only">Kategorie</legend>
-        ${kolumne.redakteur !== false || kat === 'beitrag' ? `
-        <label class="radio" ${fuer('college')}><input type="radio" name="kategorie" value="beitrag" ${kat === 'beitrag' ? 'checked' : ''}>
-          <span><strong>Honorierter Beitrag</strong><br><span class="klein">Dein normaler Artikel, zum Standardsatz</span></span></label>` : ''}
-        ${kolumne.hat !== false || kat === 'kolumne' ? `
-        <label class="radio" ${fuer('college')}><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
-          <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
-        ${medien.includes('campus-a') ? `
-        <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="text" ${kat === 'text' ? 'checked' : ''}>
-          <span><strong>Text</strong><br><span class="klein">Jeder Text für campus a master, zum Standardsatz</span></span></label>` : ''}
-        <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
-          <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Video, Interview oder
-            eine unregelmäßige Kolumne (z. B. Autotest), vorher mit der Redaktion vereinbart</span></span></label>
-        ${redigierenMoeglich ? `
-        <label class="radio"><input type="radio" name="kategorie" value="redigieren" ${red ? 'checked' : ''}>
-          <span><strong>Redigieren</strong><br><span class="klein">campus a college · ${esc(formatEuro(satzFuer(saetze, 'college', 'redigieren')))} pro Text</span></span></label>` : ''}
-      </fieldset>
       <div class="feld" id="l-anzahl-feld" ${red ? '' : 'hidden'}>
         <label for="l-anzahl">Anzahl redigierter Texte <span class="pflicht" aria-hidden="true">*</span></label>
         <input id="l-anzahl" name="anzahl" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${red ? esc(p.anzahl) : ''}">
@@ -234,9 +219,9 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
         <p class="klein" id="l-artikel" ${p?.artikel_url ? '' : 'hidden'}>${p?.artikel_url ? artikelVermerk(p.artikel_url, medium) : ''}</p>
       </div>
       <div class="zeile">
-        <div class="feld" id="l-art-feld" ${kat === 'ausserordentlich' ? '' : 'hidden'}>
-          <label for="l-art">Art der Anerkennungsprämie <span class="pflicht" aria-hidden="true">*</span></label>
-          <input id="l-art" name="art" maxlength="100" autocomplete="off" placeholder="z. B. Interview, Reportage, Autotest"
+        <div class="feld" id="l-art-feld" ${kachel === 'anderes' ? '' : 'hidden'}>
+          <label for="l-art">Welche Art? <span class="pflicht" aria-hidden="true">*</span></label>
+          <input id="l-art" name="art" maxlength="100" autocomplete="off" placeholder="z. B. Reportage, Fotostrecke"
                  value="${esc(p ? artText(p) : '')}">
           <p class="feldfehler" data-fehler="art"></p>
         </div>
@@ -262,6 +247,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
         <div class="feld" id="l-vereinbart-feld" ${kat === 'ausserordentlich' ? '' : 'hidden'}>
           <label for="l-vereinbart">Vereinbart mit <span class="pflicht" aria-hidden="true">*</span></label>
           <input id="l-vereinbart" name="vereinbart_mit" maxlength="100" placeholder="Name aus der Redaktion" value="${esc(p?.vereinbart_mit)}">
+          <p class="hinweis" id="l-vereinbart-hinweis"></p>
           <p class="feldfehler" data-fehler="vereinbart_mit"></p>
         </div>
       </div>
@@ -278,8 +264,8 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       </details>
       <p class="feldfehler" data-fehler="formular" role="alert"></p>
       <div class="aktionen">
-        <button class="btn btn-primaer" type="submit">${p ? 'Änderung speichern' : 'Beitrag speichern'}</button>
-        ${p ? '<button class="btn" type="button" id="l-abbrechen">Abbrechen</button>' : ''}
+        <button class="btn btn-primaer" type="submit" id="l-speichern">${p ? 'Änderung speichern' : 'Hinzufügen'}</button>
+        ${p || imFenster ? '<button class="btn" type="button" id="l-abbrechen">Abbrechen</button>' : ''}
       </div>
     </form>`;
 }
@@ -311,6 +297,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const handOffen = Boolean(bearbeite) || !artikelVerknuepft;
   const spalten = nutzer.ansicht !== 'klassisch'; // neue Ansicht mit drei Spalten (Standard) oder die frühere Liste
   const kolumne = kolumneVon(nutzer);
+  const medienListe = waehlbareMedien(nutzer);
   const mitMedium = gruppen.length > 1 || verbundeneMedien(nutzer.profil).length > 1;
   const zaehlerHtml = zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: true }) : '';
   if (artikelVorrat?.nutzer !== nutzer.id) artikelVorrat = null;
@@ -321,6 +308,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       <div class="kopf-knoepfe">
         ${nutzer.ansicht_von ? '' : `<button type="button" class="btn" id="ansicht-wechseln">${spalten ? 'Zur alten Ansicht' : 'Zur neuen Ansicht'}</button>`}
         <a href="#/noten" class="btn nur-breit">Meine Abrechnungen</a>
+        ${spalten ? '<button type="button" class="btn btn-primaer" id="hinzu-knopf">＋ Beitrag hinzufügen</button>' : ''}
       </div>
     </div>`;
 
@@ -333,7 +321,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
             <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
               <span class="klein">${bearbeite ? esc(bearbeite.titel) : darfRedigieren(nutzer) ? 'z. B. Redigieren, Interview, Video' : 'z. B. Interview, Video'}</span></summary>
-            ${formularHtml(bearbeite, einstellungen, nutzer, vorlagen)}
+            ${formularHtml(bearbeite, einstellungen, nutzer, { vorlagen })}
           </details>
         </section>`;
 
@@ -406,12 +394,20 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       <ul class="liste" id="unterwegs">${unterwegs.map((n) => noteKarte(n, { kompakt: true, zeiten })).join('')}</ul>
     </section>` : '';
 
+  const ohneArtikel = [
+    ...(kolumne.redakteur !== false && medienListe.includes('college') ? ['beitrag'] : []), ...(kolumne.hat && medienListe.includes('college') ? ['kolumne'] : []),
+    ...(medienListe.includes('campus-a') ? ['text'] : []), 'video', 'interview', 'autotest', ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
+  const fenster = spalten ? fensterHtml({
+    titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel,
+    formular: formularHtml(bearbeite, einstellungen, nutzer, { imFenster: true }),
+  }) : '';
+
   el.innerHTML = spalten ? `${kopf}
     ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, bearbeiteId, zaehlStand, saetze: einstellungen.honorarsaetze })}
     ${abrechnungenHtml}
     ${zaehlerHtml}
-    ${artikelKarte}
-    ${unterwegsHtml}` : `${kopf}
+    ${unterwegsHtml}
+    ${fenster}` : `${kopf}
     <p class="seiten-intro">Hier sammelst du, was du diesen Monat geschrieben hast. Am Monatsende reichst du alles
       einmal als Abrechnung ein. Die Redaktion prüft sie, danach wird überwiesen.</p>
     <ol class="ablauf" aria-label="So läuft es ab">
@@ -479,19 +475,42 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   }
   notenAktionen(el.querySelector('#unterwegs'), unterwegs, { store, neuLaden, navigate });
 
-  // ---- Formular (steckt im Aufklapper „von Hand erfassen“)
+  // ---- Formular: in der neuen Ansicht im Fenster „Beitrag hinzufügen“, in der alten im Aufklapper „von Hand erfassen“
   const form = el.querySelector('#l-form');
-  const handErfassen = el.querySelector('#hand-erfassen');
+  const saetze = einstellungen.honorarsaetze ?? {};
+  const hinzu = spalten ? fensterBinden(el, {
+    kolumne, saetze, heute,
+    insFormular: (a, kategorie) => { neuesFormular(); artikelInsFormular(a, kategorie); },
+    ohneArtikel: (k, medium) => { neuesFormular(); kachelWaehlen(k, medium); zumFormular(form.titel); },
+    speichern: artikelSpeichern,
+    fertig: (n) => { meldung(n === 1 ? 'Beitrag hinzugefügt.' : `${n} Beiträge hinzugefügt.`, 'erfolg'); neuLaden(); },
+    abgebrochen: () => { if (bearbeiteId) { bearbeiteId = null; neuLaden(); } },
+    neuLaden: () => artikelLaden(true),
+  }) : null;
+  let ausWahl = false; // Formular aus der Auswahl geöffnet: „Zurück“ führt wieder dorthin
   const zumFormular = (feld) => {
+    if (hinzu) {
+      hinzu.formular(bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', { mitZurueck: ausWahl });
+      feld.focus({ preventScroll: true });
+      return;
+    }
+    const handErfassen = el.querySelector('#hand-erfassen');
     handErfassen.open = true;
     handErfassen.scrollIntoView({ behavior: 'smooth', block: 'start' });
     feld.focus({ preventScroll: true });
   };
   const fehler = (name, t) => { const e = form.querySelector(`[data-fehler="${name}"]`); if (e) e.textContent = t || ''; };
   form.addEventListener('input', (ev) => ev.target.name && fehler(ev.target.name, ''));
-  // Medium oder Kategorie gewechselt: Standardsatz übernehmen, solange der Betrag nicht selbst geändert wurde
-  const saetze = einstellungen.honorarsaetze ?? {};
-  let letzterSatz = form.kategorie.value === 'redigieren' ? null : satzFuer(saetze, form.medium.value, form.kategorie.value);
+  // Medium oder Art gewechselt: Betrag vorschlagen, solange er nicht selbst geändert wurde
+  const zuletzt = zuletztVereinbart(liste, meineNoten);
+  let vorschlag = satzText(satzFuer(saetze, form.medium.value, form.kategorie.value)); // zuletzt von der App eingetragener Betrag
+  let vorherKat = form.kategorie.value;
+  const knopfText = () => {
+    if (bearbeite) return;
+    const betrag = parseBetrag(form.betrag.value);
+    el.querySelector('#l-speichern').textContent = betrag ? `${formatEuro(betrag)} hinzufügen` : 'Hinzufügen';
+  };
+  form.addEventListener('input', knopfText);
   const auswahlAnpassen = () => {
     // jedes Medium hat eigene Arten: die anderen ausblenden, und was es dort nicht gibt, durch die übliche Art ersetzen
     form.querySelectorAll('[data-fuer]').forEach((r) => { r.hidden = r.dataset.fuer !== form.medium.value; });
@@ -500,10 +519,12 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     }
     const kat = form.kategorie.value;
     const red = kat === 'redigieren';
+    const kachel = kachelVon(kat, form.art.value);
+    form.kachel.value = kachel;
     // Redigieren gilt immer für campus a college
     const medium = red ? 'college' : form.medium.value;
     el.querySelector('#l-vereinbart-feld').hidden = kat !== 'ausserordentlich';
-    el.querySelector('#l-art-feld').hidden = kat !== 'ausserordentlich';
+    el.querySelector('#l-art-feld').hidden = kachel !== 'anderes';
     el.querySelector('#l-kolumnenart-feld').hidden = kat !== 'kolumne';
     el.querySelector('#l-anzahl-feld').hidden = !red;
     el.querySelector('#l-nachweis-feld').hidden = !red;
@@ -519,35 +540,76 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (red) {
       if (form.artikel_url.value) artikelSetzen('');
       form.betrag.value = satzText(redigierBetrag(form.anzahl.value, saetze));
-      letzterSatz = null;
+      vorschlag = form.betrag.value;
+      vorherKat = kat;
+      knopfText();
       return;
     }
+    // andere Beiträge haben keinen Standardsatz: vorschlagen, was beim letzten Mal ausgemacht war
     const satz = satzFuer(saetze, medium, kat);
+    const letzter = kat === 'ausserordentlich' && satz == null && !bearbeite ? zuletzt.betrag(kachel) : null;
     const bisher = form.betrag.value.trim();
-    if (!bisher || parseBetrag(bisher) === letzterSatz || letzterSatz === null) form.betrag.value = satzText(satz);
-    letzterSatz = satz;
+    const ohneSatzVorher = vorherKat !== kat && (vorherKat === 'redigieren' || satzFuer(saetze, medium, vorherKat) == null);
+    if (!bisher || bisher === vorschlag || ohneSatzVorher) {
+      vorschlag = satzText(satz ?? letzter);
+      form.betrag.value = vorschlag;
+    }
+    if (letzter != null) el.querySelector('#l-satz-hinweis').textContent = `Beim letzten Mal (${KACHELN[kachel].name}): ${formatEuro(letzter)}`;
+    if (kat === 'ausserordentlich' && !bearbeite && zuletzt.mit && !form.vereinbart_mit.value.trim()) {
+      form.vereinbart_mit.value = zuletzt.mit;
+      el.querySelector('#l-vereinbart-hinweis').textContent = 'Wie beim letzten Mal. Bitte prüfen.';
+    }
+    vorherKat = kat;
+    knopfText();
   };
+  /** Kachel gewählt: Kategorie und, bei anderen Beiträgen, gleich die Art */
+  const kachelWaehlen = (k, medium = null) => {
+    if (medium && form.medium.type !== 'hidden') form.medium.value = medium;
+    if (KACHELN[k].medium && form.medium.type !== 'hidden') form.medium.value = KACHELN[k].medium;
+    const bisher = kachelVon('ausserordentlich', form.art.value);
+    form.kategorie.value = KACHELN[k].kategorie;
+    form.art.value = KACHELN[k].art || (k === 'anderes' && bisher === 'anderes' ? form.art.value : '');
+    auswahlAnpassen();
+  };
+  /** Leeres Formular: Angefangenes von vorhin nicht mitnehmen */
+  function neuesFormular() {
+    form.reset();
+    artikelSetzen('');
+    form.kategorie.value = standardFuer(form.medium.value, kolumne);
+    form.betrag.value = '';
+    el.querySelector('#l-vereinbart-hinweis').textContent = '';
+    form.querySelectorAll('[data-fehler]').forEach((f) => { f.textContent = ''; });
+    ausWahl = !el.querySelector('#hinzu-wahl').hidden && el.querySelector('#hinzu').open;
+    auswahlAnpassen();
+  }
+  if (!bearbeite) auswahlAnpassen();
   form.anzahl.addEventListener('input', () => {
     if (form.kategorie.value === 'redigieren') form.betrag.value = satzText(redigierBetrag(form.anzahl.value, saetze));
+    knopfText();
   });
   form.addEventListener('change', (ev) => {
-    if (ev.target.name === 'kategorie') auswahlAnpassen();
+    if (ev.target.name === 'kachel') kachelWaehlen(ev.target.value);
     if (ev.target.name === 'medium') {
       auswahlAnpassen();
       // ein verknüpfter Artikel gehört zu einem Medium – passt er nicht mehr, Verknüpfung lösen
       if (form.artikel_url.value && artikelMedium !== form.medium.value) artikelSetzen('');
     }
   });
-  el.querySelector('#l-abbrechen')?.addEventListener('click', () => { bearbeiteId = null; neuLaden(); });
+  el.querySelector('#l-abbrechen')?.addEventListener('click', () => {
+    if (hinzu) el.querySelector('#hinzu').close();
+    else { bearbeiteId = null; neuLaden(); }
+  });
 
   // ---- Redigier-Zähler: gezählte Texte seit der letzten Abrechnung als Redigier-Leistung ins Formular übernehmen
   const zaehlerKarte = el.querySelector('#zaehler');
   const zaehlungUebernehmen = (st) => {
+    if (hinzu) neuesFormular();
     form.kategorie.value = 'redigieren';
     auswahlAnpassen();
     form.anzahl.value = st.anzahl;
     form.veroeffentlichung.value = heuteIso(); // gezählt bis heute – ab morgen zählt der Zähler für die nächste Abrechnung
     form.betrag.value = satzText(redigierBetrag(st.anzahl, saetze));
+    knopfText();
     if (!form.titel.value.trim()) form.titel.value = redigierTitel(st);
     fehler('anzahl', '');
     zumFormular(form.anzahl);
@@ -559,9 +621,10 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   }) : null;
   // Kategorie Redigieren gewählt und noch keine Anzahl: gezählte Texte vorschlagen
   form.addEventListener('change', (ev) => {
-    if (ev.target.name !== 'kategorie' || ev.target.value !== 'redigieren' || form.anzahl.value || !zaehler?.stand().anzahl) return;
+    if (ev.target.name !== 'kachel' || ev.target.value !== 'redigieren' || form.anzahl.value || !zaehler?.stand().anzahl) return;
     form.anzahl.value = zaehler.stand().anzahl;
     form.betrag.value = satzText(redigierBetrag(form.anzahl.value, saetze));
+    knopfText();
   });
 
   // ---- „Wie letzten Monat“: Kategorie, Art, Betrag usw. übernehmen; Titel und Datum sind neu
@@ -570,9 +633,9 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (!v) return;
     form.kategorie.value = v.kategorie;
     if (form.medium.type !== 'hidden' || form.medium.value === v.medium) form.medium.value = v.medium;
+    form.art.value = v.art ? artText(v) : '';
     auswahlAnpassen();
     artikelSetzen('');
-    form.art.value = v.art ? artText(v) : '';
     form.kolumnenart.value = v.kolumnenart ?? '';
     form.vereinbart_mit.value = v.vereinbart_mit ?? '';
     if (v.kategorie === 'redigieren') {
@@ -580,8 +643,8 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       form.betrag.value = satzText(redigierBetrag(v.anzahl, saetze));
     } else {
       form.betrag.value = formatBetragPlain(v.betrag_eingereicht ?? v.betrag);
-      letzterSatz = null; // Betrag nicht beim Umschalten überschreiben
     }
+    knopfText();
     form.titel.value = '';
     form.veroeffentlichung.value = heuteIso();
     form.titel.focus();
@@ -622,12 +685,15 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (ev.target.closest('#l-artikel-loesen')) artikelSetzen('');
   });
 
-  /** „Passt“: Artikel ohne Umweg über das Formular speichern, zum Standardsatz */
+  /** Artikel ohne Umweg über das Formular speichern, zum Standardsatz */
+  async function artikelSpeichern(a, kategorie, satz) {
+    await store.leistungSpeichern({
+      kategorie, medium: a.medium, titel: a.titel, artikel_url: a.url, veroeffentlichung: a.datum, betrag: satz,
+    });
+  }
   async function direktUebernehmen(a, kategorie, satz) {
     try {
-      await store.leistungSpeichern({
-        kategorie, medium: a.medium, titel: a.titel, artikel_url: a.url, veroeffentlichung: a.datum, betrag: satz,
-      });
+      await artikelSpeichern(a, kategorie, satz);
       a.erfasst = true; // bis die frische Liste da ist
       meldung(`„${a.titel}“ ist ${ALS[kategorie]} gespeichert.`, 'erfolg');
       neuLaden();
@@ -635,53 +701,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       meldung(fehlerText(e), 'fehler');
     }
   }
-
-  const artikelInhalt = el.querySelector('#artikel-inhalt');
-  let artikelDaten = null;
-  const artikelLaden = async (neu = false) => {
-    artikelDaten = neu ? null : artikelVorrat?.daten ?? null;
-    artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten, kolumne);
-    try {
-      artikelDaten = await store.meineArtikel({ neu });
-      artikelVorrat = { nutzer: nutzer.id, daten: artikelDaten };
-    } catch (e) {
-      artikelDaten = { fehler: fehlerText(e) };
-    }
-    if (!istAktuell()) return;
-    artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten, kolumne);
-  };
-  // Suche und Filter: nur die Liste neu zeichnen, damit das Suchfeld den Fokus behält
-  const filterAnwenden = () => {
-    const ziel = artikelInhalt.querySelector('#artikel-treffer');
-    if (ziel && artikelDaten?.artikel) ziel.innerHTML = artikelListeHtml(artikelDaten, kolumne);
-  };
-  artikelInhalt.addEventListener('input', (ev) => {
-    if (ev.target.id === 'artikel-suche') { artikelFilter.suche = ev.target.value; filterAnwenden(); }
-  });
-  artikelInhalt.addEventListener('change', (ev) => {
-    if (ev.target.id === 'artikel-medium') { artikelFilter.medium = ev.target.value; filterAnwenden(); }
-    if (ev.target.id === 'artikel-offen') { artikelFilter.nurOffen = ev.target.checked; filterAnwenden(); }
-  });
-  artikelInhalt.addEventListener('click', (ev) => {
-    if (ev.target.closest('#artikel-neu')) {
-      artikelLaden(true);
-      return;
-    }
-    if (ev.target.closest('#artikel-alle')) {
-      artikelFilter.alle = true;
-      filterAnwenden();
-      return;
-    }
-    const passt = ev.target.closest('[data-passt]');
-    const knopf = passt ?? ev.target.closest('[data-uebernehmen]');
-    const a = knopf && artikelDaten?.artikel?.[Number(knopf.dataset.passt ?? knopf.dataset.uebernehmen)];
-    if (!a) return;
-    const { kategorie } = artikelVorschlag(a, kolumne);
-    const satz = satzFuer(saetze, a.medium, kategorie);
-    if (passt && a.datum && satz != null && kategorie !== 'ausserordentlich') {
-      mitSperre(passt, () => direktUebernehmen(a, kategorie, satz));
-      return;
-    }
+  function artikelInsFormular(a, kategorie = artikelVorschlag(a, kolumne).kategorie) {
     form.medium.value = a.medium;
     form.kategorie.value = kategorie;
     auswahlAnpassen();
@@ -690,8 +710,66 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     artikelSetzen(a.url, a.medium);
     ['titel', 'veroeffentlichung', 'formular'].forEach((n) => fehler(n, ''));
     zumFormular(form.titel);
-    meldung(passt ? 'Hier fehlt noch etwas, z. B. Datum, Art oder Betrag. Bitte ergänzen und speichern.' : 'Artikel übernommen – bitte prüfen und speichern.');
-  });
+  }
+  /** „Passt“, „Hinzufügen“ und „Andere Art …“ bei einem Artikel; liefert false, wenn etwas anderes angeklickt wurde */
+  function artikelKlick(ev) {
+    const passt = ev.target.closest('[data-passt]');
+    const knopf = passt ?? ev.target.closest('[data-uebernehmen]');
+    const a = knopf && artikelDaten?.artikel?.[Number(knopf.dataset.passt ?? knopf.dataset.uebernehmen)];
+    if (!a) return false;
+    const { kategorie } = artikelVorschlag(a, kolumne);
+    const satz = satzFuer(saetze, a.medium, kategorie);
+    if (passt && a.datum && satz != null && kategorie !== 'ausserordentlich') {
+      mitSperre(passt, () => direktUebernehmen(a, kategorie, satz));
+      return true;
+    }
+    if (hinzu) neuesFormular();
+    artikelInsFormular(a);
+    if (!hinzu) meldung(passt ? 'Hier fehlt noch etwas, z. B. Datum, Art oder Betrag. Bitte ergänzen und speichern.' : 'Artikel übernommen – bitte prüfen und speichern.');
+    return true;
+  }
+
+  const artikelInhalt = el.querySelector('#artikel-inhalt');
+  let artikelDaten = null;
+  const artikelZeichnen = () => {
+    if (hinzu) {
+      hinzu.zeichnen(artikelDaten);
+      gefundenZeichnen(el, artikelDaten, { kolumne, saetze, heute });
+    } else artikelInhalt.innerHTML = artikelKarteHtml(artikelDaten, kolumne);
+  };
+  const artikelLaden = async (neu = false) => {
+    artikelDaten = neu ? null : artikelVorrat?.daten ?? null;
+    artikelZeichnen();
+    try {
+      artikelDaten = await store.meineArtikel({ neu });
+      artikelVorrat = { nutzer: nutzer.id, daten: artikelDaten };
+    } catch (e) {
+      artikelDaten = { fehler: fehlerText(e) };
+    }
+    if (!istAktuell()) return;
+    artikelZeichnen();
+  };
+  if (!hinzu) {
+    // Suche und Filter: nur die Liste neu zeichnen, damit das Suchfeld den Fokus behält
+    const filterAnwenden = () => {
+      const ziel = artikelInhalt.querySelector('#artikel-treffer');
+      if (ziel && artikelDaten?.artikel) ziel.innerHTML = artikelListeHtml(artikelDaten, kolumne);
+    };
+    artikelInhalt.addEventListener('input', (ev) => {
+      if (ev.target.id === 'artikel-suche') { artikelFilter.suche = ev.target.value; filterAnwenden(); }
+    });
+    artikelInhalt.addEventListener('change', (ev) => {
+      if (ev.target.id === 'artikel-medium') { artikelFilter.medium = ev.target.value; filterAnwenden(); }
+      if (ev.target.id === 'artikel-offen') { artikelFilter.nurOffen = ev.target.checked; filterAnwenden(); }
+    });
+    artikelInhalt.addEventListener('click', (ev) => {
+      if (ev.target.closest('#artikel-neu')) artikelLaden(true);
+      else if (ev.target.closest('#artikel-alle')) {
+        artikelFilter.alle = true;
+        filterAnwenden();
+      } else artikelKlick(ev);
+    });
+  }
   artikelLaden();
 
   form.addEventListener('submit', async (ev) => {
@@ -706,7 +784,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (!red && !form.titel.value.trim()) f.titel = 'Bitte den Titel angeben.';
     if (!form.veroeffentlichung.value) f.veroeffentlichung = 'Bitte Datum wählen.';
     if (!red && !betrag) f.betrag = 'Bitte einen Betrag wie 15 oder 15,50 eingeben.';
-    if (form.kategorie.value === 'ausserordentlich' && !form.art.value.trim()) f.art = 'Bitte die Art der Anerkennungsprämie angeben.';
+    if (form.kategorie.value === 'ausserordentlich' && !form.art.value.trim()) f.art = 'Bitte kurz angeben, was es ist.';
     if (form.kategorie.value === 'ausserordentlich' && !form.vereinbart_mit.value.trim()) {
       f.vereinbart_mit = 'Mit wem aus der Redaktion wurde das vereinbart?';
     }
@@ -768,14 +846,20 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     }
     const neu = ev.target.closest('[data-neu]');
     if (!neu) {
-      listenKlick(ev);
+      if (!artikelKlick(ev)) listenKlick(ev);
       return;
     }
-    form.medium.value = neu.dataset.neuMedium;
-    form.kategorie.value = neu.dataset.neu;
-    auswahlAnpassen();
+    const { neu: kategorie, neuMedium: medium } = neu.dataset;
+    // honorierte Beiträge, Kolumnen und Texte haben meist einen Artikel: zuerst die Auswahl. Alles andere gleich ins Formular.
+    if (['beitrag', 'kolumne', 'text'].includes(kategorie) && artikelVerknuepft) {
+      hinzu.wahl({ medium, kategorie });
+      return;
+    }
+    neuesFormular();
+    kachelWaehlen(kategorie === 'ausserordentlich' ? 'video' : kategorie, medium);
     zumFormular(form.titel);
   });
+  el.querySelector('#hinzu-knopf')?.addEventListener('click', () => hinzu.wahl());
   if (spalten && bearbeite) zumFormular(form.titel);
   abrechnungen.addEventListener('click', listenKlick);
   /** Vor dem Einreichen nachfragen, wenn das Redigieren fehlt; false = zuerst das Redigieren eintragen */
@@ -810,8 +894,8 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     if (fehlt.art === 'gezaehlt') {
       zaehlungUebernehmen(stand);
     } else {
-      form.kategorie.value = 'redigieren';
-      auswahlAnpassen();
+      if (hinzu) neuesFormular();
+      kachelWaehlen('redigieren');
       zumFormular(form.anzahl);
     }
     return false;

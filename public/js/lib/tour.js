@@ -24,7 +24,10 @@ function schritteFuer(nutzer) {
           + 'Der Balken zeigt, wie viele noch fehlen. Oben rechts kommst du zur alten Ansicht.' } : { route: 'leistungen', ziel: '.ablauf', titel: 'So läuft es ab',
         text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '
           + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },
-      { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
+      nutzer.ansicht !== 'klassisch' ? { route: 'leistungen', ziel: '#hinzu-knopf', titel: 'Beitrag hinzufügen',
+        text: 'Neue Artikel der letzten 7 Tage findet die App über deinen Profil-Link und zeigt sie gestrichelt in der passenden Spalte. '
+          + 'Ein Tipp auf „Hinzufügen“ genügt. Ältere Artikel und alles ohne Artikel, etwa ein Video, fügst du über diesen Knopf hinzu.' }
+        : { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
         text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a-master.at (über den Profil-Link). '
           + (nurMaster ? '' : 'Die App erkennt Kolumnen am Tag „Kolumne“ und schlägt die Art vor. ')
           + ' Mit „Passt“ ist der Artikel gespeichert – kein Abtippen. '

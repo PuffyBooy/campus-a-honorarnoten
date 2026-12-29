@@ -11,7 +11,8 @@ const FRAGEN = [
   ['Was gibt es bei campus a master?', 'Dort bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. '
     + 'Honorierte Beiträge, Kolumnen und Redigieren gibt es nur bei campus a college.'],
   ['Woher weiß die App, was eine Kolumne ist?', 'Sie liest den Tag „Kolumne“, der auf der Webseite unter dem Text steht. Fehlt er, hilft der Name deiner Kolumne im Titel. '
-    + 'Du bestätigst den Vorschlag mit „Passt“ oder wählst eine andere Art.'],
+    + 'Du bestätigst den Vorschlag oder wählst eine andere Art.'],
+  ['Wo sind meine älteren Artikel?', 'In den Spalten stehen nur Artikel aus den letzten 7 Tagen, höchstens zwei je Spalte. Alle anderen findest du über „Beitrag hinzufügen“ unter „Ältere Artikel“.'],
   ['Ich möchte „Mein Monat“ wie früher.', 'Oben in „Mein Monat“ auf „Zur alten Ansicht“ tippen. Zurück geht es an derselben Stelle.'],
   ['Wann bekomme ich mein Geld?', 'Nachdem die Redaktion deine Abrechnung angenommen hat, überweist die Buchhaltung in der Woche darauf. '
     + 'Den Stand siehst du in „Meine Abrechnungen“.'],
