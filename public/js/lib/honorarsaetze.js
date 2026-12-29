@@ -1,11 +1,11 @@
 // Standard-Honorarsätze pro Medium und Kategorie (vom Admin einstellbar).
 // null = kein Standardsatz, der Betrag wird individuell vereinbart.
 // Honorierte Beiträge, Kolumnen und Redigieren (Satz pro Text) gibt es nur bei campus a college,
-// bei campus a master stattdessen einen Satz pro Text, Social-Media-Dreh und Social-Media-Schnitt.
+// bei campus a master stattdessen einen Satz pro Faktentext (Schlüssel text), Meinungstext, Social-Media-Dreh und Social-Media-Schnitt.
 import { MEDIUM_KEYS, mediumOder } from './campus.js';
 
-export const KATEGORIEN = { college: ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['text', 'dreh', 'schnitt', 'ausserordentlich'] };
-const STANDARD = { beitrag: 15, kolumne: 15, text: 30, dreh: 20, schnitt: 30, ausserordentlich: null, redigieren: 2 };
+export const KATEGORIEN = { college: ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['text', 'meinung', 'dreh', 'schnitt', 'ausserordentlich'] };
+const STANDARD = { beitrag: 15, kolumne: 15, text: 30, meinung: 15, dreh: 20, schnitt: 30, ausserordentlich: null, redigieren: 2 };
 export const STANDARD_SAETZE = Object.fromEntries(MEDIUM_KEYS.map((m) =>
   [m, Object.fromEntries(KATEGORIEN[m].map((k) => [k, STANDARD[k]]))]));
 
@@ -20,7 +20,7 @@ function satzPruefen(roh) {
 }
 
 /**
- * Prüft und normalisiert die Sätze: { college: { beitrag, kolumne, ausserordentlich, redigieren }, 'campus-a': { text, dreh, schnitt, ausserordentlich } }.
+ * Prüft und normalisiert die Sätze: { college: { beitrag, kolumne, ausserordentlich, redigieren }, 'campus-a': { text, meinung, dreh, schnitt, ausserordentlich } }.
  * Ältere Einstellungen ohne Medium ({ kolumne, ausserordentlich }) gelten für beide Medien.
  * Fehlt der Satz für honorierte Beiträge (Einstellungen von früher), gilt der für Kolumnen.
  * Fehlt bei campus a master ein Satz ganz (Einstellungen von früher), gilt der Standard.
