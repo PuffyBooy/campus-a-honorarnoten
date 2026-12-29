@@ -62,7 +62,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Faktentext', meinung: 'als Meinungstext', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -202,8 +202,9 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
         <label class="radio" ${fuer('college')}><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
           <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
         ${medien.includes('campus-a') ? `
-        <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="text" ${kat === 'text' ? 'checked' : ''}>
-          <span><strong>Text</strong><br><span class="klein">Jeder Text für campus a master, zum Standardsatz</span></span></label>
+        ${['text', 'meinung'].map((k) => `
+        <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="${k}" ${kat === k ? 'checked' : ''}>
+          <span><strong>${KATEGORIE_LABEL[k]}</strong><br><span class="klein">Auf der Webseite mit „${k === 'text' ? 'Fakten' : 'Meinung'}“ gekennzeichnet</span></span></label>`).join('')}
         ${['dreh', 'schnitt'].map((k) => `
         <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="${k}" ${kat === k ? 'checked' : ''}>
           <span><strong>${KATEGORIE_LABEL[k]}</strong><br><span class="klein">${k === 'dreh' ? 'Du hast ein Video für Social Media gedreht' : 'Du hast ein Video für Social Media geschnitten'}</span></span></label>`).join('')}` : ''}

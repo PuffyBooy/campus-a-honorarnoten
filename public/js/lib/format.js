@@ -18,7 +18,8 @@ const ART_LABEL = {
 export const KATEGORIE_LABEL = {
   beitrag: 'Honorierter Beitrag',
   kolumne: 'Kolumne',
-  text: 'Text',
+  text: 'Faktentext',
+  meinung: 'Meinungstext',
   dreh: 'Social-Media-Dreh',
   schnitt: 'Social-Media-Schnitt',
   ausserordentlich: 'Außerordentliche Anerkennungsprämie',
@@ -165,11 +166,11 @@ export function ausserordentlichePositionen(positionen) {
       : { ...p, titel: p.kategorie === 'redigieren' ? redigierText(p) : `${KATEGORIE_LABEL[p.kategorie]}: ${p.titel}`, vereinbart_mit: p.vereinbart_mit || '–' }));
 }
 
-const ABSCHNITTE = { beitrag: 'Honorierte Beiträge', kolumne: 'Kolumnen', text: 'Texte' };
+const ABSCHNITTE = { beitrag: 'Honorierte Beiträge', kolumne: 'Kolumnen', text: 'Faktentexte', meinung: 'Meinungstexte' };
 
 /**
  * Abschnitte vor den außerordentlichen Anerkennungsprämien (Word und PDF): Honorierte Beiträge und Kolumnen, bei
- * campus a master Texte. Gibt es nichts davon, bleibt ein leerer Abschnitt wie auf früheren Abrechnungen.
+ * campus a master Faktentexte und Meinungstexte. Gibt es nichts davon, bleibt ein leerer Abschnitt wie auf früheren Abrechnungen.
  */
 export function standardAbschnitte(positionen, medium = 'college') {
   const alle = Object.entries(ABSCHNITTE).map(([k, titel]) => ({ titel, positionen: positionen.filter((p) => p.kategorie === k) }));

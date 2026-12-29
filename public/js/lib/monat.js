@@ -20,6 +20,7 @@ export const istSocial = (kategorie) => ['dreh', 'schnitt'].includes(kategorie);
  */
 export const spalteVon = (kategorie, { redakteur = null, hat = null } = {}) => {
   if (kategorie === 'text') return 'texte';
+  if (kategorie === 'meinung') return 'meinung';
   if (kategorie === 'kolumne' && hat !== false) return 'kolumnen';
   return ['beitrag', 'kolumne'].includes(kategorie) && redakteur !== false ? 'beitraege' : 'andere';
 };
@@ -46,12 +47,12 @@ export const wocheVon = (iso) => Math.min(3, Math.floor((Number(iso.slice(8, 10)
 export function monatsSpalten({ liste, noten, nutzer, heute }) {
   const monat = heute.slice(0, 7);
   const k = kolumneVon(nutzer);
-  const spalten = { beitraege: [], kolumnen: [], andere: [], texte: [], andereMaster: [] };
+  const spalten = { beitraege: [], kolumnen: [], andere: [], texte: [], meinung: [], andereMaster: [] };
   const eingereicht = noten.filter((n) => n.status !== 'abgelehnt').flatMap((n) => n.positionen
     .filter((p) => p.veroeffentlichung.startsWith(monat)).map((p) => ({ ...p, medium: n.medium, eingereicht: n.nummer })));
   for (const p of [...liste, ...eingereicht]) {
-    // campus a master: Texte und Andere (auch Drehs und Schnitte), ohne Anzahl pro Monat
-    const master = p.kategorie === 'ausserordentlich' || istSocial(p.kategorie) ? 'andereMaster' : 'texte';
+    // campus a master: Faktentexte, Meinungstexte und Andere (auch Drehs und Schnitte), ohne Anzahl pro Monat
+    const master = p.kategorie === 'ausserordentlich' || istSocial(p.kategorie) ? 'andereMaster' : p.kategorie === 'meinung' ? 'meinung' : 'texte';
     spalten[mediumOder(p.medium) === 'campus-a' ? master : spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
   }
   for (const s of Object.values(spalten)) s.sort((a, b) => a.veroeffentlichung.localeCompare(b.veroeffentlichung));
@@ -118,6 +119,13 @@ export function redigierenFehlt({ redigiert, medien, auswahl, liste, noten, geza
   return schon ? null : { art: 'nichts' };
 }
 
+/** campus a master: Die Webseite kennzeichnet Artikel mit „Fakten“ oder „Meinung“ (in der Kategorie oder als Tag) */
+function masterVorschlag(a) {
+  const worte = [a.kategorie, a.schlagworte].flatMap((x) => String(x ?? '').toLowerCase().split(',')).map((w) => w.trim());
+  if (worte.includes('meinung')) return { kategorie: 'meinung', hinweis: '„Meinung“ erkannt' };
+  return { kategorie: 'text', hinweis: worte.includes('fakten') ? '„Fakten“ erkannt' : 'Weder „Fakten“ noch „Meinung“ erkannt. Bitte prüfen' };
+}
+
 const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
 
 /**
@@ -125,7 +133,7 @@ const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
  * Kolumne im Titel. Liefert { kategorie, hinweis }; die Person bestätigt oder wählt etwas anderes.
  */
 export function artikelVorschlag(a, kolumne) {
-  if (a.medium === 'campus-a') return { kategorie: 'text', hinweis: '' };
+  if (a.medium === 'campus-a') return masterVorschlag(a);
   const getaggt = [a.schlagworte, a.kategorie, a.ressort].some((x) => String(x ?? '').split(',').some(istKolumnenWort));
   const standard = standardKategorie(kolumne);
   if (kolumne.hat === false) {

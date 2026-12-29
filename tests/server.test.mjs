@@ -676,7 +676,7 @@ test('Admin: E-Mail-Adresse ändern, alte und neue Adresse bekommen eine Info', 
 test('Prämiensätze: Admin legt fest, alle sehen sie, ungültige Werte abgelehnt', async () => {
   const basisDaten = { empfaenger: { name: 'campus a Medien GmbH' }, datenschutzKontakt: '' };
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, dreh: 20, schnitt: 30, ausserordentlich: null },
+    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, meinung: 15, dreh: 20, schnitt: 30, ausserordentlich: null },
   }, 'Standardsätze ab Werk, für beide Medien (Redigieren nur campus a college)');
   assert.equal((await k.rita.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { college: { kolumne: 20 } } })).status, 403);
   assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { text: -5 } } })).fehler, /Prämiensätze/);
@@ -684,7 +684,7 @@ test('Prämiensätze: Admin legt fest, alle sehen sie, ungültige Werte abgelehn
     ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { text: 35, schnitt: '', ausserordentlich: 80 } },
   });
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 35, dreh: 20, schnitt: null, ausserordentlich: 80 },
+    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 35, meinung: 15, dreh: 20, schnitt: null, ausserordentlich: 80 },
   });
   // ältere Einstellungen ohne Medium gelten für beide
   php.sql("update einstellungen set wert = ? where schluessel = 'honorarsaetze'", [JSON.stringify({ kolumne: 16, ausserordentlich: null })]);
