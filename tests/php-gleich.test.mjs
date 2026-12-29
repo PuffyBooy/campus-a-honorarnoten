@@ -79,7 +79,7 @@ test('Prämiensätze', () => {
   vergleiche([
     ...[{}, { kolumne: 16, ausserordentlich: null }, { college: { kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
       { college: { kolumne: 15, redigieren: 2.5 } }, { 'campus-a': { kolumne: -5 } }, { college: { kolumne: '15,5' } }, { college: { kolumne: 10.005 } },
-      { college: { kolumne: '12.50' } }, { college: { beitrag: 20, kolumne: 15 }, 'campus-a': { beitrag: '', kolumne: 25 } }, { college: { beitrag: -1 } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
+      { college: { kolumne: '12.50' } }, { college: { beitrag: 20, kolumne: 15 }, 'campus-a': { beitrag: '', kolumne: 25 } }, { college: { beitrag: -1 } }, { 'campus-a': { faktentext: '', meinungstext: 35 } }, { 'campus-a': { meinungstext: 'x' } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
   ]);
 });
 

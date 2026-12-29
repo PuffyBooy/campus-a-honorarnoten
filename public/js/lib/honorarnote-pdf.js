@@ -185,7 +185,7 @@ function noteSchreiben(d, note) {
   d.absatz('Sehr geehrte Damen und Herren, für folgende Leistungen berechne ich wie vereinbart:', { vor: 14, nach: 8 });
 
   const ausserord = ausserordentlichePositionen(note.positionen);
-  const abschnitte = standardAbschnitte(note.positionen);
+  const abschnitte = standardAbschnitte(note.positionen, note.medium);
   abschnitte.forEach(({ titel, positionen }, i) => {
     d.absatz(`${i + 1}. ${titel}`, { fett: true, groesse: 11, vor: i ? 12 : 4, nach: 4 });
     d.tabelle(

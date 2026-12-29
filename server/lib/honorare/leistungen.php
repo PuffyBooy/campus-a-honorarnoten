@@ -38,7 +38,7 @@ trait HonorareLeistungen
             'vereinbart_mit' => $kat === 'ausserordentlich' ? kuerze(tr($d['vereinbart_mit'] ?? ''), 100) : '',
             'notiz' => kuerze(tr($d['notiz'] ?? ''), 1000),
         ];
-        pruefe(in_array($kat, ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], true), 'Bitte wählen, ob honorierter Beitrag, Kolumne oder außerordentliche Anerkennungsprämie.');
+        pruefe(is_string($kat) && isset(KATEGORIE_LABEL[$kat]), 'Bitte wählen, was für ein Beitrag es ist.');
         if ($istRedigieren) {
             pruefe(darf_redigieren($n), 'Redigieren ist für dein Konto nicht freigeschaltet. Bitte wende dich an den Admin.', 403);
             pruefe($anzahl !== null && floor($anzahl) === $anzahl && $anzahl >= 1 && $anzahl <= 1000, 'Bitte die Anzahl der redigierten Texte angeben (1 bis 1000).');
@@ -47,6 +47,9 @@ trait HonorareLeistungen
         pruefe(!leer($p['titel']), 'Bitte den Titel des Beitrags angeben.');
         if ($kat === 'ausserordentlich') pruefe(!leer($p['art']), 'Bitte die Art der Anerkennungsprämie angeben.');
         pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a master.');
+        pruefe($istRedigieren || in_array($kat, SATZ_KATEGORIEN[$p['medium']], true), $p['medium'] === 'campus-a'
+            ? 'Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Bitte Faktentext oder Meinungstext wählen.'
+            : 'Faktentexte und Meinungstexte gibt es nur bei campus a master. Bitte eine andere Art wählen.');
         // nur Medien mit Profil-Link (Redigieren: Rolle vom Admin, immer campus a college); eine ältere Leistung darf ihr Medium behalten
         $id = isset($d['id']) && $d['id'] !== '' && $d['id'] !== null ? s($d['id']) : null;
         $bisher = $id ? wert($db, 'select medium from positionen where id = ? and autor_id = ?', [$id, $n['id']]) : false;

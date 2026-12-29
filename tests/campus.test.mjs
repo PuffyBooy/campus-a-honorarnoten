@@ -156,14 +156,14 @@ test('Konto einrichten: was Autor:innen noch fehlt', async () => {
 test('Prämiensätze pro Medium', async () => {
   const { saetzeNormalisieren, satzFuer, weichtAb } = await import('../public/js/lib/honorarsaetze.js');
   assert.deepEqual(saetzeNormalisieren({ kolumne: '16', ausserordentlich: '' }),
-    { college: { beitrag: 16, kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 16, kolumne: 16, ausserordentlich: null } },
-    'honorierte Beiträge ohne eigenen Satz wie Kolumnen; alte Sätze gelten für beide; Redigieren mit Standard 2 €');
+    { college: { beitrag: 16, kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { faktentext: 60, meinungstext: 30, ausserordentlich: null } },
+    'honorierte Beiträge ohne eigenen Satz wie Kolumnen; campus a master mit eigenen Sätzen; Redigieren mit Standard 2 €');
   assert.equal(saetzeNormalisieren({ college: { beitrag: '', kolumne: 15 } }).college.beitrag, null, 'leer = kein Standardsatz');
-  const s = saetzeNormalisieren({ college: { kolumne: 15 }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } });
-  assert.equal(satzFuer(s, 'campus-a', 'kolumne'), 25);
+  const s = saetzeNormalisieren({ college: { kolumne: 15 }, 'campus-a': { faktentext: 65, meinungstext: '', ausserordentlich: 80 } });
+  assert.deepEqual(['faktentext', 'meinungstext', 'kolumne'].map((k) => satzFuer(s, 'campus-a', k)), [65, null, null]);
   assert.equal(satzFuer(s, undefined, 'kolumne'), 15);
   assert.equal(satzFuer(s, 'college', 'ausserordentlich'), null);
-  assert.ok(weichtAb({ medium: 'campus-a', kategorie: 'kolumne', betrag: 15 }, s));
+  assert.ok(weichtAb({ medium: 'campus-a', kategorie: 'faktentext', betrag: 60 }, s));
   assert.ok(!weichtAb({ medium: 'college', kategorie: 'kolumne', betrag: 15 }, s));
   assert.throws(() => saetzeNormalisieren({ college: { kolumne: -1 } }), /Prämiensätze/);
   // Redigieren: Satz pro Text × Anzahl

@@ -48,8 +48,15 @@ export function kolumneFelderHtml(k) {
     </div>`;
 }
 
+/** Honorierte Beiträge und Kolumnen gibt es nur bei campus a college: Steht nur der Link zu campus a master da, ist nichts zu fragen */
+export const nurMaster = (form) => Boolean(form.elements.campus_a_profil?.value.trim()) && !form.elements.campus_profil?.value.trim();
+
 /** Felder ein- und ausblenden, je nachdem, was angekreuzt ist */
 export function kolumneBinden(form) {
+  const bereich = form.querySelector('[data-nur-college]');
+  const zeigen = () => { if (bereich) bereich.hidden = nurMaster(form); };
+  zeigen();
+  form.addEventListener('input', zeigen);
   form.addEventListener('change', (ev) => {
     if (ev.target.name === 'kolumne_hat') form.querySelector('[data-kolumne-mehr]').hidden = ev.target.value !== 'ja';
     if (ev.target.name === 'kolumne_takt') form.querySelector('[data-kolumne-zahl]').hidden = ev.target.value !== 'zahl';

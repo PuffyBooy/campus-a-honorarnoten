@@ -1193,9 +1193,9 @@ body.tour-an .inhalt { padding-bottom: 240px; }
   :root:not([data-darstellung="hell"]) { --kolumne: #b3a5ee; --kolumne-hell: #2a2444; --kolumne-text: #cdc3f5; --andere: #a9b6b1; }
 }
 :root[data-darstellung="dunkel"] { --kolumne: #b3a5ee; --kolumne-hell: #2a2444; --kolumne-text: #cdc3f5; --andere: #a9b6b1; }
-.spalte-beitraege { --spalte: var(--marke); --spalte-hell: var(--marke-hell); --spalte-text: var(--marke-dunkel); }
-.spalte-kolumnen { --spalte: var(--kolumne); --spalte-hell: var(--kolumne-hell); --spalte-text: var(--kolumne-text); }
-.spalte-andere { --spalte: var(--andere); --spalte-hell: var(--flaeche-tief); --spalte-text: var(--text); }
+.spalte-beitraege, .spalte-fakten { --spalte: var(--marke); --spalte-hell: var(--marke-hell); --spalte-text: var(--marke-dunkel); }
+.spalte-kolumnen, .spalte-meinung { --spalte: var(--kolumne); --spalte-hell: var(--kolumne-hell); --spalte-text: var(--kolumne-text); }
+.spalte-andere, .spalte-andere-master { --spalte: var(--andere); --spalte-hell: var(--flaeche-tief); --spalte-text: var(--text); }
 .kopf-knoepfe { display: flex; flex-wrap: wrap; gap: .5rem; }
 .monat-spalten { display: grid; gap: 1rem; margin-bottom: 1rem; }
 @media (min-width: 900px) {
@@ -1213,6 +1213,8 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .spalte-balken { display: flex; gap: 4px; margin: .4rem 0 .5rem; }
 .spalte-balken span { flex: 1; height: 8px; border-radius: 4px; background: var(--flaeche-tief); }
 .spalte-balken .voll { background: var(--spalte); }
+.spalte-zahl-frei { margin-bottom: .6rem; }
+.monat-medium-titel { margin: 0 0 .6rem; }
 .spalte-stand { margin: 0 0 .75rem; font-size: .9rem; font-weight: 600; color: var(--spalte-text); }
 .spalte-andere .spalte-stand { font-weight: 400; color: var(--text-leise); }
 .kacheln { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }

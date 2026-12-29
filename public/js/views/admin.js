@@ -4,6 +4,7 @@ import {
 } from '../lib/format.js';
 import { downloadBlob, downloadText } from '../lib/csv.js';
 import { MEDIEN, MEDIUM_KEYS } from '../lib/campus.js';
+import { KATEGORIEN } from '../lib/honorarsaetze.js';
 import { formatIban } from '../lib/iban.js';
 import { bestaetigen, fehlerText, kopierenMitFeedback, meldung, mitSperre, statusBadge } from '../lib/ui.js';
 import { STANDARD_HOSTER, betreiberOder } from '../lib/rechtliches.js';
@@ -647,10 +648,9 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
         return `
       <h3>${esc(MEDIEN[m].name)}</h3>
       <div class="zeile">
-        <div class="feld"><label for="e-satz-${m}-beitrag">Honorierter Beitrag (EUR)</label>
-          <input id="e-satz-${m}-beitrag" name="satz_${m}_beitrag" inputmode="decimal" autocomplete="off" value="${wert('beitrag')}"></div>
-        <div class="feld"><label for="e-satz-${m}-kolumne">Kolumne (EUR)</label>
-          <input id="e-satz-${m}-kolumne" name="satz_${m}_kolumne" inputmode="decimal" autocomplete="off" value="${wert('kolumne')}"></div>
+        ${KATEGORIEN[m].filter((k) => !['ausserordentlich', 'redigieren'].includes(k)).map((k) => `
+        <div class="feld"><label for="e-satz-${m}-${k}">${KATEGORIE_LABEL[k]} (EUR)</label>
+          <input id="e-satz-${m}-${k}" name="satz_${m}_${k}" inputmode="decimal" autocomplete="off" value="${wert(k)}"></div>`).join('')}
         <div class="feld"><label for="e-satz-${m}-ausser">Außerordentliche Anerkennungsprämie (EUR)</label>
           <input id="e-satz-${m}-ausser" name="satz_${m}_ausserordentlich" inputmode="decimal" autocomplete="off" placeholder="individuell"
                  value="${wert('ausserordentlich')}"></div>
@@ -756,13 +756,8 @@ async function einstellungen(inhalt, { store, neuLaden, rechtVergessen }) {
     };
     let honorarsaetze;
     try {
-      honorarsaetze = Object.fromEntries(MEDIUM_KEYS.map((m) => [m, {
-        beitrag: satz(form.elements[`satz_${m}_beitrag`]),
-        kolumne: satz(form.elements[`satz_${m}_kolumne`]),
-        ausserordentlich: satz(form.elements[`satz_${m}_ausserordentlich`]),
-        // Redigieren gibt es nur bei campus a college; leer = Standard (2 € pro Text)
-        ...(form.elements[`satz_${m}_redigieren`] ? { redigieren: satz(form.elements[`satz_${m}_redigieren`]) } : {}),
-      }]));
+      honorarsaetze = Object.fromEntries(MEDIUM_KEYS.map((m) => [m, Object.fromEntries(KATEGORIEN[m].map((k) =>
+        [k, satz(form.elements[`satz_${m}_${k}`])]))]));
       fehler.textContent = '';
     } catch (e) {
       fehler.textContent = e.message;

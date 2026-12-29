@@ -7,10 +7,10 @@ import { formatIban } from '../lib/iban.js';
 import {
   MEDIEN, MEDIUM_KEYS, STANDARD_MEDIUM, artikelLink, verbundeneMedien, hatArtikel, mediumBadge, mediumName, mediumOder,
 } from '../lib/campus.js';
-import { satzFuer } from '../lib/honorarsaetze.js';
+import { KATEGORIEN, satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardKategorie } from '../lib/monat.js';
+import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie } from '../lib/monat.js';
 import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
 import { buendelMerken, gezaehltZeichnen, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
@@ -62,7 +62,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', ausserordentlich: 'als anderer Beitrag' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', faktentext: 'als Faktentext', meinungstext: 'als Meinungstext', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -90,8 +90,8 @@ function artikelListeHtml(daten, kolumne) {
             ${a.erfasst ? '' : vorschlagHinweis(artikelVorschlag(a, kolumne))}
           </span>
           ${a.erfasst ? '<span class="badge badge-bezahlt">erfasst</span>' : `<span class="artikel-knoepfe">
-            <button type="button" class="btn btn-klein" data-passt="${i}" aria-label="${esc(a.titel)} ${ALS[artikelVorschlag(a, kolumne).kategorie]} übernehmen">Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}</button>
-            <button type="button" class="link-knopf" data-uebernehmen="${i}" aria-label="${esc(a.titel)}: andere Art wählen">Andere Art …</button></span>`}
+            ${artikelVorschlag(a, kolumne).offen ? '' : `<button type="button" class="btn btn-klein" data-passt="${i}" aria-label="${esc(a.titel)} ${ALS[artikelVorschlag(a, kolumne).kategorie]} übernehmen">Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}</button>`}
+            <button type="button" class="link-knopf" data-uebernehmen="${i}" aria-label="${esc(a.titel)}: ${artikelVorschlag(a, kolumne).offen ? 'Art' : 'andere Art'} wählen">${artikelVorschlag(a, kolumne).offen ? 'Art wählen …' : 'Andere Art …'}</button></span>`}
         </li>`).join('')}
     </ul>
     ${sichtbar.length < treffer.length ? `<button type="button" class="btn btn-klein" id="artikel-alle">Alle ${treffer.length} anzeigen</button>` : ''}`;
@@ -144,6 +144,7 @@ function wiederkehrende(noten, nutzer) {
   for (const n of sortiert) {
     for (const p of n.positionen) {
       if (p.kategorie === 'redigieren' && !darfRedigieren(nutzer)) continue;
+      if (p.kategorie !== 'redigieren' && !KATEGORIEN[mediumOder(n.medium)].includes(p.kategorie)) continue; // gibt es dort nicht mehr
       if (fehlt[p.kategorie] && standardKategorie(k) === 'ausserordentlich') continue;
       const v = { ...p, medium: mediumOder(n.medium), kategorie: fehlt[p.kategorie] ? standardKategorie(k) : p.kategorie };
       const schluessel = [v.medium, v.kategorie, v.art, v.kolumnenart, v.vereinbart_mit].join('|');
@@ -161,10 +162,12 @@ const vorlageText = (v) => [KATEGORIE_LABEL[v.kategorie], v.kategorie === 'redig
 function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
   const saetze = einstellungen.honorarsaetze;
   const kolumne = kolumneVon(nutzer);
-  const kat = p?.kategorie ?? standardKategorie(kolumne);
-  const red = kat === 'redigieren';
   const medien = waehlbareMedien(nutzer, p);
   const medium = p ? mediumOder(p.medium) : medien[0];
+  const red = p?.kategorie === 'redigieren';
+  // von früher, für campus a master als Kolumne gesammelt: nichts angekreuzt, die Art ist neu zu wählen
+  const kat = !p ? standardFuer(medium, kolumne) : red || KATEGORIEN[medium].includes(p.kategorie) ? p.kategorie : '';
+  const fuer = (m) => `data-fuer="${m}" ${m === medium ? '' : 'hidden'}`;
   // Redigieren nur mit der Rolle vom Admin (oder beim Bearbeiten einer vorhandenen Redigier-Leistung)
   const redigierenMoeglich = darfRedigieren(nutzer) || red;
   return `
@@ -192,11 +195,14 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
       <fieldset class="kategorie">
         <legend class="sr-only">Kategorie</legend>
         ${kolumne.redakteur !== false || kat === 'beitrag' ? `
-        <label class="radio"><input type="radio" name="kategorie" value="beitrag" ${kat === 'beitrag' ? 'checked' : ''}>
+        <label class="radio" ${fuer('college')}><input type="radio" name="kategorie" value="beitrag" ${kat === 'beitrag' ? 'checked' : ''}>
           <span><strong>Honorierter Beitrag</strong><br><span class="klein">Dein normaler Artikel, zum Standardsatz</span></span></label>` : ''}
         ${kolumne.hat !== false || kat === 'kolumne' ? `
-        <label class="radio"><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
+        <label class="radio" ${fuer('college')}><input type="radio" name="kategorie" value="kolumne" ${kat === 'kolumne' ? 'checked' : ''}>
           <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
+        ${medien.includes('campus-a') ? ['faktentext', 'meinungstext'].map((k) => `
+        <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="${k}" ${kat === k ? 'checked' : ''}>
+          <span><strong>${KATEGORIE_LABEL[k]}</strong><br><span class="klein">${satzFuer(saetze, 'campus-a', k) == null ? 'Betrag wie vereinbart' : `${esc(formatEuro(satzFuer(saetze, 'campus-a', k)))} pro Text`}</span></span></label>`).join('') : ''}
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
           <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Video, Interview oder
             eine unregelmäßige Kolumne (z. B. Autotest), vorher mit der Redaktion vereinbart</span></span></label>
@@ -204,6 +210,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
         <label class="radio"><input type="radio" name="kategorie" value="redigieren" ${red ? 'checked' : ''}>
           <span><strong>Redigieren</strong><br><span class="klein">campus a college · ${esc(formatEuro(satzFuer(saetze, 'college', 'redigieren')))} pro Text</span></span></label>` : ''}
       </fieldset>
+      <p class="feldfehler" data-fehler="kategorie"></p>
       <div class="feld" id="l-anzahl-feld" ${red ? '' : 'hidden'}>
         <label for="l-anzahl">Anzahl redigierter Texte <span class="pflicht" aria-hidden="true">*</span></label>
         <input id="l-anzahl" name="anzahl" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${red ? esc(p.anzahl) : ''}">
@@ -325,7 +332,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(artikelVorrat?.daten ?? null, kolumne)}</div>
           <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
             <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
-              <span class="klein">${bearbeite ? esc(bearbeite.titel) : 'z. B. Redigieren, Interview, Video'}</span></summary>
+              <span class="klein">${bearbeite ? esc(bearbeite.titel) : darfRedigieren(nutzer) ? 'z. B. Redigieren, Interview, Video' : 'z. B. Interview, Video'}</span></summary>
             ${formularHtml(bearbeite, einstellungen, nutzer, vorlagen)}
           </details>
         </section>`;
@@ -400,7 +407,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     </section>` : '';
 
   el.innerHTML = spalten ? `${kopf}
-    ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, mitMedium, bearbeiteId, zaehlStand })}
+    ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, bearbeiteId, zaehlStand, saetze: einstellungen.honorarsaetze })}
     ${abrechnungenHtml}
     ${zaehlerHtml}
     ${artikelKarte}
@@ -486,6 +493,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const saetze = einstellungen.honorarsaetze ?? {};
   let letzterSatz = form.kategorie.value === 'redigieren' ? null : satzFuer(saetze, form.medium.value, form.kategorie.value);
   const auswahlAnpassen = () => {
+    // jedes Medium hat eigene Arten: die anderen ausblenden, und was es dort nicht gibt, durch die übliche Art ersetzen
+    form.querySelectorAll('[data-fuer]').forEach((r) => { r.hidden = r.dataset.fuer !== form.medium.value; });
+    if (form.kategorie.value && form.kategorie.value !== 'redigieren' && !KATEGORIEN[form.medium.value].includes(form.kategorie.value)) {
+      form.kategorie.value = standardFuer(form.medium.value, kolumne);
+    }
     const kat = form.kategorie.value;
     const red = kat === 'redigieren';
     // Redigieren gilt immer für campus a college
@@ -670,14 +682,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       mitSperre(passt, () => direktUebernehmen(a, kategorie, satz));
       return;
     }
+    form.medium.value = a.medium;
     form.kategorie.value = kategorie;
     auswahlAnpassen();
     form.titel.value = a.titel;
     if (a.datum) form.veroeffentlichung.value = a.datum;
-    if (form.medium.value !== a.medium) {
-      form.medium.value = a.medium;
-      auswahlAnpassen();
-    }
     artikelSetzen(a.url, a.medium);
     ['titel', 'veroeffentlichung', 'formular'].forEach((n) => fehler(n, ''));
     zumFormular(form.titel);
@@ -687,11 +696,12 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    ['titel', 'art', 'anzahl', 'veroeffentlichung', 'betrag', 'vereinbart_mit', 'nachweis', 'formular'].forEach((n) => fehler(n, ''));
+    ['kategorie', 'titel', 'art', 'anzahl', 'veroeffentlichung', 'betrag', 'vereinbart_mit', 'nachweis', 'formular'].forEach((n) => fehler(n, ''));
     const red = form.kategorie.value === 'redigieren';
     const betrag = parseBetrag(form.betrag.value);
     const anzahl = Number(form.anzahl.value);
     const f = {};
+    if (!form.kategorie.value) f.kategorie = form.medium.value === 'campus-a' ? 'Bitte Faktentext oder Meinungstext wählen.' : 'Bitte die Art wählen.';
     if (red && !(Number.isInteger(anzahl) && anzahl >= 1 && anzahl <= 1000)) f.anzahl = 'Bitte die Anzahl der Texte angeben (1 bis 1000).';
     if (red && nachweiseFehler()) f.nachweis = nachweiseFehler();
     if (!red && !form.titel.value.trim()) f.titel = 'Bitte den Titel angeben.';
@@ -703,7 +713,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     }
     if (Object.keys(f).length) {
       Object.entries(f).forEach(([n, t]) => fehler(n, t));
-      form.elements[Object.keys(f)[0]].focus();
+      (f.kategorie ? form.querySelector('.radio:not([hidden]) [name=kategorie]') : form.elements[Object.keys(f)[0]]).focus();
       return;
     }
     const knopf = form.querySelector('button[type=submit]');
@@ -762,6 +772,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       listenKlick(ev);
       return;
     }
+    form.medium.value = neu.dataset.neuMedium;
     form.kategorie.value = neu.dataset.neu;
     auswahlAnpassen();
     zumFormular(form.titel);
