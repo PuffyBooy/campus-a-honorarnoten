@@ -7,7 +7,7 @@ import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { auffaellig, gruppenHtml, gruppenStand, hinweise, pruefGruppen } from '../public/js/views/pruef-gruppen.js';
 import { STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
-import { standardAbschnitte } from '../public/js/lib/format.js';
+import { ausserordentlichePositionen, standardAbschnitte } from '../public/js/lib/format.js';
 
 const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
 const mitKolumne = (hat, mehr = {}) => ({ kolumne: { hat, name: '', takt: 'monat', anzahl: 4, ...mehr } });
@@ -237,28 +237,33 @@ test('campus a master: Texte statt honorierter Beiträge und Kolumnen', () => {
     return { html, arten: [...html.matchAll(/<h2 id="spalte-([\w-]+)"/g)].map((x) => x[1]).join(), titel: (html.match(/class="monat-medium-titel"/g) ?? []).length };
   };
   const nur = spalten({ campus_profil: '', campus_a_profil: 'abc' }, liste);
-  assert.deepEqual([nur.arten, nur.titel], ['texte', 0], 'keine college-Spalten');
+  assert.deepEqual([nur.arten, nur.titel], ['texte,andere-master', 0], 'keine college-Spalten');
   assert.doesNotMatch(nur.html, /kolumne-frage|von 4|Redigieren/);
   assert.match(nur.html.replace(/\s+/g, ' '), /€ 30,00 pro Text/);
+  assert.match(nur.html.replace(/\s+/g, ' '), /Social-Media-Dreh \(€ 20,00\), Schnitt \(€ 30,00\)/);
+  assert.deepEqual([...nur.html.matchAll(/data-neu="(\w+)"/g)].map((x) => x[1]), ['text', 'ausserordentlich']);
   // für beide Medien: untereinander, jedes mit Überschrift
   const beide = spalten({ campus_profil: 'abc', campus_a_profil: 'abc' }, liste, { redakteur: true, ...mitKolumne(true) });
-  assert.deepEqual([beide.arten, beide.titel], ['beitraege,kolumnen,andere,texte', 2]);
+  assert.deepEqual([beide.arten, beide.titel], ['beitraege,kolumnen,andere,texte,andere-master', 2]);
   assert.equal(spalten({ campus_profil: 'abc', campus_a_profil: '' }, [], { redakteur: true, ...mitKolumne(false) }).arten, 'beitraege,andere');
   // von früher als Kolumne gesammelt: steht bei den Texten, der Satz passt noch nicht
   const alt = spalten({ campus_a_profil: 'abc' }, [p('kolumne', '2026-12-03', m)]);
-  assert.equal(alt.arten, 'texte');
+  assert.equal(alt.arten, 'texte,andere-master');
   assert.equal(spalten({ campus_a_profil: 'abc' }, [p('ausserordentlich', '2026-12-03', { ...m, art: 'Video' })]).arten, 'texte,andere-master');
   assert.match(alt.html, /Von früher/);
   // nur campus a master, aber mit der Rolle Redigieren: das zählt zu campus a college
-  assert.equal(spalten({ campus_a_profil: 'abc' }, liste, { rollen: ['autor', 'redigieren'] }).arten, 'andere,texte');
+  assert.equal(spalten({ campus_a_profil: 'abc' }, liste, { rollen: ['autor', 'redigieren'] }).arten, 'andere,texte,andere-master');
 });
 
 test('campus a master: Vorschlag, Abschnitt auf der Abrechnung, Gruppen der Redaktion', () => {
   for (const kategorie of ['Fakten', 'Meinung', '']) {
     assert.deepEqual(artikelVorschlag({ medium: 'campus-a', titel: 'X', kategorie, schlagworte: 'Kolumne' }, kolumneVon({})), { kategorie: 'text', hinweis: '' });
   }
-  const positionen = [p('text', '2026-12-02'), p('ausserordentlich', '2026-12-04', { art: 'Video' })];
+  const positionen = [p('schnitt', '2026-12-05'), p('text', '2026-12-02'), p('dreh', '2026-12-04'), p('ausserordentlich', '2026-12-04', { art: 'Video' })];
   assert.deepEqual(standardAbschnitte(positionen, 'campus-a').map((a) => a.titel), ['Texte']);
   assert.deepEqual(standardAbschnitte([], 'campus-a').map((a) => a.titel), ['Texte']);
   assert.deepEqual(pruefGruppen(positionen).map((g) => g.titel), ['Texte', 'Andere Beiträge']);
+  assert.deepEqual(ausserordentlichePositionen([p('dreh', '2026-12-04', { titel: 'Reel' })]).map((x) => [x.titel, x.vereinbart_mit]), [['Social-Media-Dreh: Reel', '–']]);
+  const drehs = spaltenHtml({ liste: [1, 2].map((i) => p('dreh', '2026-12-04', { medium: 'campus-a', titel: `R${i}` })), noten: [], nutzer: { profil: { campus_a_profil: 'abc' }, rollen: ['autor'] }, heute, bearbeiteId: null });
+  assert.match(drehs, /2 × Social-Media-Dreh/);
 });

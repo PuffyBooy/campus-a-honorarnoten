@@ -10,7 +10,7 @@ import {
 import { KATEGORIEN, satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie, vonFrueher } from '../lib/monat.js';
+import { artikelVorschlag, gezaehltOffen, istSocial, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie, vonFrueher } from '../lib/monat.js';
 import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
 import { buendelMerken, gezaehltZeichnen, spaltenHtml } from './monat-spalten.js';
 import { bestaetigen, fehlerText, infoHtml, meldung, mitSperre } from '../lib/ui.js';
@@ -62,7 +62,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', ausserordentlich: 'als anderer Beitrag' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -203,7 +203,10 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
           <span><strong>Kolumne</strong><br><span class="klein">Deine regelmäßige Kolumne, zum Standardsatz</span></span></label>` : ''}
         ${medien.includes('campus-a') ? `
         <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="text" ${kat === 'text' ? 'checked' : ''}>
-          <span><strong>Text</strong><br><span class="klein">Jeder Text für campus a master, zum Standardsatz</span></span></label>` : ''}
+          <span><strong>Text</strong><br><span class="klein">Jeder Text für campus a master, zum Standardsatz</span></span></label>
+        ${['dreh', 'schnitt'].map((k) => `
+        <label class="radio" ${fuer('campus-a')}><input type="radio" name="kategorie" value="${k}" ${kat === k ? 'checked' : ''}>
+          <span><strong>${KATEGORIE_LABEL[k]}</strong><br><span class="klein">${k === 'dreh' ? 'Du hast ein Video für Social Media gedreht' : 'Du hast ein Video für Social Media geschnitten'}</span></span></label>`).join('')}` : ''}
         <label class="radio"><input type="radio" name="kategorie" value="ausserordentlich" ${kat === 'ausserordentlich' ? 'checked' : ''}>
           <span><strong>Außerordentliche Anerkennungsprämie</strong><br><span class="klein">Sonderleistung wie Video, Interview oder
             eine unregelmäßige Kolumne (z. B. Autotest), vorher mit der Redaktion vereinbart</span></span></label>
@@ -246,7 +249,7 @@ function formularHtml(p, einstellungen, nutzer, vorlagen = []) {
           <p class="feldfehler" data-fehler="kolumnenart"></p>
         </div>
         <div class="feld">
-          <label for="l-datum"><span id="l-datum-label">${red ? 'Redigiert bis' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
+          <label for="l-datum"><span id="l-datum-label">${red ? 'Redigiert bis' : istSocial(kat) ? 'Datum' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
           <input id="l-datum" name="veroeffentlichung" type="date" required value="${esc(p?.veroeffentlichung ?? heuteIso())}">
           <p class="feldfehler" data-fehler="veroeffentlichung"></p>
         </div>
@@ -512,12 +515,12 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     el.querySelector('#l-titel-label').textContent = red ? 'Beschreibung' : 'Titel des Beitrags';
     el.querySelector('label[for=l-titel] .pflicht').hidden = red;
     el.querySelector('label[for=l-titel] .optional').hidden = !red;
-    form.titel.placeholder = red ? 'z. B. Redigieren September' : '';
-    el.querySelector('#l-datum-label').textContent = red ? 'Redigiert bis' : 'Veröffentlichung';
+    form.titel.placeholder = red ? 'z. B. Redigieren September' : istSocial(kat) ? 'z. B. Reel vom Schulball' : '';
+    el.querySelector('#l-datum-label').textContent = red ? 'Redigiert bis' : istSocial(kat) ? 'Datum' : 'Veröffentlichung';
     el.querySelector('#l-satz-hinweis').textContent = satzHinweis(medium, kat, saetze);
     form.betrag.readOnly = red;
+    if ((red || istSocial(kat)) && form.artikel_url.value) artikelSetzen(''); // dazu gibt es keinen Artikel
     if (red) {
-      if (form.artikel_url.value) artikelSetzen('');
       form.betrag.value = satzText(redigierBetrag(form.anzahl.value, saetze));
       letzterSatz = null;
       return;

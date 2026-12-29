@@ -11,6 +11,9 @@ export const kolumneVon = (nutzer) => ({ hat: null, name: '', takt: 'monat', anz
 /** Was in „Mein Monat“ noch zu fragen ist. Wer schon „keine Kolumne“ gesagt hat, schreibt honorierte Beiträge. */
 export const offeneFragen = (k) => ({ redakteur: k.redakteur === null && k.hat !== false, kolumne: k.hat === null });
 
+/** Social-Media-Dreh und -Schnitt (nur campus a master): kein Artikel auf der Webseite */
+export const istSocial = (kategorie) => ['dreh', 'schnitt'].includes(kategorie);
+
 /**
  * Honorierte Beiträge haben nur Redakteur:innen, Kolumnen nur, wer eine hat. „Kolumnen“ von früher zählen ohne
  * Kolumne zu den honorierten Beiträgen. Was in keine der beiden Spalten gehört, steht bei den anderen.
@@ -47,8 +50,8 @@ export function monatsSpalten({ liste, noten, nutzer, heute }) {
   const eingereicht = noten.filter((n) => n.status !== 'abgelehnt').flatMap((n) => n.positionen
     .filter((p) => p.veroeffentlichung.startsWith(monat)).map((p) => ({ ...p, medium: n.medium, eingereicht: n.nummer })));
   for (const p of [...liste, ...eingereicht]) {
-    // campus a master: für jeden Text Geld, ohne Anzahl pro Monat und ohne Unterteilung
-    const master = p.kategorie === 'ausserordentlich' ? 'andereMaster' : 'texte';
+    // campus a master: Texte und Andere (auch Drehs und Schnitte), ohne Anzahl pro Monat
+    const master = p.kategorie === 'ausserordentlich' || istSocial(p.kategorie) ? 'andereMaster' : 'texte';
     spalten[mediumOder(p.medium) === 'campus-a' ? master : spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
   }
   for (const s of Object.values(spalten)) s.sort((a, b) => a.veroeffentlichung.localeCompare(b.veroeffentlichung));

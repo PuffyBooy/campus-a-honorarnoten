@@ -8,7 +8,7 @@ const FRAGEN = [
   ['Honorierter Beitrag, Kolumne oder Außerordentliche Anerkennungsprämie?', 'Honorierte Beiträge sind deine normalen Artikel, 4 im Monat, und es gibt sie nur für Redakteur:innen. '
     + 'Eine Kolumne hast du nur, wenn sie mit der Redaktion ausgemacht ist. Ob und wie oft, stellst du im Profil ein. Beides gibt es zum Standardsatz. Die Außerordentliche Anerkennungsprämie ist für '
     + 'Sonderleistungen wie ein Interview, eine Reportage oder eine unregelmäßige Kolumne (z. B. ein Autotest), und zwar nur, wenn du sie vorher mit jemandem aus der Redaktion vereinbart hast.'],
-  ['Was gibt es bei campus a master?', 'Dort bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. '
+  ['Was gibt es bei campus a master?', 'Dort bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. Dazu kommen Social-Media-Drehs und Social-Media-Schnitte mit eigenem Satz, die du unter „Andere Beiträge“ eingibst. '
     + 'Honorierte Beiträge, Kolumnen und Redigieren gibt es nur bei campus a college.'],
   ['Woher weiß die App, was eine Kolumne ist?', 'Sie liest den Tag „Kolumne“, der auf der Webseite unter dem Text steht. Fehlt er, hilft der Name deiner Kolumne im Titel. '
     + 'Du bestätigst den Vorschlag mit „Passt“ oder wählst eine andere Art.'],

@@ -1,5 +1,5 @@
 // „Mein Monat“, neue Ansicht: Spalten mit Zähler. campus a college: Honorierte Beiträge, Kolumnen, Andere Beiträge;
-// campus a master: Texte. Wer für beide schreibt, sieht beides untereinander.
+// campus a master: Texte, Andere Beiträge. Wer für beide schreibt, sieht beides untereinander.
 import { artText, esc, formatDatum, formatEuro, formatMonat, summe } from '../lib/format.js';
 import { hatArtikel, mediumBadge, titelLink, verbundeneMedien } from '../lib/campus.js';
 import { darfRedigieren } from '../lib/konto.js';
@@ -109,9 +109,9 @@ function andereSpalte(eintraege, optionen) {
   }).join('');
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">Andere Beiträge</h2>
-    <p class="klein spalte-unter">Videos, Interviews, ${opt.redigiert && !master ? 'Autotests, Redigieren' : 'Autotests'} …</p>
+    <p class="klein spalte-unter">${master ? opt.untertitel : `Videos, Interviews, ${opt.redigiert ? 'Autotests, Redigieren' : 'Autotests'} …`}</p>
     <p class="spalte-zahl"><strong>${diesenMonat(eintraege)}</strong> diesen Monat</p>
-    <p class="spalte-stand">Ohne fixe Anzahl, wie mit der Redaktion vereinbart.</p>
+    <p class="spalte-stand">Ohne fixe Anzahl${master ? '.' : ', wie mit der Redaktion vereinbart.'}</p>
     <div class="kacheln">${gruppen}</div>
     <div ${master ? '' : 'data-gezaehlt="kachel"'}>${gezaehlt.kachel}</div>
     <button type="button" class="kachel-neu" data-neu="${opt.nurRedigieren ? 'redigieren' : 'ausserordentlich'}" data-neu-medium="${opt.medium}">＋ ${opt.nurRedigieren ? 'Redigieren' : 'Anderen Beitrag'} hinzufügen</button>
@@ -154,14 +154,17 @@ function collegeTeil(s, kolumne, opt, verbunden, heute) {
   ];
 }
 
-/** campus a master: für jeden Text Geld, ohne Anzahl pro Monat. Andere Beiträge nur, wenn es welche gibt */
+/** campus a master: Geld pro Text, Dreh und Schnitt, ohne Anzahl pro Monat */
 function masterTeil(s, opt, saetze) {
+  const proStueck = (k, was) => {
+    const satz = satzFuer(saetze, 'campus-a', k);
+    return satz == null ? was : `${was} (${esc(formatEuro(satz))})`;
+  };
   const satz = satzFuer(saetze, 'campus-a', 'text');
-  const andere = s.andereMaster.length > 0;
   return [
-    andere ? [mini('texte', 'Texte', diesenMonat(s.texte)), mini('andere', 'Andere', diesenMonat(s.andereMaster))] : [],
+    [mini('texte', 'Texte', diesenMonat(s.texte)), mini('andere', 'Andere', diesenMonat(s.andereMaster))],
     [spalte({ art: 'texte', titel: 'Texte', untertitel: satz == null ? '' : `${esc(formatEuro(satz))} pro Text`, eintraege: s.texte, stand: null, knopf: 'Text hinzufügen', kategorie: 'text', opt }),
-      andere && andereSpalte(s.andereMaster, opt)],
+      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')}, Interviews …` })],
   ];
 }
 
