@@ -110,7 +110,7 @@ function andereSpalte(eintraege, optionen) {
   }).join('');
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">Andere Beiträge</h2>
-    <p class="klein spalte-unter">${master ? opt.untertitel : `Videos, Interviews, ${opt.redigiert ? 'Autotests, Redigieren' : 'Autotests'} …`}</p>
+    <p class="klein spalte-unter">${master ? opt.untertitel : `Videos, Schnitt${opt.redigiert ? ', Redigieren' : ''} …`}</p>
     <p class="spalte-zahl"><strong>${diesenMonat(eintraege)}</strong> diesen Monat</p>
     <p class="spalte-stand">Ohne fixe Anzahl${master ? '.' : ', wie mit der Redaktion vereinbart.'}</p>
     <div class="kacheln">${gruppen}</div>
@@ -166,7 +166,7 @@ function masterTeil(s, opt, saetze) {
   return [
     [mini('texte', 'Texte', diesenMonat(s.texte)), mini('andere', 'Andere', diesenMonat(s.andereMaster))],
     [spalte({ art: 'texte', titel: 'Texte', untertitel: satz == null ? '' : `${esc(formatEuro(satz))} pro Text`, eintraege: s.texte, stand: null, knopf: 'Text hinzufügen', kategorie: 'text', opt }),
-      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')}, Interviews …` })],
+      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')}, Videos …` })],
   ];
 }
 

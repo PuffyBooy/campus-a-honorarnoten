@@ -9,8 +9,8 @@ import { istSocial, nachArt, spalteVon } from '../lib/monat.js';
 
 const TITEL = { beitraege: 'Honorierte Beiträge', kolumnen: 'Kolumnen', texte: 'Texte', andere: 'Andere Beiträge' };
 
-/** Videos, Drehs und Schnitte stehen nicht als Artikel auf der Website, dort fehlt also kein Link */
-const ohneArtikel = (p) => istSocial(p.kategorie) || (p.kategorie === 'ausserordentlich' && /video/i.test(artText(p)));
+/** Videos (auch Autotests), Drehs und Schnitte stehen nicht als Artikel auf der Website, dort fehlt also kein Link */
+const ohneArtikel = (p) => istSocial(p.kategorie) || (p.kategorie === 'ausserordentlich' && /video|schnitt|autotest/i.test(artText(p)));
 
 /**
  * Hinweise zu einem Beitrag: Betrag, Artikel-Link, schon anderswo abgerechnet, Nachweis: [['warn'|'fehler'|'info', Text]].

@@ -6,16 +6,17 @@ import { satzFuer } from '../lib/honorarsaetze.js';
 import { artikelVorschlag, istNeu, neueArtikel } from '../lib/monat.js';
 import { fehlerText, mitSperre } from '../lib/ui.js';
 
+const SCHERE = '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 17M8 16.5L20 7"/>';
 // Jede Kachel steht für eine Kategorie; bei den anderen Beiträgen ist die Art gleich dabei
 export const KACHELN = {
   beitrag: { name: 'Honorierter Beitrag', kategorie: 'beitrag', medium: 'college', bild: '<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>' },
   kolumne: { name: 'Kolumne', kategorie: 'kolumne', medium: 'college', bild: '<path d="M20 4C12 4 7 9 6 18M4 21l2-3M6 18c7 0 12-4 14-14M10 13h5"/>' },
   text: { name: 'Text', kategorie: 'text', medium: 'campus-a', bild: '<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/>' },
   dreh: { name: 'Social-Media-Dreh', kategorie: 'dreh', medium: 'campus-a', bild: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><circle cx="12" cy="11" r="2.5"/><path d="M11 19h2"/>' },
-  schnitt: { name: 'Social-Media-Schnitt', kategorie: 'schnitt', medium: 'campus-a', bild: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 17M8 16.5L20 7"/>' },
+  schnitt: { name: 'Social-Media-Schnitt', kategorie: 'schnitt', medium: 'campus-a', bild: SCHERE },
   video: { name: 'Video', kategorie: 'ausserordentlich', art: 'Video', bild: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3z"/>' },
-  interview: { name: 'Interview', kategorie: 'ausserordentlich', art: 'Interview', bild: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>' },
-  autotest: { name: 'Autotest', kategorie: 'ausserordentlich', art: 'Autotest', bild: '<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>' },
+  // campus a master hat fürs Schneiden eine eigene Kategorie mit Satz, bei campus a college wird der Betrag ausgemacht
+  videoschnitt: { name: 'Schnitt', kategorie: 'ausserordentlich', art: 'Schnitt', medium: 'college', bild: SCHERE },
   redigieren: { name: 'Redigieren', kategorie: 'redigieren', bild: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>' },
   anderes: { name: 'Anderes', kategorie: 'ausserordentlich', art: '', bild: '<path d="M12 5v14M5 12h14"/>' },
 };
@@ -25,7 +26,7 @@ const symbol = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${KACHELN[k].
 export function kachelVon(kategorie, art = '') {
   if (kategorie !== 'ausserordentlich') return kategorie;
   const a = String(art).trim().toLowerCase();
-  return KACHELN[a]?.art ? a : 'anderes';
+  return Object.keys(KACHELN).find((k) => KACHELN[k].art?.toLowerCase() === a && a) ?? 'anderes';
 }
 
 export const kachelnHtml = (namen, gewaehlt, medium) => `<fieldset class="art-kacheln">
@@ -175,6 +176,11 @@ export function fensterBinden(el, { kolumne, saetze, heute, insFormular, ohneArt
       fehler.textContent = '';
       titel('Beitrag hinzufügen');
       zurueck.hidden = true;
+      // aus einer Spalte geöffnet: nur, was es bei diesem Medium gibt (Redigieren gehört zu campus a college)
+      wahl.querySelectorAll('[data-ohne-artikel]').forEach((b) => {
+        const m = b.dataset.ohneArtikel === 'redigieren' ? 'college' : KACHELN[b.dataset.ohneArtikel].medium;
+        b.hidden = Boolean(filter.medium && m && m !== filter.medium);
+      });
       zeichnen();
       zeigen('wahl');
       d.querySelector('#hinzu-titel').focus();

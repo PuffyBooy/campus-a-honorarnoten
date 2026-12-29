@@ -210,7 +210,7 @@ test('Prüfansicht der Redaktion: nach Art gruppiert, Hinweise nur wo nötig', (
   assert.deepEqual(texte(pos('beitrag', '2026-12-01'), { doppelt: { [link]: 'A-7' } }), [['fehler', 'schon in A-7']]);
   // Videos haben keinen Artikel; ein fehlender Nachweis ist nur eine Info
   assert.deepEqual(texte(pos('ausserordentlich', '2026-12-01', { art: 'Video', artikel_url: '' })), []);
-  assert.equal(auf(pos('ausserordentlich', '2026-12-01', { art: 'Autotest', artikel_url: '' })), true);
+  assert.equal(auf(pos('ausserordentlich', '2026-12-01', { art: 'Reportage', artikel_url: '' })), true);
   const red = pos('redigieren', '2026-12-01', { anzahl: 12, betrag: 24, artikel_url: '' });
   assert.deepEqual(texte(red), [['info', 'ohne Nachweis']]);
   assert.equal(auf(red), false);
@@ -286,12 +286,12 @@ test('neue Artikel: nur die letzten 7 Tage, höchstens zwei je Spalte, ohne scho
 });
 
 test('Beitrag hinzufügen: Kachel zur Art, Vorschlag vom letzten Mal', () => {
-  assert.deepEqual([kachelVon('kolumne'), kachelVon('ausserordentlich', 'video'), kachelVon('ausserordentlich', 'Reportage'), kachelVon('ausserordentlich', '')],
-    ['kolumne', 'video', 'anderes', 'anderes']);
+  assert.deepEqual([kachelVon('kolumne'), kachelVon('ausserordentlich', 'video'), kachelVon('ausserordentlich', 'Schnitt'), kachelVon('ausserordentlich', 'Autotest'), kachelVon('ausserordentlich', '')],
+    ['kolumne', 'video', 'videoschnitt', 'anderes', 'anderes']);
   const video = (datum, betrag, mit) => p('ausserordentlich', datum, { art: 'Video', betrag, vereinbart_mit: mit });
   const z = zuletztVereinbart([video('2026-12-01', 40, 'Rita')], [
     { status: 'bezahlt', positionen: [video('2026-11-01', 30, 'Karl')] }, { status: 'abgelehnt', positionen: [video('2026-12-20', 99, 'Falsch')] }]);
-  assert.deepEqual([z.betrag('video'), z.mit, z.betrag('interview'), z.betrag('anderes')], [40, 'Rita', null, null]);
+  assert.deepEqual([z.betrag('video'), z.mit, z.betrag('videoschnitt'), z.betrag('anderes')], [40, 'Rita', null, null]);
 });
 
 test('Beitrag hinzufügen: für jede Kategorie gibt es eine Kachel beim richtigen Medium', () => {

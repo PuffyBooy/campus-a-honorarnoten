@@ -174,7 +174,7 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
   const kachel = kachelVon(kat, p ? artText(p) : '');
   const kacheln = [
     kolumne.redakteur !== false || kat === 'beitrag' ? 'beitrag' : '', kolumne.hat !== false || kat === 'kolumne' ? 'kolumne' : '',
-    ...(medien.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'interview', 'autotest', redigierenMoeglich ? 'redigieren' : '', 'anderes',
+    ...(medien.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'videoschnitt', redigierenMoeglich ? 'redigieren' : '', 'anderes',
   ].filter((k) => k && (KACHELN[k].medium !== 'college' || medien.includes('college')));
   return `
     <form id="l-form" novalidate>
@@ -320,7 +320,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           <div id="artikel-inhalt" aria-live="polite">${artikelKarteHtml(artikelVorrat?.daten ?? null, kolumne)}</div>
           <details class="hand-erfassen" id="hand-erfassen" ${handOffen ? 'open' : ''}>
             <summary>${bearbeite ? 'Beitrag bearbeiten' : artikelVerknuepft ? 'Anderen Beitrag von Hand erfassen' : 'Beitrag erfassen'}
-              <span class="klein">${bearbeite ? esc(bearbeite.titel) : darfRedigieren(nutzer) ? 'z. B. Redigieren, Interview, Video' : 'z. B. Interview, Video'}</span></summary>
+              <span class="klein">${bearbeite ? esc(bearbeite.titel) : darfRedigieren(nutzer) ? 'z. B. Video, Schnitt, Redigieren' : 'z. B. Video, Schnitt'}</span></summary>
             ${formularHtml(bearbeite, einstellungen, nutzer, { vorlagen })}
           </details>
         </section>`;
@@ -394,9 +394,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       <ul class="liste" id="unterwegs">${unterwegs.map((n) => noteKarte(n, { kompakt: true, zeiten })).join('')}</ul>
     </section>` : '';
 
+  // Kolumnen haben immer einen Artikel und stehen darum nicht dabei (im Formular gibt es sie weiter)
+  const college = medienListe.includes('college');
   const ohneArtikel = [
-    ...(kolumne.redakteur !== false && medienListe.includes('college') ? ['beitrag'] : []), ...(kolumne.hat && medienListe.includes('college') ? ['kolumne'] : []),
-    ...(medienListe.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'interview', 'autotest', ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
+    ...(college && kolumne.redakteur !== false ? ['beitrag'] : []), ...(medienListe.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []),
+    'video', ...(college ? ['videoschnitt'] : []), ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
   const fenster = spalten ? fensterHtml({
     titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel,
     formular: formularHtml(bearbeite, einstellungen, nutzer, { imFenster: true }),
@@ -514,6 +516,14 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const auswahlAnpassen = () => {
     // jedes Medium hat eigene Arten: die anderen ausblenden, und was es dort nicht gibt, durch die übliche Art ersetzen
     form.querySelectorAll('[data-fuer]').forEach((r) => { r.hidden = r.dataset.fuer !== form.medium.value; });
+    // Schneiden gibt es bei beiden Medien, aber als verschiedene Kategorien
+    if (form.medium.value === 'campus-a' && kachelVon(form.kategorie.value, form.art.value) === 'videoschnitt') {
+      form.kategorie.value = 'schnitt';
+      form.art.value = '';
+    } else if (form.medium.value === 'college' && form.kategorie.value === 'schnitt') {
+      form.kategorie.value = 'ausserordentlich';
+      form.art.value = KACHELN.videoschnitt.art;
+    }
     if (form.kategorie.value !== 'redigieren' && !KATEGORIEN[form.medium.value].includes(form.kategorie.value)) {
       form.kategorie.value = standardFuer(form.medium.value, kolumne);
     }
