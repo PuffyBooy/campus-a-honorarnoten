@@ -1,5 +1,7 @@
-// Die beiden Medien – campus a college (Schüler*innenzeitung) und campus a (Studentenmagazin) –
+// Die beiden Medien – campus a college (Schüler*innenzeitung) und campus a master (Studentenmagazin, früher „campus a“) –
 // und die Verknüpfung mit den Artikeln auf ihren Webseiten (gemeinsam für Browser und Server).
+// campus a master ist Ende 2026 von campus-a.at auf campus-a-master.at umgezogen: Links auf die alte Adresse gelten weiter.
+// Der Schlüssel in der Datenbank bleibt „campus-a“.
 // Beide Seiten laufen auf demselben System, haben aber eigene Profile und Artikel-Adressen.
 import { esc } from './format.js';
 
@@ -12,11 +14,11 @@ export const MEDIEN = {
     artikel: /^https:\/\/www\.campus-a-college\.at\/news\/detail\/[a-z0-9-]{1,250}$/,
   },
   'campus-a': {
-    name: 'campus a',
-    seite: 'campus-a.at',
-    basis: 'https://campus-a.at',
-    profilLink: /^(?:https?:\/\/)?(?:www\.)?campus-a\.at\/profil\/([0-9a-fA-F]+)\/?(?:[?#].*)?$/,
-    artikel: /^https:\/\/campus-a\.at\/news\/news-detail\/[a-z0-9-]{1,250}$/,
+    name: 'campus a master',
+    seite: 'campus-a-master.at',
+    basis: 'https://campus-a-master.at',
+    profilLink: /^(?:https?:\/\/)?(?:www\.)?campus-a(?:-master)?\.at\/profil\/([0-9a-fA-F]+)\/?(?:[?#].*)?$/,
+    artikel: /^https:\/\/campus-a(?:-master)?\.at\/news\/news-detail\/[a-z0-9-]{1,250}$/,
   },
 };
 export const MEDIUM_KEYS = Object.keys(MEDIEN);
@@ -61,7 +63,7 @@ export function mediumVonArtikel(url) {
   return MEDIUM_KEYS.find((m) => MEDIEN[m].artikel.test(s)) ?? null;
 }
 
-/** Nur echte Artikel-Adressen von campus-a-college.at und campus-a.at zählen als Verknüpfung */
+/** Nur echte Artikel-Adressen von campus-a-college.at und campus-a-master.at (früher campus-a.at) zählen als Verknüpfung */
 export const artikelUrlGueltig = (url) => mediumVonArtikel(url) !== null;
 
 /** Hat die Leistung einen Artikel zum Anschauen? */

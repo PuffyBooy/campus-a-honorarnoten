@@ -2,6 +2,21 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-29b', datum: '2026-12-29', titel: 'campus a master: Texte und Social Media',
+    punkte: [
+      ['autor', 'Für campus a master bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. Social-Media-Drehs und -Schnitte gibst du unter „Andere Beiträge“ ein. Honorierte Beiträge und Kolumnen gibt es nur bei campus a college.'],
+      ['autor', 'Hast du für campus a master schon Kolumnen oder honorierte Beiträge gesammelt, tipp dort bitte auf „Bearbeiten“ und speichere einmal. Dann gilt der neue Satz.'],
+      ['admin', 'Die Sätze für campus a master stehen unter Einstellungen → Prämiensätze: 30 € pro Text, 20 € pro Social-Media-Dreh und 30 € pro Social-Media-Schnitt.'],
+    ],
+  },
+  {
+    id: '2026-12-29a', datum: '2026-12-29', titel: 'campus a heißt jetzt campus a master',
+    punkte: [
+      ['', 'In der App, in E-Mails und in den Abrechnungen steht jetzt „campus a master“. Deine Beiträge, Abrechnungen und Prämiensätze bleiben, wie sie sind.'],
+      ['autor', 'Die Artikel kommen jetzt von campus-a-master.at. Dein Profil-Link gilt weiter, du musst nichts ändern.'],
+    ],
+  },
+  {
     id: '2026-12-26c', datum: '2026-12-26', titel: 'Redaktion: nach Art gruppiert prüfen',
     punkte: [
       ['redaktion', 'Die Beiträge einer Abrechnung stehen jetzt in Gruppen: Honorierte Beiträge, Kolumnen und Andere, jede mit Summe und Prüfstand.'],

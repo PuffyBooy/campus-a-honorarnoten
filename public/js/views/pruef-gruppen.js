@@ -1,15 +1,16 @@
-// Prüfansicht der Redaktion: die Beiträge einer Abrechnung nach Art gruppiert (Honorierte Beiträge, Kolumnen, Andere),
+// Prüfansicht der Redaktion: die Beiträge einer Abrechnung nach Art gruppiert (Honorierte Beiträge, Kolumnen, Andere;
+// bei campus a master Texte und Andere),
 // jede Gruppe mit Summe und Prüfstand. Hinweise stehen nur da, wo etwas fehlt oder nicht passt.
 import { KATEGORIE_LABEL, artText, esc, formatDatum, formatEuro, summe } from '../lib/format.js';
 import { hatArtikel, titelLink } from '../lib/campus.js';
 import { nachweiseHtml } from '../lib/nachweise.js';
 import { standardBetrag, weichtAb } from '../lib/honorarsaetze.js';
-import { nachArt, spalteVon } from '../lib/monat.js';
+import { istSocial, nachArt, spalteVon } from '../lib/monat.js';
 
-const TITEL = { beitraege: 'Honorierte Beiträge', kolumnen: 'Kolumnen', andere: 'Andere Beiträge' };
+const TITEL = { beitraege: 'Honorierte Beiträge', kolumnen: 'Kolumnen', texte: 'Texte', andere: 'Andere Beiträge' };
 
-/** Videos stehen nicht als Artikel auf der Website, dort fehlt also kein Link */
-const istVideo = (p) => p.kategorie === 'ausserordentlich' && /video/i.test(artText(p));
+/** Videos, Drehs und Schnitte stehen nicht als Artikel auf der Website, dort fehlt also kein Link */
+const ohneArtikel = (p) => istSocial(p.kategorie) || (p.kategorie === 'ausserordentlich' && /video/i.test(artText(p)));
 
 /**
  * Hinweise zu einem Beitrag: Betrag, Artikel-Link, schon anderswo abgerechnet, Nachweis: [['warn'|'fehler'|'info', Text]].
@@ -25,7 +26,7 @@ export function hinweise(p, n, info, saetze) {
   if (p.kategorie === 'redigieren') {
     if (!p.nachweise?.length) h.push(['info', 'ohne Nachweis']);
   } else if (!hatArtikel(p.artikel_url)) {
-    if (!istVideo(p)) h.push(['warn', 'ohne Artikel-Link']);
+    if (!ohneArtikel(p)) h.push(['warn', 'ohne Artikel-Link']);
   } else if (info.doppelt?.[p.artikel_url]) {
     // derselbe Artikel in einer anderen Abrechnung (zurückgegebene zählen nicht, deren Beiträge kommen neu)
     h.push(['fehler', `schon in ${info.doppelt[p.artikel_url]}`]);
@@ -57,7 +58,7 @@ export function gruppenStand(positionen, istAuffaellig, aenderbar) {
 
 const angaben = (p) => [
   formatDatum(p.veroeffentlichung),
-  p.kategorie === 'redigieren' ? `${KATEGORIE_LABEL.redigieren} · ${artText(p)}` : artText(p),
+  p.kategorie === 'redigieren' ? `${KATEGORIE_LABEL.redigieren} · ${artText(p)}` : istSocial(p.kategorie) ? KATEGORIE_LABEL[p.kategorie] : artText(p),
   p.vereinbart_mit ? `vereinbart mit ${p.vereinbart_mit}` : '', p.ausgabe,
 ].filter(Boolean).map(esc).join(' · ');
 

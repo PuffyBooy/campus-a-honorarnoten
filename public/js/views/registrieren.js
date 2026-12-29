@@ -17,7 +17,7 @@ export async function render(el, { store, token, recht, fertig }) {
   el.innerHTML = `
     <section class="karte schmal">
       <h1>Konto anlegen</h1>
-      <p>Du wurdest zu den Anerkennungsprämien von campus a und campus a college eingeladen.
+      <p>Du wurdest zu den Anerkennungsprämien von campus a master und campus a college eingeladen.
         Dein Konto bekommt die Rolle <strong>${esc(info.rollen.map((r) => ROLLEN_LABEL[r] ?? r).join(', '))}</strong>.</p>
       <p class="klein">Der Link gilt bis ${esc(formatZeitpunkt(info.gueltig_bis))}.</p>
       <form id="reg-form" novalidate>

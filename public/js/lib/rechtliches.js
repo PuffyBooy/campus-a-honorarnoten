@@ -82,7 +82,7 @@ export function impressumHtml(r) {
       ${b.telefon ? `<br>Telefon: ${esc(b.telefon)}` : ''}</p>
     <h2>Zweck</h2>
     <p>Diese Web-App ist ein internes Werkzeug zur Erfassung und Abrechnung von Anerkennungsprämien für
-      <strong>campus a college</strong> und <strong>campus a</strong>. Sie ist nicht öffentlich zugänglich;
+      <strong>campus a college</strong> und <strong>campus a master</strong>. Sie ist nicht öffentlich zugänglich;
       ein Zugang wird nur auf Anfrage vergeben.</p>
     ${b.extern ? `<p>Die App wird nicht von der ${esc(unternehmen(r))} betrieben, sondern von ${esc(name)}, der/die
       nicht bei der ${esc(unternehmen(r))} angestellt ist.</p>` : ''}
@@ -116,7 +116,7 @@ export function datenschutzHtml(r) {
       <li><strong>Konto:</strong> Vor- und Nachname, E-Mail-Adresse, Rollen, Passwort (nur als Hash gespeichert),
         Zeitpunkt der letzten Anmeldung.</li>
       <li><strong>Für die Auszahlung</strong> (nur Autor:innen): Adresse, Kontoinhaber:in, IBAN, BIC.</li>
-      <li><strong>Profil-Links</strong> auf campus-a-college.at bzw. campus-a.at. Damit liest die App die dort
+      <li><strong>Profil-Links</strong> auf campus-a-college.at bzw. campus-a-master.at. Damit liest die App die dort
         <em>öffentlich</em> veröffentlichten Artikel (Titel, Datum, Ressort) aus, damit du sie als Leistung übernehmen kannst.</li>
       <li><strong>Leistungen und Prämienabrechnungen:</strong> Titel, Datum, Beträge, Notizen, Status, Begründungen,
         interne Kommentare der Redaktion und ein Verlauf, wer was wann geändert hat.</li>

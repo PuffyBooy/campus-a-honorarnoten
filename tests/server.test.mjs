@@ -270,7 +270,7 @@ test('Abgelehnte Note überarbeiten', async () => {
     vorname: 'Bert', nachname: 'Beispiel', email: 'bert@example.org', strasse: 'Weg 2', plz_ort: '8010 Graz',
     kontoinhaber: 'Bert Beispiel', iban: 'DE89370400440532013000', campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
   });
-  await k.bert.ok('leistungSpeichern', { kategorie: 'kolumne', kolumnenart: 'Stadt', titel: 'Graz', veroeffentlichung: '2026-09-02', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Graz', veroeffentlichung: '2026-09-02', betrag: 15 });
   const note = await k.bert.ok('abrechnungAbschicken', (await k.bert.ok('meineLeistungen')).map((p) => p.id));
   assert.equal((await k.bert.ok('meineLeistungen')).length, 0);
   await k.rita.ok('ablehnen', note.id, 'Nicht erschienen');
@@ -291,7 +291,7 @@ test('Abgelehnte Note überarbeiten', async () => {
 });
 
 test('Abgeschickte Note zurückziehen, solange sie nicht angenommen ist', async () => {
-  await k.bert.ok('leistungSpeichern', { kategorie: 'kolumne', titel: 'Leoben', veroeffentlichung: '2026-09-05', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Leoben', veroeffentlichung: '2026-09-05', betrag: 15 });
   const ids = (await k.bert.ok('meineLeistungen')).map((p) => p.id);
   const note = await k.bert.ok('abrechnungAbschicken', ids);
   assert.equal((await k.rita.aufruf('abrechnungZurueckziehen', note.id)).status, 403);
@@ -309,7 +309,7 @@ test('Abgeschickte Note zurückziehen, solange sie nicht angenommen ist', async 
 });
 
 test('Redaktion: Haken „geprüft“ pro Leistung', async () => {
-  await k.bert.ok('leistungSpeichern', { kategorie: 'kolumne', titel: 'Bruck', veroeffentlichung: '2026-09-06', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Bruck', veroeffentlichung: '2026-09-06', betrag: 15 });
   const note = await k.bert.ok('abrechnungAbschicken', (await k.bert.ok('meineLeistungen')).map((p) => p.id));
   const pid = note.positionen[0].id;
   assert.equal(note.positionen[0].geprueft_am, null);
@@ -676,19 +676,19 @@ test('Admin: E-Mail-Adresse ändern, alte und neue Adresse bekommen eine Info', 
 test('Prämiensätze: Admin legt fest, alle sehen sie, ungültige Werte abgelehnt', async () => {
   const basisDaten = { empfaenger: { name: 'campus a Medien GmbH' }, datenschutzKontakt: '' };
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 15, kolumne: 15, ausserordentlich: null },
+    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, dreh: 20, schnitt: 30, ausserordentlich: null },
   }, 'Standardsätze ab Werk, für beide Medien (Redigieren nur campus a college)');
   assert.equal((await k.rita.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { college: { kolumne: 20 } } })).status, 403);
-  assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { kolumne: -5 } } })).fehler, /Prämiensätze/);
+  assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { text: -5 } } })).fehler, /Prämiensätze/);
   await k.admin.ok('einstellungenSpeichern', {
-    ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
+    ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { text: 35, schnitt: '', ausserordentlich: 80 } },
   });
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { beitrag: 25, kolumne: 25, ausserordentlich: 80 },
+    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 35, dreh: 20, schnitt: null, ausserordentlich: 80 },
   });
   // ältere Einstellungen ohne Medium gelten für beide
   php.sql("update einstellungen set wert = ? where schluessel = 'honorarsaetze'", [JSON.stringify({ kolumne: 16, ausserordentlich: null })]);
-  assert.equal((await k.anna.ok('einstellungen')).honorarsaetze['campus-a'].kolumne, 16);
+  assert.equal((await k.anna.ok('einstellungen')).honorarsaetze['campus-a'].text, 30, 'von früher ohne Satz für Texte: Standard');
 });
 
 test('Art der Kolumne (freier Text): Speichern, bleibt beim Abschicken erhalten', async () => {
@@ -707,6 +707,12 @@ test('Art der Kolumne (freier Text): Speichern, bleibt beim Abschicken erhalten'
 test('Mein Monat: honorierter Beitrag, eigene Kolumne und Ansicht', async () => {
   const c = k.bert;
   await c.ok('anmelden', 'bert@example.org', 'geheim12345');
+  // honorierte Beiträge und Kolumnen gibt es nur bei campus a college: Bert bekommt für diesen Test auch dort ein Profil
+  const campusProfil = (campus) => c.ok('profilSpeichern', {
+    vorname: 'Bert', nachname: 'Beispiel', email: 'bert@example.org', strasse: 'Weg 2', plz_ort: '8010 Graz',
+    kontoinhaber: 'Bert Beispiel', iban: 'DE89370400440532013000', campus_profil: campus,
+  });
+  await campusProfil('0123456789ab');
   const ich = await c.ok('aktuellerNutzer');
   assert.deepEqual(ich.kolumne, { hat: null, name: '', takt: 'monat', anzahl: 4 }, 'noch nicht gefragt');
   assert.equal(ich.ansicht, 'spalten', 'neue Ansicht ist Standard');
@@ -715,7 +721,7 @@ test('Mein Monat: honorierter Beitrag, eigene Kolumne und Ansicht', async () => 
   await c.ok('leistungSpeichern', { kategorie: 'kolumne', kolumnenart: 'Kultur', titel: 'Als Kolumne gesammelt', veroeffentlichung: '2026-09-11', betrag: 15 });
   const [p] = await c.ok('meineLeistungen');
   assert.deepEqual([p.kategorie, p.art, p.kolumnenart], ['beitrag', '', '']);
-  assert.match((await c.aufruf('leistungSpeichern', { kategorie: 'quatsch', titel: 'X', veroeffentlichung: '2026-09-10', betrag: 15 })).fehler, /honorierter Beitrag/);
+  assert.match((await c.aufruf('leistungSpeichern', { kategorie: 'quatsch', titel: 'X', veroeffentlichung: '2026-09-10', betrag: 15 })).fehler, /was für ein Beitrag/);
 
   // Ansicht: umschalten bleibt am Konto; ungültige Werte ändern nichts
   assert.equal((await c.ok('monatEinstellen', { ansicht: 'klassisch' })).ansicht, 'klassisch');
@@ -754,6 +760,7 @@ test('Mein Monat: honorierter Beitrag, eigene Kolumne und Ansicht', async () => 
   await c.ok('abrechnungZurueckziehen', note.id);
   assert.ok((await c.ok('meineLeistungen')).some((x) => x.kategorie === 'beitrag' && x.titel === 'Normaler Artikel'));
   for (const x of await c.ok('meineLeistungen')) await c.ok('leistungLoeschen', x.id);
+  await campusProfil('');
 });
 
 test('Art der Kolumne ist optional', async () => {
@@ -819,15 +826,24 @@ test('campus a und campus a college: Artikel beider Seiten, getrennte Prämienab
   assert.deepEqual(medien, ['campus-a']);
   assert.deepEqual(artikel.map((a) => [a.medium, a.titel, a.datum]), [['campus-a', 'Das Geschäft mit Universitäts-Rankings', '2026-09-11']]);
   const url = artikel[0].url;
-  assert.equal(url, 'https://campus-a.at/news/news-detail/das-geschaeft-mit-universitaets-rankings');
+  assert.equal(url, 'https://campus-a-master.at/news/news-detail/das-geschaeft-mit-universitaets-rankings');
 
-  const basis = { kategorie: 'kolumne', titel: 'Rankings', veroeffentlichung: '2026-09-11', betrag: 15 };
-  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'college', artikel_url: url })).fehler, /campus-a-college\.at/, 'Artikel passt nicht zum Medium');
-  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'zeitung' })).fehler, /campus a college oder campus a/);
-  await b.ok('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url });
+  const basis = { kategorie: 'text', titel: 'Rankings', veroeffentlichung: '2026-09-11', betrag: 15 };
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'college', kategorie: 'beitrag', artikel_url: url })).fehler, /campus-a-college\.at/, 'Artikel passt nicht zum Medium');
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'zeitung' })).fehler, /campus a college oder campus a master/);
+  // eine alte Adresse (campus-a.at) wird auf die neue umgeschrieben und gilt als derselbe Artikel
+  await b.ok('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url.replace('campus-a-master.at', 'campus-a.at') });
+  assert.equal((await b.ok('meineLeistungen')).find((p) => p.titel === 'Rankings').artikel_url, url);
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url })).fehler, /schon/);
   // nur Medien mit Profil-Link: ohne Link zu campus-a-college.at keine Leistung dafür
-  assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Schulbeitrag', medium: 'college' })).fehler, /kein Profil-Link/);
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Schulbeitrag', medium: 'college', kategorie: 'beitrag' })).fehler, /kein Profil-Link/);
   await b.ok('leistungSpeichern', { ...basis, titel: 'Ohne Medium' });
+  // jedes Medium hat eigene Arten
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Y', medium: 'campus-a', kategorie: 'kolumne' })).fehler, /nur bei campus a college/);
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Y', medium: 'college', kategorie: 'schnitt' })).fehler, /„Social-Media-Schnitt“ gibt es nur bei campus a master/);
+  const reel = await b.ok('leistungSpeichern', { ...basis, titel: 'Reel', medium: 'campus-a', kategorie: 'dreh', betrag: 20, artikel_url: url });
+  assert.equal((await b.ok('meineLeistungen')).find((p) => p.id === reel).artikel_url, '', 'zu einem Dreh gehört kein Artikel');
+  await b.ok('leistungLoeschen', reel);
   const ohne = (await b.ok('meineLeistungen')).find((p) => p.titel === 'Ohne Medium');
   assert.equal(ohne.medium, 'campus-a', 'ohne Angabe: das verbundene Medium');
   await b.ok('leistungLoeschen', ohne.id);
@@ -835,7 +851,8 @@ test('campus a und campus a college: Artikel beider Seiten, getrennte Prämienab
     vorname: 'Bert', nachname: 'Beispiel', email: 'bert@example.org', strasse: 'Weg 2', plz_ort: '8010 Graz',
     kontoinhaber: 'Bert Beispiel', iban: 'DE89370400440532013000', campus_profil: 'https://www.campus-a-college.at/profil/0123456789ab',
   });
-  await b.ok('leistungSpeichern', { ...basis, titel: 'Schulbeitrag' }); // mit beiden Links ohne Angabe: campus a college
+  await b.ok('leistungSpeichern', { ...basis, kategorie: 'beitrag', titel: 'Schulbeitrag' }); // mit beiden Links ohne Angabe: campus a college
+  assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Y', medium: 'college' })).fehler, /nur bei campus a master/);
   const liste = (await b.ok('meineLeistungen')).filter((p) => ['Rankings', 'Schulbeitrag'].includes(p.titel));
   assert.deepEqual(liste.map((p) => p.medium).sort(), ['campus-a', 'college']);
   assert.equal((await b.ok('meineArtikel')).artikel[0].erfasst, true);
@@ -1024,7 +1041,7 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   assert.deepEqual([rudiP(v).offen, rudiP(v).offen_betrag, rudiP(v).anzahl], [1, v.satz, 4]);
   assert.equal(k.rita.sql.letzte, abfragen, 'gleich viele Abfragen mit mehr Abrechnungen (nicht pro Person)');
   // eine Abrechnung ohne Redigieren setzt nichts zurück
-  const knote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'kolumne', titel: 'Kolumne', veroeffentlichung: '2026-10-01', betrag: 15 })]);
+  const knote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'text', titel: 'Kolumne', veroeffentlichung: '2026-10-01', betrag: 15 })]);
   assert.equal(rudiP(await k.rita.ok('redigierUebersicht')).offen, 1);
   await k.rita.ok('ablehnen', knote.id, 'Nur zum Testen');
   // zurückgegeben: zählt nicht als abgerechnet, alles wieder offen
@@ -1130,7 +1147,7 @@ test('Redigieren: Nachweis (PDF, Word …) anhängen, Redaktion sieht ihn, nur b
   await nina.ok('nachweisLoeschen', zurueck.nachweise[1].id);
   assert.equal((await k.rita.ok('note', note.id)).positionen[0].nachweise.length, 2);
   // Kategorie gewechselt oder gelöscht: Nachweise weg
-  await nina.ok('leistungSpeichern', { id: zurueck.id, kategorie: 'kolumne', titel: 'Doch Kolumne', veroeffentlichung: '2026-10-01', betrag: 15, medium: 'campus-a' });
+  await nina.ok('leistungSpeichern', { id: zurueck.id, kategorie: 'text', titel: 'Doch Kolumne', veroeffentlichung: '2026-10-01', betrag: 15, medium: 'campus-a' });
   assert.equal(php.sql('select count(*) n from nachweise where position_id = ?', [zurueck.id]).zeilen[0].n, 0);
   await k.admin.ok('noteLoeschen', note.id);
   assert.equal(php.sql('select count(*) n from nachweise where id = ?', [d.id]).zeilen[0].n, 0, 'mit der Abrechnung gelöscht');

@@ -44,7 +44,7 @@ trait HonorareKonto
         pruefe(!wert($db, 'select 1 from nutzer where email = ? and id <> ?', [$email, $n['id']]), 'Diese E-Mail-Adresse wird schon verwendet.');
         if (!leer($d['iban'] ?? '')) pruefe(iban_fehler($d['iban']) === null, (string) iban_fehler($d['iban']));
         pruefe(bic_gueltig($d['bic'] ?? ''), 'Der BIC ist ungültig.');
-        // Profil-Links auf campus-a-college.at und campus-a.at; ohne Angabe bleibt eine bestehende Verknüpfung erhalten
+        // Profil-Links auf campus-a-college.at und campus-a-master.at; ohne Angabe bleibt eine bestehende Verknüpfung erhalten
         $links = [];
         foreach (MEDIUM_KEYS as $m) {
             $feld = PROFIL_FELD[$m];

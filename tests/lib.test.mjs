@@ -110,7 +110,7 @@ test('Prämienabrechnungen als PDF: eine Datei, jede Note ab neuer Seite', async
   assert.equal(pdf.getTitle(), 'Prämienabrechnungen (2)');
   // Titel je Medium
   const nurCampusA = await PDFLib.PDFDocument.load(await honorarnotenPdf([{ ...note('C-3', 1), medium: 'campus-a' }], PDFLib));
-  assert.equal(nurCampusA.getTitle(), 'Prämienabrechnung campus a C-3');
+  assert.equal(nurCampusA.getTitle(), 'Prämienabrechnung campus a master C-3');
   const ohneMedium = await PDFLib.PDFDocument.load(await honorarnotenPdf([note('D-4', 1)], PDFLib));
   assert.equal(ohneMedium.getTitle(), 'Prämienabrechnung campus a college D-4', 'ältere Noten: campus a college');
   // Redigieren bekommt einen eigenen Abschnitt; die PDF lässt sich erzeugen und hat eine Seite

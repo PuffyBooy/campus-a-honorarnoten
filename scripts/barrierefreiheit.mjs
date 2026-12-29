@@ -61,7 +61,7 @@ await fertigMachen(maria, m.email, m.passwort, {
   redakteur: true, kolumne: { hat: true, name: 'Netzblick', takt: 'monat', anzahl: 4 },
   vorname: 'Maria', nachname: 'Musterfrau', email: m.email, strasse: 'Musterstraße 1/2', plz_ort: '1010 Wien',
   kontoinhaber: 'Maria Musterfrau', iban: 'AT611904300234573201', campus_profil: 'https://www.campus-a-college.at/profil/ae1054937a1ae033e117',
-  campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
+  campus_a_profil: `https://campus-a-master.at/profil/${CAMPUS_A_PROFIL}`,
 });
 const redaktion = client();
 await fertigMachen(redaktion, r.email, r.passwort);
@@ -76,6 +76,8 @@ await redaktion('annehmen', note.id);
 await maria('abrechnungAbschicken', rest.map((p) => p.id));
 await maria('leistungSpeichern', { kategorie: 'kolumne', titel: 'Noch nicht eingereicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
 await maria('leistungSpeichern', { kategorie: 'beitrag', titel: 'Honorierter Beitrag', veroeffentlichung: heute, betrag: 15, medium: 'college' });
+await maria('leistungSpeichern', { kategorie: 'text', titel: 'Text für campus a master', veroeffentlichung: heute, betrag: 30, medium: 'campus-a' });
+await maria('leistungSpeichern', { kategorie: 'dreh', titel: 'Reel vom Schulball', veroeffentlichung: heute, betrag: 20, medium: 'campus-a' });
 for (const art of ['Video', 'Video', 'Video', 'Interview', 'Fotostrecke']) {
   await maria('leistungSpeichern', { kategorie: 'ausserordentlich', art, titel: `${art} vom Schulball`, veroeffentlichung: heute, betrag: 40, vereinbart_mit: 'Rita', medium: 'college' });
 }

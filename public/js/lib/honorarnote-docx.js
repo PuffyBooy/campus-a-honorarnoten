@@ -169,7 +169,7 @@ function dokumentBefuellen(xml, note, dom = globalThis) {
   const treffer = alle(doc, 'tc').map((tc) => [tc, text(tc).trim()]).filter(([, t]) => t in werte);
   for (const [tc, t] of treffer) zelleSetzen(tc, werte[t]);
 
-  const abschnitte = standardAbschnitte(note.positionen);
+  const abschnitte = standardAbschnitte(note.positionen, note.medium);
   const abschnittTabellen = abschnitteAnlegen(body, abschnitte);
   // Redigieren steht bei den außerordentlichen Anerkennungsprämien (Titel mit Anzahl der Texte)
   const ausserord = ausserordentlichePositionen(note.positionen);

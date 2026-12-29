@@ -1,11 +1,11 @@
 <?php
-// Artikel einer Autor:in von campus-a-college.at bzw. campus-a.at holen.
+// Artikel einer Autor:in von campus-a-college.at bzw. campus-a-master.at holen.
 //
 // Die Seiten laufen mit TYPO3 und haben keine Schnittstelle für Artikeldaten. Deshalb werden die
 // normalen Seiten ausgelesen:
 //   /profil/<ID>?fetchNews=1   Liste der veröffentlichten Artikel (12 pro Seite, mit Seiten-Links)
 //   /news/detail/<name>        Artikelseite mit Datum, Ressort und Kategorie (z. B. „Meinung“);
-//                              auf campus-a.at heißt der Pfad /news/news-detail/<name>. Unter dem Text stehen die
+//                              auf campus-a-master.at heißt der Pfad /news/news-detail/<name>. Unter dem Text stehen die
 //                              Schlagworte als kleine Schilder (Links auf /tags/tag/<name>), z. B. „Kolumne“
 // Artikeldaten ändern sich kaum und werden in der Datenbank zwischengespeichert, die Liste pro
 // Profil für einige Minuten.

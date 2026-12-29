@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Ohne_Framework-ohne_Build--Schritt-0f1b33?style=for-the-badge&logo=javascript&logoColor=white" alt="Ohne Framework, ohne Build-Schritt">
 </p>
 
-Web-App für die Prämienabrechnungen von **campus a college** (Schüler*innenzeitung) und **campus a**
+Web-App für die Prämienabrechnungen von **campus a college** (Schüler*innenzeitung) und **campus a master**
 (Studentenmagazin). Beide Medien werden getrennt abgerechnet:
 Autor:innen speichern ihre Beiträge laufend und schicken sie **einmal im Monat gesammelt
 als Prämienabrechnung** ab. Die Redaktion prüft, die Buchhaltung lädt jede Woche alle angenommenen
@@ -53,36 +53,38 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    **Konto einrichten (Pflicht beim ersten Anmelden):** Mit dem Startpasswort kommt man nur auf die
    Seite „Konto einrichten“ und muss dort alles auf einmal anlegen: eigenes Passwort, Name, Adresse,
    Bankverbindung (Kontoinhaber:in, IBAN, BIC optional) und **mindestens einen Profil-Link** – auf
-   campus-a-college.at und/oder campus-a.at, je nachdem, wofür man schreibt. Vorher geht nichts
+   campus-a-college.at und/oder campus-a-master.at, je nachdem, wofür man schreibt. Vorher geht nichts
    anderes, auch nicht über die API (der Server prüft es). Außerdem wird gefragt, ob man eine **Kolumne** schreibt und wie oft (auch später im Profil änderbar). Redaktion, Buchhaltung und Admin ohne
    Autor:innen-Rolle legen nur das Passwort fest. Fehlt einer bestehenden Autor:in etwas (z. B. nach
    dem Update der Profil-Link), erscheint die Seite beim nächsten Anmelden ebenfalls, mit den
    vorhandenen Daten vorausgefüllt. Die Daten werden für jede Prämienabrechnung automatisch übernommen.
 2. **Mein Monat:** Jeden Beitrag speichern, sobald er erschienen ist – **für campus a college
-   oder campus a**. Wählen kann man nur, wenn beide Profil-Links hinterlegt sind; sonst gilt immer das
+   oder campus a master**. Wählen kann man nur, wenn beide Profil-Links hinterlegt sind; sonst gilt immer das
    verbundene Medium (das prüft auch der Server). Als *honorierter Beitrag*, *Kolumne* oder
    *außerordentliche Anerkennungsprämie* (mit „Vereinbart mit“), jeweils mit Titel, Veröffentlichungsdatum
    und Betrag. Bei Kolumnen kann man die **Art der Kolumne** als freien Text dazuschreiben (optional),
    bei außerordentlichen Anerkennungsprämien die **Art der Anerkennungsprämie** (freier Text, Pflicht). Der Betrag ist mit dem **Prämiensatz** vorausgefüllt (z. B. Kolumne 15 €, vom Admin
    **pro Medium** einstellbar). Gespeicherte Leistungen kann man bearbeiten oder löschen.
-   **Drei Spalten:** Honorierte Beiträge (nur Redakteur:innen, 4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
+   **campus a master** kennt *Texte* (für jeden derselbe Satz, Standard 30 €), *Social-Media-Drehs* (20 €) und *Social-Media-Schnitte* (30 €), ohne fixe Anzahl.
+   Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Wer für beide schreibt, sieht die Spalten untereinander.
+   **Drei Spalten (campus a college):** Honorierte Beiträge (nur Redakteur:innen, 4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
    Woche) und andere Beiträge (Videos, Redigieren, unregelmäßige Kolumnen wie ein Autotest …, ab zwei gleichen nach Kategorie gebündelt) mit Zähler. Gezählt wird, was im
    laufenden Monat erschienen ist: Eingereichtes und Gesammeltes. Redigieren laut Zähler, das noch nicht hinzugefügt ist, steht gestrichelt dabei. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
    bleibt am Konto gespeichert. Ob jemand Redakteur:in ist und eine Kolumne hat, steht im Profil. Fehlt beim Einreichen das
    Redigieren, fragt die App bei allen mit Redigier-Rolle vorher nach.
    **Artikel übernehmen:** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
-   campus-a-college.at und campus-a.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
+   campus-a-college.at und campus-a-master.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
    und Kategorie (z. B. „Meinung“). Aus dem Schlagwort „Kolumne“ unter dem Text (oder dem Namen der eigenen
    Kolumne im Titel) schlägt die App die Art vor: „Passt“ speichert den Artikel gleich zum Prämiensatz und
    verknüpft ihn, „Andere Art …“ öffnet das ausgefüllte Formular. Die Liste lässt sich **nach Titel durchsuchen**, nach
-   **Medium filtern** (campus a / campus a college, wenn beide Profile verknüpft sind) und auf „nur noch
+   **Medium filtern** (campus a master / campus a college, wenn beide Profile verknüpft sind) und auf „nur noch
    nicht erfasste“ einschränken.
    Jeder Artikel lässt sich nur einmal abrechnen, schon erfasste sind markiert. Die Redaktion sieht in
    der Prämienabrechnung bei jeder Leistung den Link zum Artikel.
 3. **Monatsabrechnung:** Einmal im Monat die gesammelten Leistungen auswählen und als
    Prämienabrechnung abschicken – **getrennt pro Medium**: Es gibt eine Karte für campus a college und eine
-   für campus a, jede mit eigenem Knopf. Die Prämienabrechnung heißt dann „Prämienabrechnung campus a college“
-   bzw. „Prämienabrechnung campus a“ (Word und PDF). Die Nummer folgt der Vorlage: `NACHNAME-VO-JAHR-NN`
+   für campus a master, jede mit eigenem Knopf. Die Prämienabrechnung heißt dann „Prämienabrechnung campus a college“
+   bzw. „Prämienabrechnung campus a master“ (Word und PDF). Die Nummer folgt der Vorlage: `NACHNAME-VO-JAHR-NN`
    (z. B. `MUSTERFRAU-MA-2026-01`). Einreichen geht jederzeit, aber mit deutlichem Hinweis „Bitte nur
    einmal am Monatsende“ und einem Bestätigungsschritt mit allen Leistungen und der Summe. Wurde im Monat
    schon eine eingereicht, kommt ein Hinweis.
@@ -191,14 +193,14 @@ baut dieselben Inhalte mit [pdf-lib](https://pdf-lib.js.org) direkt im Browser a
 (Word-Dateien lassen sich im Browser nicht in PDF umwandeln). Ändert sich die Vorlage, muss das
 PDF-Layout dort mit angepasst werden.
 
-## Artikel von campus-a-college.at und campus-a.at
+## Artikel von campus-a-college.at und campus-a-master.at
 
 Beide Seiten laufen mit TYPO3 (gleiches System, aber **eigene Profile**: dieselbe Person hat auf jeder
 Seite eine andere Profil-ID) und haben keine Schnittstelle für Artikeldaten. Der Server liest deshalb
 die normalen Seiten aus ([`server/lib/artikel.php`](server/lib/artikel.php)):
 
 - `/profil/<ID>?fetchNews=1` – Artikelliste der Profilseite (12 pro Seite, der Server blättert alle Seiten durch)
-- `/news/detail/<name>` (campus-a-college.at) bzw. `/news/news-detail/<name>` (campus-a.at) –
+- `/news/detail/<name>` (campus-a-college.at) bzw. `/news/news-detail/<name>` (campus-a-master.at) –
   Artikelseite mit Datum, Ressort, Region und Kategorie
 
 Die Adressen beider Seiten stehen in [`public/js/lib/campus.js`](public/js/lib/campus.js).

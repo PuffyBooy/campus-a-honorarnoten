@@ -30,7 +30,8 @@ trait HonorareLeistungen
             'art' => $kat === 'ausserordentlich' ? art_normalisieren($d['art'] ?? '') : '',
             'kolumnenart' => $istKolumne ? art_normalisieren($d['kolumnenart'] ?? '') : '',
             'titel' => kuerze(tr($d['titel'] ?? '') ?: ($istRedigieren && $anzahl !== null ? 'Redigieren (' . text_anzahl($anzahl) . ')' : ''), 200),
-            'artikel_url' => $istRedigieren ? '' : tr($d['artikel_url'] ?? ''),
+            // Drehs und Schnitte stehen nicht als Artikel auf der Webseite
+            'artikel_url' => $istRedigieren || in_array($kat, ['dreh', 'schnitt'], true) ? '' : artikel_adresse($d['artikel_url'] ?? ''),
             // ohne Angabe: das (erste) Medium mit Profil-Link
             'medium' => $istRedigieren ? 'college' : ($d['medium'] ?? (verbundene_medien($n['profil'])[0] ?? 'college')),
             'veroeffentlichung' => s($d['veroeffentlichung'] ?? ''),
@@ -38,7 +39,7 @@ trait HonorareLeistungen
             'vereinbart_mit' => $kat === 'ausserordentlich' ? kuerze(tr($d['vereinbart_mit'] ?? ''), 100) : '',
             'notiz' => kuerze(tr($d['notiz'] ?? ''), 1000),
         ];
-        pruefe(in_array($kat, ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], true), 'Bitte wählen, ob honorierter Beitrag, Kolumne oder außerordentliche Anerkennungsprämie.');
+        pruefe(is_string($kat) && isset(KATEGORIE_LABEL[$kat]), 'Bitte wählen, was für ein Beitrag es ist.');
         if ($istRedigieren) {
             pruefe(darf_redigieren($n), 'Redigieren ist für dein Konto nicht freigeschaltet. Bitte wende dich an den Admin.', 403);
             pruefe($anzahl !== null && floor($anzahl) === $anzahl && $anzahl >= 1 && $anzahl <= 1000, 'Bitte die Anzahl der redigierten Texte angeben (1 bis 1000).');
@@ -46,7 +47,10 @@ trait HonorareLeistungen
         $anzahl = (int) $anzahl;
         pruefe(!leer($p['titel']), 'Bitte den Titel des Beitrags angeben.');
         if ($kat === 'ausserordentlich') pruefe(!leer($p['art']), 'Bitte die Art der Anerkennungsprämie angeben.');
-        pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a.');
+        pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a master.');
+        pruefe($istRedigieren || in_array($kat, SATZ_KATEGORIEN[$p['medium']], true), $p['medium'] === 'campus-a'
+            ? 'Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Bitte eine andere Art wählen.'
+            : '„' . KATEGORIE_LABEL[$kat] . '“ gibt es nur bei campus a master. Bitte eine andere Art wählen.');
         // nur Medien mit Profil-Link (Redigieren: Rolle vom Admin, immer campus a college); eine ältere Leistung darf ihr Medium behalten
         $id = isset($d['id']) && $d['id'] !== '' && $d['id'] !== null ? s($d['id']) : null;
         $bisher = $id ? wert($db, 'select medium from positionen where id = ? and autor_id = ?', [$id, $n['id']]) : false;
@@ -200,9 +204,9 @@ trait HonorareLeistungen
             $platz = implode(',', array_fill(0, count($ids), '?'));
             $positionen = zeilen($db, "select * from positionen where autor_id = ? and id in ($platz) order by veroeffentlichung, erstellt_am", [$n['id'], ...$ids]);
             pruefe(count($positionen) === count(array_unique($ids)) && count($ids) === count(array_unique($ids)), 'Einige Leistungen gibt es nicht mehr. Bitte Seite neu laden.');
-            // campus a und campus a college bekommen getrennte Prämienabrechnungen
+            // campus a master und campus a college bekommen getrennte Prämienabrechnungen
             $medium = medium_oder($positionen[0]['medium']);
-            foreach ($positionen as $p) pruefe(medium_oder($p['medium']) === $medium, 'Leistungen für campus a und campus a college bitte getrennt abschicken.');
+            foreach ($positionen as $p) pruefe(medium_oder($p['medium']) === $medium, 'Leistungen für campus a master und campus a college bitte getrennt abschicken.');
             $nr = naechste_nummer($db, $n);
             $e = einstellungen_laden($db);
             $noteId = neue_id();

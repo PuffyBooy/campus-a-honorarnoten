@@ -4,10 +4,12 @@ import { tourAnleitung, tourStarten } from '../lib/tour.js';
 
 const FRAGEN = [
   ['Was ist der Unterschied zwischen Beitrag und Abrechnung?', 'Ein Beitrag ist eine einzelne Sache, für die du eine Prämie bekommst: ein Artikel, eine Kolumne oder Redigieren. '
-    + 'Deine Beiträge sammelst du in „Mein Monat“. Am Monatsende reichst du sie gemeinsam als eine Abrechnung ein, getrennt für campus a college und campus a.'],
+    + 'Deine Beiträge sammelst du in „Mein Monat“. Am Monatsende reichst du sie gemeinsam als eine Abrechnung ein, getrennt für campus a college und campus a master.'],
   ['Honorierter Beitrag, Kolumne oder Außerordentliche Anerkennungsprämie?', 'Honorierte Beiträge sind deine normalen Artikel, 4 im Monat, und es gibt sie nur für Redakteur:innen. '
     + 'Eine Kolumne hast du nur, wenn sie mit der Redaktion ausgemacht ist. Ob und wie oft, stellst du im Profil ein. Beides gibt es zum Standardsatz. Die Außerordentliche Anerkennungsprämie ist für '
     + 'Sonderleistungen wie ein Interview, eine Reportage oder eine unregelmäßige Kolumne (z. B. ein Autotest), und zwar nur, wenn du sie vorher mit jemandem aus der Redaktion vereinbart hast.'],
+  ['Was gibt es bei campus a master?', 'Dort bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. Dazu kommen Social-Media-Drehs und Social-Media-Schnitte mit eigenem Satz, die du unter „Andere Beiträge“ eingibst. '
+    + 'Honorierte Beiträge, Kolumnen und Redigieren gibt es nur bei campus a college.'],
   ['Woher weiß die App, was eine Kolumne ist?', 'Sie liest den Tag „Kolumne“, der auf der Webseite unter dem Text steht. Fehlt er, hilft der Name deiner Kolumne im Titel. '
     + 'Du bestätigst den Vorschlag mit „Passt“ oder wählst eine andere Art.'],
   ['Ich möchte „Mein Monat“ wie früher.', 'Oben in „Mein Monat“ auf „Zur alten Ansicht“ tippen. Zurück geht es an derselben Stelle.'],

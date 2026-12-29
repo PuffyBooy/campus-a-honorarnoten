@@ -72,7 +72,7 @@ function kolumne_speichern(PDO $db, array $n, array $k): void
         q($db, 'update nutzer set hat_kolumne = ?, kolumne_name = ?, kolumne_takt = ?, kolumne_anzahl = ? where id = ?',
             [$k['hat'] ? 1 : 0, $k['name'], $k['takt'], $k['anzahl'], $n['id']]);
         if ($n['kolumne']['hat'] === null && !$k['hat'] && $n['redakteur'] !== false) {
-            q($db, "update positionen set kategorie = 'beitrag', kolumnenart = '' where autor_id = ? and kategorie = 'kolumne'", [$n['id']]);
+            q($db, "update positionen set kategorie = 'beitrag', kolumnenart = '' where autor_id = ? and kategorie = 'kolumne' and medium <> 'campus-a'", [$n['id']]);
         }
     });
 }

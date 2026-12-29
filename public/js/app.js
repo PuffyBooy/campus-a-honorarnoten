@@ -348,7 +348,7 @@ async function wartungSeite(pfad, text) {
   }));
 }
 
-// Artikel von campus-a.at / campus-a-college.at kurz nach dem Anmelden im Hintergrund holen (einmal je Konto):
+// Artikel von campus-a-master.at / campus-a-college.at kurz nach dem Anmelden im Hintergrund holen (einmal je Konto):
 // beim Öffnen von „Mein Monat“ sind sie dann schon da, statt erst die Profilseiten abzufragen
 let artikelVorgeladen = null;
 function artikelVorladen(nutzer, pfad) {

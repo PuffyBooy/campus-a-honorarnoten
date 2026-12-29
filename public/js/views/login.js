@@ -13,7 +13,7 @@ export function render(el, { store, recht, nachAnmeldung }) {
           <img src="img/logo-campus-a.svg" width="112" height="40" alt="campus a – Das Studierendenmagazin">
           <img src="img/logo-campus-a-college.png" width="175" height="40" alt="campus a college – Die Schülerzeitung für alle Schüler*innen">
         </div>
-        <p>Hier erfasst ihr eure Beiträge für campus a und campus a college und reicht sie einmal im Monat als Abrechnung ein.</p>
+        <p>Hier erfasst ihr eure Beiträge für campus a master und campus a college und reicht sie einmal im Monat als Abrechnung ein.</p>
       </section>
       <section class="karte">
         <h1>Anmelden</h1>

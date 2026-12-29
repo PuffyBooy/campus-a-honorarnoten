@@ -14,11 +14,11 @@ const MEDIEN = [
         'artikel' => '~^https://www\.campus-a-college\.at/news/detail/[a-z0-9-]{1,250}$~',
     ],
     'campus-a' => [
-        'name' => 'campus a',
-        'seite' => 'campus-a.at',
-        'basis' => 'https://campus-a.at',
-        'profilLink' => '~^(?:https?://)?(?:www\.)?campus-a\.at/profil/([0-9a-fA-F]+)/?(?:[?#].*)?$~',
-        'artikel' => '~^https://campus-a\.at/news/news-detail/[a-z0-9-]{1,250}$~',
+        'name' => 'campus a master',
+        'seite' => 'campus-a-master.at',
+        'basis' => 'https://campus-a-master.at',
+        'profilLink' => '~^(?:https?://)?(?:www\.)?campus-a(?:-master)?\.at/profil/([0-9a-fA-F]+)/?(?:[?#].*)?$~',
+        'artikel' => '~^https://campus-a(?:-master)?\.at/news/news-detail/[a-z0-9-]{1,250}$~',
     ],
 ];
 const MEDIUM_KEYS = ['college', 'campus-a'];
@@ -76,6 +76,12 @@ function medium_von_artikel(mixed $url): ?string
         if (preg_match(MEDIEN[$m]['artikel'], $u)) return $m;
     }
     return null;
+}
+
+/** Artikel-Adresse, wie sie gespeichert wird: campus-a.at (bis Ende 2026) heißt jetzt campus-a-master.at */
+function artikel_adresse(mixed $url): string
+{
+    return preg_replace('~^https://campus-a\.at/~', MEDIEN['campus-a']['basis'] . '/', tr($url));
 }
 
 // ------------------------------------------------------------------ Konto (konto.js)
@@ -236,8 +242,8 @@ function honorarnote_nummer(string $vorname, string $nachname, int $jahr, int $l
 
 // ------------------------------------------------------------------ Prämiensätze (honorarsaetze.js)
 
-const SATZ_KATEGORIEN = ['college' => ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['beitrag', 'kolumne', 'ausserordentlich']];
-const SATZ_STANDARD = ['beitrag' => 15, 'kolumne' => 15, 'ausserordentlich' => null, 'redigieren' => 2];
+const SATZ_KATEGORIEN = ['college' => ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a' => ['text', 'dreh', 'schnitt', 'ausserordentlich']];
+const SATZ_STANDARD = ['beitrag' => 15, 'kolumne' => 15, 'text' => 30, 'dreh' => 20, 'schnitt' => 30, 'ausserordentlich' => null, 'redigieren' => 2];
 
 function standard_saetze(): array
 {
@@ -268,7 +274,9 @@ function saetze_normalisieren(mixed $saetze = []): array
         if (!is_array($quelle)) $quelle = $standard[$m];
         foreach (SATZ_KATEGORIEN[$m] as $k) {
             // Einstellungen von früher ohne eigenen Satz für honorierte Beiträge: es gilt der für Kolumnen
-            $satz = satz_pruefen($k === 'beitrag' && !array_key_exists('beitrag', $quelle) ? ($quelle['kolumne'] ?? null) : ($quelle[$k] ?? null));
+            // und ohne Angabe bei campus a master der Standard
+            $neu = $m === 'campus-a' && $k !== 'ausserordentlich' && !array_key_exists($k, $quelle);
+            $satz = satz_pruefen($neu ? SATZ_STANDARD[$k] : ($k === 'beitrag' && !array_key_exists('beitrag', $quelle) ? ($quelle['kolumne'] ?? null) : ($quelle[$k] ?? null)));
             $r[$m][$k] = $k === 'redigieren' && $satz === null ? SATZ_STANDARD['redigieren'] : $satz;
         }
     }
@@ -278,7 +286,7 @@ function saetze_normalisieren(mixed $saetze = []): array
 // ------------------------------------------------------------------ Formatierung (format.js)
 
 const STATUS_LABEL = ['eingereicht' => 'Eingereicht', 'angenommen' => 'Angenommen', 'abgelehnt' => 'Abgelehnt', 'bezahlt' => 'Bezahlt'];
-const KATEGORIE_LABEL = ['beitrag' => 'Honorierter Beitrag', 'kolumne' => 'Kolumne', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
+const KATEGORIE_LABEL = ['beitrag' => 'Honorierter Beitrag', 'kolumne' => 'Kolumne', 'text' => 'Text', 'dreh' => 'Social-Media-Dreh', 'schnitt' => 'Social-Media-Schnitt', 'ausserordentlich' => 'Außerordentliche Anerkennungsprämie', 'redigieren' => 'Redigieren'];
 // Vorlagen für Rückgabegründe der Redaktion (wie public/js/lib/vorlagen.js)
 const STANDARD_RUECKGABE = [
     'Der Artikel ist noch nicht erschienen. Bitte erst nach der Veröffentlichung abrechnen.',

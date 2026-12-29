@@ -2,7 +2,7 @@
 import { ROLLEN_LABEL, esc, formatZeitpunkt } from '../lib/format.js';
 import { formatIban, ibanFehler, bicIstGueltig } from '../lib/iban.js';
 import { MEDIEN, MEDIUM_KEYS, PROFIL_FELD, profilIdAusLink, profilLink } from '../lib/campus.js';
-import { kolumneBinden, kolumneFelderHtml, kolumneLesen, redakteurFelderHtml, redakteurLesen } from '../lib/kolumne.js';
+import { kolumneBinden, kolumneFelderHtml, kolumneLesen, nurMaster, redakteurFelderHtml, redakteurLesen } from '../lib/kolumne.js';
 import { kolumneVon } from '../lib/monat.js';
 import { fehlerText, meldung, mitSperre } from '../lib/ui.js';
 import { bekommt, verfuegbareBenachrichtigungen } from '../lib/benachrichtigungen.js';
@@ -69,7 +69,7 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
             attrs: `autocomplete="off" spellcheck="false" maxlength="200" placeholder="${esc(MEDIEN[m].basis)}/profil/…"`,
           })).join('')}
         </fieldset>
-        <fieldset id="p-kolumne">
+        <fieldset id="p-kolumne" data-nur-college>
           <legend>Was du schreibst</legend>
           <p class="hinweis">Danach richtet sich, welche Spalten „Mein Monat“ zeigt.</p>
           ${redakteurFelderHtml(nutzer.redakteur ?? null)}
@@ -168,8 +168,9 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
     ev.preventDefault();
     setFehler('formular', '');
     const f = {};
-    const kolumne = istAutor ? kolumneLesen(form) : null;
-    const redakteur = redakteurLesen(form);
+    const fragen = istAutor && !nurMaster(form);
+    const kolumne = fragen ? kolumneLesen(form) : null;
+    const redakteur = fragen ? redakteurLesen(form) : undefined;
     for (const n of ['vorname', 'nachname', 'strasse', 'plz_ort', 'kontoinhaber']) {
       if (form.elements[n] && !form.elements[n].value.trim()) f[n] = 'Bitte ausfüllen.';
     }
@@ -183,9 +184,9 @@ export async function render(el, { store, nutzer, navigate, neuLaden, abmelden }
         }
       }
       if (!MEDIUM_KEYS.some((m) => form.elements[PROFIL_FELD[m]].value.trim())) {
-        f[PROFIL_FELD.college] = 'Bitte mindestens einen Profil-Link angeben (campus-a-college.at oder campus-a.at).';
+        f[PROFIL_FELD.college] = 'Bitte mindestens einen Profil-Link angeben (campus-a-college.at oder campus-a-master.at).';
       }
-      Object.assign(f, kolumne.fehler);
+      Object.assign(f, kolumne?.fehler);
     }
     if (Object.keys(f).length) {
       Object.entries(f).forEach(([n, t]) => setFehler(n, t));
@@ -338,7 +339,7 @@ function zweiFaktor(el, { store, neuLaden }) {
             <div class="aktionen"><button class="btn" type="button" id="zf-laden">Codes herunterladen</button>
               <button class="btn btn-primaer" type="button" id="zf-fertig">Fertig</button></div>`;
           schritte.querySelector('#zf-laden').addEventListener('click', () => downloadBlob('ersatz-codes-campus-a-praemien.txt',
-            new Blob([`Ersatz-Codes für die Anerkennungsprämien (campus a / campus a college)\nJeder Code gilt einmal.\n\n${ersatzcodes.join('\n')}\n`], { type: 'text/plain' })));
+            new Blob([`Ersatz-Codes für die Anerkennungsprämien (campus a master / campus a college)\nJeder Code gilt einmal.\n\n${ersatzcodes.join('\n')}\n`], { type: 'text/plain' })));
           schritte.querySelector('#zf-fertig').addEventListener('click', neuLaden);
         } catch (e) {
           fehler.textContent = fehlerText(e);

@@ -120,7 +120,7 @@ function mail_bauen(array $t): array
         . '</td></tr>'
         // Fuß
         . '<tr><td class="m-leise m-linie" style="padding:18px 0 0;border-top:1px solid ' . LINIE . ';' . m_stil(12, LEISE, 'line-height:18px;') . '">'
-        . 'Automatische Nachricht der Anerkennungsprämien-App von campus a college und campus a. Bitte nicht direkt antworten.'
+        . 'Automatische Nachricht der Anerkennungsprämien-App von campus a college und campus a master. Bitte nicht direkt antworten.'
         . '</td></tr></table></td></tr></table></body></html>';
 
     // Textfassung
@@ -137,7 +137,7 @@ function mail_bauen(array $t): array
     if (!empty($t['summe'])) $text .= "Gesamt: {$t['summe']}\n";
     if (!empty($t['positionen'])) $text .= "\n";
     if (!empty($t['knopf'][1])) $text .= $t['knopf'][0] . ': ' . $t['knopf'][1] . "\n" . (isset($t['nachsatz']) ? $t['nachsatz'] . "\n" : '') . "\n";
-    $text .= "--\nAutomatische Nachricht der Anerkennungsprämien-App von campus a college und campus a.\n";
+    $text .= "--\nAutomatische Nachricht der Anerkennungsprämien-App von campus a college und campus a master.\n";
 
     return ['betreff' => $t['betreff'], 'html' => $seite, 'text' => $text];
 }
@@ -373,7 +373,7 @@ function mail_zugang(PDO $db, array $z, bool $neu = true): array
         'titel' => $neu ? 'Willkommen bei den Anerkennungsprämien!' : 'Neues Startpasswort',
         'absaetze' => array_values(array_filter([
             "Hallo {$z['vorname']},",
-            $neu ? 'dein Zugang zu den Anerkennungsprämien von campus a college und campus a ist bereit.' : 'für dein Konto wurde ein neues Startpasswort erstellt.',
+            $neu ? 'dein Zugang zu den Anerkennungsprämien von campus a college und campus a master ist bereit.' : 'für dein Konto wurde ein neues Startpasswort erstellt.',
             'Mit dem Knopf unten bist du direkt angemeldet und legst ein eigenes Passwort fest' . ($neu ? '. Danach trägst du Adresse, IBAN und den Link zu deinem Profil ein – '
                 . 'und eine kurze Tour zeigt dir, wie alles funktioniert.' : '.'),
             'Falls der Knopf nicht mehr gilt: Anmelden geht auch mit deiner E-Mail-Adresse und dem Startpasswort.',
@@ -431,7 +431,7 @@ function mail_einladung(PDO $db, string $link, int $tage, array $von, string $na
         'betreff' => 'Einladung zu den Anerkennungsprämien',
         'vorschau' => 'Mit diesem Link legst du dein Konto selbst an.',
         'titel' => 'Du bist eingeladen',
-        'absaetze' => ['Hallo,', anzeigename($von) . " lädt dich zu den Anerkennungsprämien von campus a college und campus a ein. Mit dem Knopf unten legst du dein Konto selbst an – das dauert eine Minute.",
+        'absaetze' => ['Hallo,', anzeigename($von) . " lädt dich zu den Anerkennungsprämien von campus a college und campus a master ein. Mit dem Knopf unten legst du dein Konto selbst an – das dauert eine Minute.",
             "Der Link gilt $bis."],
         'knopf' => ['Konto anlegen', $link],
         'nachsatz' => 'Oder diese Adresse im Browser öffnen:',

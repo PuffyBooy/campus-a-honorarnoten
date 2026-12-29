@@ -18,6 +18,9 @@ const ART_LABEL = {
 export const KATEGORIE_LABEL = {
   beitrag: 'Honorierter Beitrag',
   kolumne: 'Kolumne',
+  text: 'Text',
+  dreh: 'Social-Media-Dreh',
+  schnitt: 'Social-Media-Schnitt',
   ausserordentlich: 'Außerordentliche Anerkennungsprämie',
   redigieren: 'Redigieren',
 };
@@ -154,20 +157,22 @@ export function vollerName(note) {
   return `${note.vorname ?? ''} ${note.nachname ?? ''}`.trim();
 }
 
-/** Positionen für „2. Außerordentliche Anerkennungsprämien“ – Redigieren steht dort mit der Anzahl der Texte. */
+/** Positionen für „2. Außerordentliche Anerkennungsprämien“ – Redigieren steht dort mit der Anzahl der Texte, Drehs und Schnitte mit ihrer Art. */
 export function ausserordentlichePositionen(positionen) {
   return positionen
-    .filter((p) => p.kategorie === 'ausserordentlich' || p.kategorie === 'redigieren')
-    .map((p) => (p.kategorie === 'redigieren' ? { ...p, titel: redigierText(p), vereinbart_mit: p.vereinbart_mit || '–' } : p));
+    .filter((p) => ['ausserordentlich', 'redigieren', 'dreh', 'schnitt'].includes(p.kategorie))
+    .map((p) => (p.kategorie === 'ausserordentlich' ? p
+      : { ...p, titel: p.kategorie === 'redigieren' ? redigierText(p) : `${KATEGORIE_LABEL[p.kategorie]}: ${p.titel}`, vereinbart_mit: p.vereinbart_mit || '–' }));
 }
 
+const ABSCHNITTE = { beitrag: 'Honorierte Beiträge', kolumne: 'Kolumnen', text: 'Texte' };
+
 /**
- * Abschnitte vor den außerordentlichen Anerkennungsprämien (Word und PDF): Honorierte Beiträge und Kolumnen.
- * Ohne honorierte Beiträge bleibt es beim Abschnitt „Kolumnen“ – auch leer, wie auf allen früheren Abrechnungen.
+ * Abschnitte vor den außerordentlichen Anerkennungsprämien (Word und PDF): Honorierte Beiträge und Kolumnen, bei
+ * campus a master Texte. Gibt es nichts davon, bleibt ein leerer Abschnitt wie auf früheren Abrechnungen.
  */
-export function standardAbschnitte(positionen) {
-  const beitraege = { titel: 'Honorierte Beiträge', positionen: positionen.filter((p) => p.kategorie === 'beitrag') };
-  const kolumnen = { titel: 'Kolumnen', positionen: positionen.filter((p) => p.kategorie === 'kolumne') };
-  if (!beitraege.positionen.length) return [kolumnen];
-  return kolumnen.positionen.length ? [beitraege, kolumnen] : [beitraege];
+export function standardAbschnitte(positionen, medium = 'college') {
+  const alle = Object.entries(ABSCHNITTE).map(([k, titel]) => ({ titel, positionen: positionen.filter((p) => p.kategorie === k) }));
+  const da = alle.filter((a) => a.positionen.length);
+  return da.length ? da : [alle[medium === 'campus-a' ? 2 : 1]];
 }

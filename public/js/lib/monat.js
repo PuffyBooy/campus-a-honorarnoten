@@ -1,6 +1,7 @@
 // „Mein Monat“ in Spalten: Beiträge auf Honorierte Beiträge, Kolumnen und Andere verteilen und zählen,
 // außerdem der Vorschlag, was ein Artikel ist. Nur Logik, damit sie sich ohne Browser testen lässt.
 import { artText, KATEGORIE_LABEL } from './format.js';
+import { mediumOder } from './campus.js';
 
 export const ZIEL_BEITRAEGE = 4; // honorierte Beiträge pro Monat
 
@@ -10,17 +11,27 @@ export const kolumneVon = (nutzer) => ({ hat: null, name: '', takt: 'monat', anz
 /** Was in „Mein Monat“ noch zu fragen ist. Wer schon „keine Kolumne“ gesagt hat, schreibt honorierte Beiträge. */
 export const offeneFragen = (k) => ({ redakteur: k.redakteur === null && k.hat !== false, kolumne: k.hat === null });
 
+/** Social-Media-Dreh und -Schnitt (nur campus a master): kein Artikel auf der Webseite */
+export const istSocial = (kategorie) => ['dreh', 'schnitt'].includes(kategorie);
+
 /**
  * Honorierte Beiträge haben nur Redakteur:innen, Kolumnen nur, wer eine hat. „Kolumnen“ von früher zählen ohne
  * Kolumne zu den honorierten Beiträgen. Was in keine der beiden Spalten gehört, steht bei den anderen.
  */
 export const spalteVon = (kategorie, { redakteur = null, hat = null } = {}) => {
+  if (kategorie === 'text') return 'texte';
   if (kategorie === 'kolumne' && hat !== false) return 'kolumnen';
   return ['beitrag', 'kolumne'].includes(kategorie) && redakteur !== false ? 'beitraege' : 'andere';
 };
 
 /** Die übliche Art für einen Artikel dieser Person, wenn nichts anderes bekannt ist */
 export const standardKategorie = ({ redakteur, hat }) => (redakteur !== false ? 'beitrag' : hat ? 'kolumne' : 'ausserordentlich');
+
+/** Dasselbe je Medium: Honorierte Beiträge und Kolumnen gibt es bei campus a master nicht */
+export const standardFuer = (medium, kolumne) => (medium === 'campus-a' ? 'text' : standardKategorie(kolumne));
+
+/** Vor der Umstellung für campus a master als Kolumne oder honorierter Beitrag gesammelt: Der Satz passt noch nicht */
+export const vonFrueher = (p) => p.medium === 'campus-a' && ['beitrag', 'kolumne'].includes(p.kategorie);
 
 /** Bezeichnung der Art in der Spalte „Andere“ */
 export const andereArt = (p) => (p.kategorie === 'ausserordentlich' ? artText(p) || 'Sonstiges' : KATEGORIE_LABEL[p.kategorie]);
@@ -35,11 +46,13 @@ export const wocheVon = (iso) => Math.min(3, Math.floor((Number(iso.slice(8, 10)
 export function monatsSpalten({ liste, noten, nutzer, heute }) {
   const monat = heute.slice(0, 7);
   const k = kolumneVon(nutzer);
-  const spalten = { beitraege: [], kolumnen: [], andere: [] };
+  const spalten = { beitraege: [], kolumnen: [], andere: [], texte: [], andereMaster: [] };
   const eingereicht = noten.filter((n) => n.status !== 'abgelehnt').flatMap((n) => n.positionen
     .filter((p) => p.veroeffentlichung.startsWith(monat)).map((p) => ({ ...p, medium: n.medium, eingereicht: n.nummer })));
   for (const p of [...liste, ...eingereicht]) {
-    spalten[spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
+    // campus a master: Texte und Andere (auch Drehs und Schnitte), ohne Anzahl pro Monat
+    const master = p.kategorie === 'ausserordentlich' || istSocial(p.kategorie) ? 'andereMaster' : 'texte';
+    spalten[mediumOder(p.medium) === 'campus-a' ? master : spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
   }
   for (const s of Object.values(spalten)) s.sort((a, b) => a.veroeffentlichung.localeCompare(b.veroeffentlichung));
   return spalten;
@@ -112,6 +125,7 @@ const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
  * Kolumne im Titel. Liefert { kategorie, hinweis }; die Person bestätigt oder wählt etwas anderes.
  */
 export function artikelVorschlag(a, kolumne) {
+  if (a.medium === 'campus-a') return { kategorie: 'text', hinweis: '' };
   const getaggt = [a.schlagworte, a.kategorie, a.ressort].some((x) => String(x ?? '').split(',').some(istKolumnenWort));
   const standard = standardKategorie(kolumne);
   if (kolumne.hat === false) {

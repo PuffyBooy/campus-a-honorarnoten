@@ -48,9 +48,9 @@ test('Nummer der Prämienabrechnung', () => {
 test('Medien, Profil-Links und Artikel-Adressen', () => {
   const links = ['https://www.campus-a-college.at/profil/ae1054937a1ae033e117', 'campus-a-college.at/profil/AE1054937A1AE033E117/',
     'https://campus-a.at/profil/0eb9253511e3f774dab6', 'ae1054937a1ae033e117', 'abc', '', 'https://example.org/profil/abc',
-    'https://www.campus-a-college.at/profil/ae1054937a1ae033e117?x=1#a', 'www.campus-a.at/profil/0eb9253511e3f774dab6'];
+    'https://www.campus-a-college.at/profil/ae1054937a1ae033e117?x=1#a', 'www.campus-a.at/profil/0eb9253511e3f774dab6', 'https://campus-a-master.at/profil/0eb9253511e3f774dab6'];
   const artikel = ['https://www.campus-a-college.at/news/detail/das-packerl', 'https://campus-a.at/news/news-detail/x-y',
-    'https://campus-a.at/news/detail/x-y', 'http://www.campus-a-college.at/news/detail/x', 'https://www.campus-a-college.at/news/detail/A', ''];
+    'https://campus-a.at/news/detail/x-y', 'https://campus-a-master.at/news/news-detail/x-y', 'https://campus-aXmaster.at/news/news-detail/x-y', 'http://www.campus-a-college.at/news/detail/x', 'https://www.campus-a-college.at/news/detail/A', ''];
   vergleiche([
     ...links.flatMap((l) => [['profil_id_aus_link', profilIdAusLink, l, 'college'], ['profil_id_aus_link', profilIdAusLink, l, 'campus-a']]),
     ['profil_link', profilLink, 'ae1054937a1ae033e117', 'campus-a'],
@@ -79,7 +79,7 @@ test('Prämiensätze', () => {
   vergleiche([
     ...[{}, { kolumne: 16, ausserordentlich: null }, { college: { kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { kolumne: 25, ausserordentlich: 80 } },
       { college: { kolumne: 15, redigieren: 2.5 } }, { 'campus-a': { kolumne: -5 } }, { college: { kolumne: '15,5' } }, { college: { kolumne: 10.005 } },
-      { college: { kolumne: '12.50' } }, { college: { beitrag: 20, kolumne: 15 }, 'campus-a': { beitrag: '', kolumne: 25 } }, { college: { beitrag: -1 } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
+      { college: { kolumne: '12.50' } }, { college: { beitrag: 20, kolumne: 15 }, 'campus-a': { beitrag: '', kolumne: 25 } }, { college: { beitrag: -1 } }, { 'campus-a': { text: '' } }, { 'campus-a': { text: 'x' } }].map((x) => ['saetze_normalisieren', saetzeNormalisieren, x]),
   ]);
 });
 

@@ -140,6 +140,6 @@ function zahlungsavis_pdf(array $note, string $datum): string
     $pdf->text($r, $y + 8, eur(note_summe($note)), 11, true, 'rechts');
 
     $pdf->linie($l, 790, $r, 790);
-    $pdf->text($l, 804, 'Automatisch erstellt von der Anerkennungsprämien-App von campus a college und campus a.', 8);
+    $pdf->text($l, 804, 'Automatisch erstellt von der Anerkennungsprämien-App von campus a college und campus a master.', 8);
     return $pdf->ausgeben('Zahlungsavis ' . $note['nummer']);
 }

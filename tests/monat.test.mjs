@@ -7,7 +7,7 @@ import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
 import { auffaellig, gruppenHtml, gruppenStand, hinweise, pruefGruppen } from '../public/js/views/pruef-gruppen.js';
 import { STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
-import { standardAbschnitte } from '../public/js/lib/format.js';
+import { ausserordentlichePositionen, standardAbschnitte } from '../public/js/lib/format.js';
 
 const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
 const mitKolumne = (hat, mehr = {}) => ({ kolumne: { hat, name: '', takt: 'monat', anzahl: 4, ...mehr } });
@@ -16,13 +16,13 @@ const heute = '2026-12-16';
 test('Spalten: gesammelt und schon eingereicht, nur der laufende Monat zählt', () => {
   const liste = [p('beitrag', '2026-12-03'), p('beitrag', '2026-11-20'), p('kolumne', '2026-12-02'), p('redigieren', '2026-12-10', { anzahl: 3 })];
   const noten = [
-    { nummer: 'A-1', status: 'eingereicht', medium: 'campus-a', positionen: [p('beitrag', '2026-12-01'), p('beitrag', '2026-11-01')] },
+    { nummer: 'A-1', status: 'eingereicht', medium: 'college', positionen: [p('beitrag', '2026-12-01'), p('beitrag', '2026-11-01')] },
     { nummer: 'A-2', status: 'abgelehnt', medium: 'college', positionen: [p('beitrag', '2026-12-04')] },
   ];
   const s = monatsSpalten({ liste, noten, nutzer: mitKolumne(true), heute });
   assert.deepEqual(s.beitraege.map((x) => [x.veroeffentlichung, x.zaehlt, x.eingereicht]),
     [['2026-11-20', false, undefined], ['2026-12-01', true, 'A-1'], ['2026-12-03', true, undefined]]);
-  assert.equal(s.beitraege[1].medium, 'campus-a');
+  assert.equal(s.beitraege[1].medium, 'college');
   assert.deepEqual([s.kolumnen.length, s.andere.length], [1, 1]);
   // ohne Kolumne zählen frühere „Kolumnen“ zu den honorierten Beiträgen
   assert.deepEqual([monatsSpalten({ liste, noten: [], nutzer: mitKolumne(false), heute })].map((x) => [x.beitraege.length, x.kolumnen.length]), [[3, 0]]);
@@ -143,8 +143,8 @@ const UMBAU = `
 require 'server/lib/basis.php'; require 'server/lib/db.php';
 $k = json_decode(getenv('HONORARE_TEST_MYSQL') ?: 'null', true);
 $nutzer = "insert into nutzer (id, email, vorname, nachname, passwort, erstellt_am) values ('n', 'a@example.org', 'A', 'B', 'x', '2026-01-01')";
-$leistung = "insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, anzahl, zurueck_grund)
-  values ('p', 'n', 'kolumne', '', 'Ältere Kolumne', '2026-12-01', 1500, '2026-12-01', 2, 'Betrag prüfen')";
+$leistung = "insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, anzahl, zurueck_grund, artikel_url, medium)
+  values ('p', 'n', 'kolumne', '', 'Ältere Kolumne', '2026-12-01', 1500, '2026-12-01', 2, 'Betrag prüfen', 'https://campus-a.at/news/news-detail/x-y', 'campus-a')";
 if ($k) {
   $name = 'hn_umbau_' . getmypid();
   $db = new PDO("mysql:host={$k['host']};port=" . ($k['port'] ?? 3306) . ';charset=utf8mb4', $k['benutzer'], $k['passwort'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -160,11 +160,14 @@ if ($k) {
   $db->exec('pragma user_version = 27');
 }
 $db->exec($nutzer); $db->exec($leistung);
+$db->exec("insert into artikel_listen (schluessel, zeit, artikel) values ('campus-a:abc', 1, '[{\\"url\\":\\"https://campus-a.at/news/news-detail/x-y\\"}]')");
 $neu = oeffne_datenbank($ziel);
 $neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am) values ('b', 'n', 'beitrag', '', 'Neu', '2026-12-02', 1500, '2026-12-02')");
+$neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, medium) values ('f', 'n', 'text', '', 'Text', '2026-12-02', 6000, '2026-12-02', 'campus-a')");
 try { $neu->exec("update positionen set kategorie = 'quatsch' where id = 'b'"); $geprueft = false; } catch (PDOException) { $geprueft = true; }
 $r = ['leistungen' => zeilen($neu, 'select id, kategorie, titel, anzahl, zurueck_grund from positionen order by id'),
-  'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft];
+  'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft,
+  'url' => wert($neu, "select artikel_url from positionen where id = 'p'"), 'liste' => json_decode(wert($neu, 'select artikel from artikel_listen'), true)];
 $neu->exec("delete from nutzer"); $r['rest'] = (int) wert($neu, 'select count(*) from positionen');
 if ($k) $db->exec("drop database $name"); else unlink($ziel);
 echo json_encode($r);`;
@@ -173,9 +176,13 @@ test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt
   const r = JSON.parse(execFileSync(process.env.HONORARE_PHP || 'php', ['-r', UMBAU], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }));
   assert.deepEqual(r.leistungen, [
     { id: 'b', kategorie: 'beitrag', titel: 'Neu', anzahl: 0, zurueck_grund: '' },
+    { id: 'f', kategorie: 'text', titel: 'Text', anzahl: 0, zurueck_grund: '' },
     { id: 'p', kategorie: 'kolumne', titel: 'Ältere Kolumne', anzahl: 2, zurueck_grund: 'Betrag prüfen' },
   ]);
   assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
+  // campus-a.at heißt jetzt campus-a-master.at: gespeicherte Adressen ziehen mit
+  assert.equal(r.url, 'https://campus-a-master.at/news/news-detail/x-y');
+  assert.deepEqual(r.liste, [{ url: r.url }]);
   assert.ok(r.geprueft, 'unbekannte Kategorien lehnt die Datenbank ab');
   assert.equal(r.rest, 0, 'Leistungen verschwinden mit dem Konto');
 });
@@ -220,4 +227,43 @@ test('Prüfansicht der Redaktion: nach Art gruppiert, Hinweise nur wo nötig', (
   const html = gruppenHtml({ ...n, positionen: [pos('beitrag', '2026-12-01', { titel: '<b>', artikel_url: '' })] }, {}, STANDARD_SAETZE, true);
   assert.match(html, /&lt;b&gt;/);
   assert.doesNotMatch(html, /<b>/);
+});
+
+test('campus a master: Texte statt honorierter Beiträge und Kolumnen', () => {
+  const m = { medium: 'campus-a' };
+  const liste = [p('text', '2026-12-03', { ...m, betrag: 30 }), p('text', '2026-12-02', { ...m, betrag: 30 })];
+  const spalten = (profil, eintraege, mehr = {}) => {
+    const html = spaltenHtml({ liste: eintraege, noten: [], nutzer: { profil, rollen: ['autor'], ...mitKolumne(null), ...mehr }, heute, bearbeiteId: null, saetze: STANDARD_SAETZE });
+    return { html, arten: [...html.matchAll(/<h2 id="spalte-([\w-]+)"/g)].map((x) => x[1]).join(), titel: (html.match(/class="monat-medium-titel"/g) ?? []).length };
+  };
+  const nur = spalten({ campus_profil: '', campus_a_profil: 'abc' }, liste);
+  assert.deepEqual([nur.arten, nur.titel], ['texte,andere-master', 0], 'keine college-Spalten');
+  assert.doesNotMatch(nur.html, /kolumne-frage|von 4|Redigieren/);
+  assert.match(nur.html.replace(/\s+/g, ' '), /€ 30,00 pro Text/);
+  assert.match(nur.html.replace(/\s+/g, ' '), /Social-Media-Dreh \(€ 20,00\), Schnitt \(€ 30,00\)/);
+  assert.deepEqual([...nur.html.matchAll(/data-neu="(\w+)"/g)].map((x) => x[1]), ['text', 'ausserordentlich']);
+  // für beide Medien: untereinander, jedes mit Überschrift
+  const beide = spalten({ campus_profil: 'abc', campus_a_profil: 'abc' }, liste, { redakteur: true, ...mitKolumne(true) });
+  assert.deepEqual([beide.arten, beide.titel], ['beitraege,kolumnen,andere,texte,andere-master', 2]);
+  assert.equal(spalten({ campus_profil: 'abc', campus_a_profil: '' }, [], { redakteur: true, ...mitKolumne(false) }).arten, 'beitraege,andere');
+  // von früher als Kolumne gesammelt: steht bei den Texten, der Satz passt noch nicht
+  const alt = spalten({ campus_a_profil: 'abc' }, [p('kolumne', '2026-12-03', m)]);
+  assert.equal(alt.arten, 'texte,andere-master');
+  assert.equal(spalten({ campus_a_profil: 'abc' }, [p('ausserordentlich', '2026-12-03', { ...m, art: 'Video' })]).arten, 'texte,andere-master');
+  assert.match(alt.html, /Von früher/);
+  // nur campus a master, aber mit der Rolle Redigieren: das zählt zu campus a college
+  assert.equal(spalten({ campus_a_profil: 'abc' }, liste, { rollen: ['autor', 'redigieren'] }).arten, 'andere,texte,andere-master');
+});
+
+test('campus a master: Vorschlag, Abschnitt auf der Abrechnung, Gruppen der Redaktion', () => {
+  for (const kategorie of ['Fakten', 'Meinung', '']) {
+    assert.deepEqual(artikelVorschlag({ medium: 'campus-a', titel: 'X', kategorie, schlagworte: 'Kolumne' }, kolumneVon({})), { kategorie: 'text', hinweis: '' });
+  }
+  const positionen = [p('schnitt', '2026-12-05'), p('text', '2026-12-02'), p('dreh', '2026-12-04'), p('ausserordentlich', '2026-12-04', { art: 'Video' })];
+  assert.deepEqual(standardAbschnitte(positionen, 'campus-a').map((a) => a.titel), ['Texte']);
+  assert.deepEqual(standardAbschnitte([], 'campus-a').map((a) => a.titel), ['Texte']);
+  assert.deepEqual(pruefGruppen(positionen).map((g) => g.titel), ['Texte', 'Andere Beiträge']);
+  assert.deepEqual(ausserordentlichePositionen([p('dreh', '2026-12-04', { titel: 'Reel' })]).map((x) => [x.titel, x.vereinbart_mit]), [['Social-Media-Dreh: Reel', '–']]);
+  const drehs = spaltenHtml({ liste: [1, 2].map((i) => p('dreh', '2026-12-04', { medium: 'campus-a', titel: `R${i}` })), noten: [], nutzer: { profil: { campus_a_profil: 'abc' }, rollen: ['autor'] }, heute, bearbeiteId: null });
+  assert.match(drehs, /2 × Social-Media-Dreh/);
 });

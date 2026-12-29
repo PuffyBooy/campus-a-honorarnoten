@@ -185,7 +185,7 @@ function noteSchreiben(d, note) {
   d.absatz('Sehr geehrte Damen und Herren, für folgende Leistungen berechne ich wie vereinbart:', { vor: 14, nach: 8 });
 
   const ausserord = ausserordentlichePositionen(note.positionen);
-  const abschnitte = standardAbschnitte(note.positionen);
+  const abschnitte = standardAbschnitte(note.positionen, note.medium);
   abschnitte.forEach(({ titel, positionen }, i) => {
     d.absatz(`${i + 1}. ${titel}`, { fett: true, groesse: 11, vor: i ? 12 : 4, nach: 4 });
     d.tabelle(
@@ -259,7 +259,7 @@ export async function jahresuebersichtPdf(alle, jahr, person, PDFLib, heute = ne
   d.seitenDerNote = [];
   d.neueSeite();
   d.absatz(`Jahresübersicht ${jahr}`, { fett: true, groesse: 18, nach: 2 });
-  d.absatz('Anerkennungsprämien campus a und campus a college', { groesse: 11, nach: 10 });
+  d.absatz('Anerkennungsprämien campus a master und campus a college', { groesse: 11, nach: 10 });
   d.angaben(
     [['Name', name], ['Straße und Hausnummer', p.strasse ?? ''], ['PLZ und Ort', p.plz_ort ?? ''], ['Erstellt am', formatDatum(heute.toISOString())]],
     [], 'Person', '',

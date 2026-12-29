@@ -1,10 +1,11 @@
 // Standard-Honorarsätze pro Medium und Kategorie (vom Admin einstellbar).
 // null = kein Standardsatz, der Betrag wird individuell vereinbart.
-// Redigieren gibt es nur bei campus a college; der Satz gilt pro redigiertem Text.
+// Honorierte Beiträge, Kolumnen und Redigieren (Satz pro Text) gibt es nur bei campus a college,
+// bei campus a master stattdessen einen Satz pro Text, Social-Media-Dreh und Social-Media-Schnitt.
 import { MEDIUM_KEYS, mediumOder } from './campus.js';
 
-const KATEGORIEN = { college: ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['beitrag', 'kolumne', 'ausserordentlich'] };
-const STANDARD = { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 };
+export const KATEGORIEN = { college: ['beitrag', 'kolumne', 'ausserordentlich', 'redigieren'], 'campus-a': ['text', 'dreh', 'schnitt', 'ausserordentlich'] };
+const STANDARD = { beitrag: 15, kolumne: 15, text: 30, dreh: 20, schnitt: 30, ausserordentlich: null, redigieren: 2 };
 export const STANDARD_SAETZE = Object.fromEntries(MEDIUM_KEYS.map((m) =>
   [m, Object.fromEntries(KATEGORIEN[m].map((k) => [k, STANDARD[k]]))]));
 
@@ -19,9 +20,10 @@ function satzPruefen(roh) {
 }
 
 /**
- * Prüft und normalisiert die Sätze: { college: { beitrag, kolumne, ausserordentlich, redigieren }, 'campus-a': { … } }.
+ * Prüft und normalisiert die Sätze: { college: { beitrag, kolumne, ausserordentlich, redigieren }, 'campus-a': { text, dreh, schnitt, ausserordentlich } }.
  * Ältere Einstellungen ohne Medium ({ kolumne, ausserordentlich }) gelten für beide Medien.
  * Fehlt der Satz für honorierte Beiträge (Einstellungen von früher), gilt der für Kolumnen.
+ * Fehlt bei campus a master ein Satz ganz (Einstellungen von früher), gilt der Standard.
  * Ohne Satz fürs Redigieren gilt der Standard (2 € pro Text). Wirft bei ungültigen Werten.
  */
 export function saetzeNormalisieren(saetze = {}) {
@@ -29,7 +31,8 @@ export function saetzeNormalisieren(saetze = {}) {
   return Object.fromEntries(MEDIUM_KEYS.map((m) => {
     const quelle = (flach ? saetze : saetze?.[m]) ?? STANDARD_SAETZE[m];
     return [m, Object.fromEntries(KATEGORIEN[m].map((k) => {
-      const satz = satzPruefen(k === 'beitrag' && !Object.hasOwn(quelle, 'beitrag') ? quelle.kolumne : quelle[k]);
+      const neu = m === 'campus-a' && k !== 'ausserordentlich' && !Object.hasOwn(quelle, k);
+      const satz = satzPruefen(neu ? STANDARD[k] : k === 'beitrag' && !Object.hasOwn(quelle, 'beitrag') ? quelle.kolumne : quelle[k]);
       return [k, k === 'redigieren' && satz == null ? STANDARD.redigieren : satz];
     }))];
   }));
