@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, redigierenFehlt } from '../public/js/lib/monat.js';
+import { artikelVorschlag, fortschritt, gezaehltOffen, kolumneVon, istNeu, monatsSpalten, nachArt, nachStand, neueArtikel, redigierenFehlt } from '../public/js/lib/monat.js';
 import { spaltenHtml } from '../public/js/views/monat-spalten.js';
+import { KACHELN, kachelVon, zuletztVereinbart } from '../public/js/views/hinzufuegen.js';
 import { auffaellig, gruppenHtml, gruppenStand, hinweise, pruefGruppen } from '../public/js/views/pruef-gruppen.js';
-import { STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
+import { KATEGORIEN, STANDARD_SAETZE } from '../public/js/lib/honorarsaetze.js';
 import { ausserordentlichePositionen, standardAbschnitte } from '../public/js/lib/format.js';
 
 const p = (kategorie, veroeffentlichung, mehr = {}) => ({ id: `${kategorie}-${veroeffentlichung}`, kategorie, titel: 'X', veroeffentlichung, betrag: 15, ...mehr });
@@ -211,7 +212,7 @@ test('Prüfansicht der Redaktion: nach Art gruppiert, Hinweise nur wo nötig', (
   assert.deepEqual(texte(pos('beitrag', '2026-12-01'), { doppelt: { [link]: 'A-7' } }), [['fehler', 'schon in A-7']]);
   // Videos haben keinen Artikel; ein fehlender Nachweis ist nur eine Info
   assert.deepEqual(texte(pos('ausserordentlich', '2026-12-01', { art: 'Video', artikel_url: '' })), []);
-  assert.equal(auf(pos('ausserordentlich', '2026-12-01', { art: 'Autotest', artikel_url: '' })), true);
+  assert.equal(auf(pos('ausserordentlich', '2026-12-01', { art: 'Reportage', artikel_url: '' })), true);
   const red = pos('redigieren', '2026-12-01', { anzahl: 12, betrag: 24, artikel_url: '' });
   assert.deepEqual(texte(red), [['info', 'ohne Nachweis']]);
   assert.equal(auf(red), false);
@@ -268,4 +269,40 @@ test('campus a master: Vorschlag, Abschnitt auf der Abrechnung, Gruppen der Reda
   assert.deepEqual(ausserordentlichePositionen([p('dreh', '2026-12-04', { titel: 'Reel' })]).map((x) => [x.titel, x.vereinbart_mit]), [['Social-Media-Dreh: Reel', '–']]);
   const drehs = spaltenHtml({ liste: [1, 2].map((i) => p('dreh', '2026-12-04', { medium: 'campus-a', titel: `R${i}` })), noten: [], nutzer: { profil: { campus_a_profil: 'abc' }, rollen: ['autor'] }, heute, bearbeiteId: null });
   assert.match(drehs, /2 × Social-Media-Dreh/);
+});
+
+test('neue Artikel: nur die letzten 7 Tage, höchstens zwei je Spalte, ohne schon erfasste', () => {
+  const a = (titel, datum, mehr = {}) => ({ titel, datum, medium: 'college', ...mehr });
+  assert.equal(istNeu(a('X', '2026-12-23'), '2026-12-29'), true);
+  assert.equal(istNeu(a('X', '2026-12-22'), '2026-12-29'), false, 'derselbe Wochentag der Vorwoche');
+  assert.equal(istNeu(a('X', null), '2026-12-29'), false);
+  const neu = neueArtikel([
+    a('B1', '2026-12-24'), a('B2', '2026-12-28'), a('B3', '2026-12-26'), a('erfasst', '2026-12-28', { erfasst: true }), a('alt', '2026-12-10'),
+    a('K', '2026-12-27', { schlagworte: 'Kolumne' }), a('F', '2026-12-27', { medium: 'campus-a', kategorie: 'Fakten' }), a('U', '2026-12-26', { medium: 'campus-a' }), a('M', '2026-12-27', { medium: 'campus-a', kategorie: 'Meinung' }),
+  ], kolumneVon({ redakteur: true, kolumne: { hat: true } }), '2026-12-29');
+  assert.deepEqual(neu.beitraege.zeigen.map((x) => x.a.titel), ['B2', 'B3'], 'die neuesten zuerst');
+  assert.equal(neu.beitraege.mehr, 1);
+  assert.deepEqual([neu.kolumnen.zeigen[0].kategorie, neu.texte.zeigen[0].kategorie], ['kolumne', 'text']);
+  assert.equal(neu.meinung.zeigen[0].a.titel, 'M');
+  assert.deepEqual(neu.texte.zeigen.map((x) => Boolean(x.pruefen)), [false, true], 'nur Unklares mit Hinweis zum Prüfen');
+  // weder Redakteur:in noch Kolumne: steht bei den anderen
+  assert.deepEqual(Object.keys(neueArtikel([a('X', '2026-12-28')], kolumneVon({ redakteur: false, kolumne: { hat: false } }), '2026-12-29')), ['andere']);
+});
+
+test('Beitrag hinzufügen: Kachel zur Art, Vorschlag vom letzten Mal', () => {
+  assert.deepEqual([kachelVon('kolumne'), kachelVon('ausserordentlich', 'video'), kachelVon('ausserordentlich', 'Schnitt'), kachelVon('ausserordentlich', 'Autotest'), kachelVon('ausserordentlich', '')],
+    ['kolumne', 'video', 'videoschnitt', 'anderes', 'anderes']);
+  assert.equal(kachelVon('ausserordentlich', 'Video', 'campus-a'), 'anderes', 'campus a master hat kein Video, nur Social-Media-Dreh');
+  assert.deepEqual(Object.keys(KACHELN).filter((k) => KACHELN[k].medium !== 'campus-a'), ['beitrag', 'kolumne', 'video', 'videoschnitt', 'redigieren', 'anderes']);
+  assert.deepEqual(Object.keys(KACHELN).filter((k) => KACHELN[k].medium !== 'college'), ['text', 'meinung', 'dreh', 'schnitt', 'anderes']);
+  const video = (datum, betrag, mit) => p('ausserordentlich', datum, { art: 'Video', betrag, vereinbart_mit: mit });
+  const z = zuletztVereinbart([video('2026-12-01', 40, 'Rita')], [
+    { status: 'bezahlt', positionen: [video('2026-11-01', 30, 'Karl')] }, { status: 'abgelehnt', positionen: [video('2026-12-20', 99, 'Falsch')] }]);
+  assert.deepEqual([z.betrag('video'), z.mit, z.betrag('videoschnitt'), z.betrag('anderes')], [40, 'Rita', null, null]);
+});
+
+test('Beitrag hinzufügen: für jede Kategorie gibt es eine Kachel beim richtigen Medium', () => {
+  for (const [medium, kategorien] of Object.entries(KATEGORIEN)) {
+    for (const k of kategorien) assert.ok(Object.values(KACHELN).some((x) => x.kategorie === k && (!x.medium || x.medium === medium)), `${medium}: ${k}`);
+  }
 });

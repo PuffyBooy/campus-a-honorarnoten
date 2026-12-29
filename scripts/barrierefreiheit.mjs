@@ -117,6 +117,20 @@ const cookieWahl = () => {
   localStorage.setItem('campus-a-honorare:cookie-wahl', JSON.stringify({ version: 1, komfort: false, am: new Date().toISOString() }));
 };
 
+/**
+ * Seite über die Adresse wechseln. Bis der Server antwortet, steht noch die vorige Seite da: Ihre Überschrift markieren
+ * und auf eine neue warten, sonst wird auf einem langsamen Rechner die alte oder die halb gezeichnete Seite geprüft.
+ */
+async function wechseln(seite, p) {
+  const andere = await seite.evaluate((ziel) => {
+    if (!location.protocol.startsWith('http') || location.hash === ziel) return false;
+    document.querySelectorAll('main h1').forEach((h) => { h.dataset.alt = ''; });
+    return true;
+  }, `#/${p}`);
+  await seite.goto(`${BASIS}#/${p}`);
+  if (andere) await seite.waitForFunction(() => document.querySelector('main h1:not([data-alt])'), null, { timeout: 10000 }).catch(() => {});
+}
+
 async function pruefen(seite, name) {
   await seite.waitForTimeout(400);
   await seite.waitForFunction(() => !document.querySelector('.laden'), null, { timeout: 5000 }).catch(() => {});
@@ -145,7 +159,7 @@ try {
     const seite = await ctx.newPage();
     await seite.addInitScript(cookieWahl);
     for (const p of OHNE_ANMELDUNG) {
-      await seite.goto(`${BASIS}#/${p}`);
+      await wechseln(seite, p);
       await pruefen(seite, `${schema}: /${p || 'anmelden'}`);
     }
     await ctx.close();
@@ -163,8 +177,16 @@ try {
       await s.waitForFunction(() => document.querySelector('.kopf .nav-user') && document.querySelector('main h1')
         && !document.querySelector('#a-email, .laden'), null, { timeout: 15000 });
       for (const p of seiten) {
-        await s.goto(`${BASIS}#/${p}`);
+        await wechseln(s, p);
         await pruefen(s, `${schema}: ${email} /${p}`);
+        // Fenster „Beitrag hinzufügen“: Auswahl und Formular
+        if (p === 'leistungen' && await s.locator('#hinzu-knopf').count()) {
+          await s.click('#hinzu-knopf');
+          await pruefen(s, `${schema}: ${email} Fenster Auswahl`);
+          await s.click('[data-ohne-artikel=video]');
+          await pruefen(s, `${schema}: ${email} Fenster Formular`);
+          await s.click('#hinzu-formular #l-abbrechen');
+        }
       }
       await ctx2.close();
     }

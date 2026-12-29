@@ -123,7 +123,8 @@ export function redigierenFehlt({ redigiert, medien, auswahl, liste, noten, geza
 function masterVorschlag(a) {
   const worte = [a.kategorie, a.schlagworte].flatMap((x) => String(x ?? '').toLowerCase().split(',')).map((w) => w.trim());
   if (worte.includes('meinung')) return { kategorie: 'meinung', hinweis: '„Meinung“ erkannt' };
-  return { kategorie: 'text', hinweis: worte.includes('fakten') ? '„Fakten“ erkannt' : 'Weder „Fakten“ noch „Meinung“ erkannt. Bitte prüfen' };
+  if (worte.includes('fakten')) return { kategorie: 'text', hinweis: '„Fakten“ erkannt' };
+  return { kategorie: 'text', hinweis: 'Weder „Fakten“ noch „Meinung“ erkannt. Bitte prüfen', unsicher: true };
 }
 
 const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
@@ -145,4 +146,23 @@ export function artikelVorschlag(a, kolumne) {
     return { kategorie: 'kolumne', hinweis: 'Kein Tag, aber der Titel passt zu deiner Kolumne. Bitte prüfen' };
   }
   return { kategorie: standard, hinweis: kolumne.hat ? `Kein Tag „Kolumne“${standard === 'kolumne' ? '. Bitte prüfen' : ''}` : '' };
+}
+
+const TAG = 86400000;
+export const NEU_TAGE = 7;    // so lange gilt ein Artikel als neu: meist erscheint pro Woche ein Beitrag und eine Kolumne
+const NEU_JE_SPALTE = 2;      // mehr neue Artikel stehen nur im Fenster „Beitrag hinzufügen“
+
+/** In den letzten 7 Tagen erschienen (ein Artikel vom selben Wochentag der Vorwoche zählt nicht mehr) */
+export const istNeu = (a, heute) => Boolean(a.datum) && (Date.parse(heute) - Date.parse(a.datum)) / TAG < NEU_TAGE;
+
+/** Neue, noch nicht erfasste Artikel je Spalte: { beitraege: { zeigen: [{ a, kategorie }], mehr } … }, die neuesten zuerst */
+export function neueArtikel(artikel, kolumne, heute) {
+  const spalten = {};
+  for (const a of artikel.filter((x) => !x.erfasst && istNeu(x, heute)).sort((x, y) => y.datum.localeCompare(x.datum))) {
+    const { kategorie, unsicher, hinweis } = artikelVorschlag(a, kolumne);
+    const s = (spalten[spalteVon(kategorie, kolumne)] ??= { zeigen: [], mehr: 0 });
+    if (s.zeigen.length < NEU_JE_SPALTE) s.zeigen.push({ a, kategorie, pruefen: unsicher ? hinweis : '' });
+    else s.mehr++;
+  }
+  return spalten;
 }

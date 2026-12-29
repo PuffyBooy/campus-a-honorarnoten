@@ -68,11 +68,14 @@ Lokal ausprobieren: `npm run dev` → http://127.0.0.1:3000 (braucht PHP 8.1+), 
    **campus a master** kennt *Faktentexte* (Standard 30 €), *Meinungstexte* (15 €), *Social-Media-Drehs* (20 €) und *Social-Media-Schnitte* (30 €), ohne fixe Anzahl.
    Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Wer für beide schreibt, sieht die Spalten untereinander.
    **Drei Spalten (campus a college):** Honorierte Beiträge (nur Redakteur:innen, 4 im Monat), Kolumnen (nur, wer eine hat: Anzahl im Monat oder 1 pro
-   Woche) und andere Beiträge (Videos, Redigieren, unregelmäßige Kolumnen wie ein Autotest …, ab zwei gleichen nach Kategorie gebündelt) mit Zähler. Gezählt wird, was im
+   Woche) und andere Beiträge (Videos, Redigieren, unregelmäßige Kolumnen …, ab zwei gleichen nach Kategorie gebündelt) mit Zähler. Gezählt wird, was im
    laufenden Monat erschienen ist: Eingereichtes und Gesammeltes. Redigieren laut Zähler, das noch nicht hinzugefügt ist, steht gestrichelt dabei. „Zur alten Ansicht“ zeigt die frühere Liste; die Wahl
    bleibt am Konto gespeichert. Ob jemand Redakteur:in ist und eine Kolumne hat, steht im Profil. Fehlt beim Einreichen das
    Redigieren, fragt die App bei allen mit Redigier-Rolle vorher nach.
-   **Artikel übernehmen:** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
+   **Beitrag hinzufügen:** Neue Artikel der letzten 7 Tage stehen gestrichelt in der passenden Spalte, höchstens zwei je
+   Spalte, und sind mit „Hinzufügen“ gespeichert. Alles andere geht über das Fenster „Beitrag hinzufügen“: Artikel anhaken
+   (auch ältere) oder die Art antippen (Redigieren nur mit der Rolle, bei campus a master Social-Media-Dreh statt Video). Wer für beide schreibt, schaltet zwischen campus a college und campus a master um. Betrag und Person vom letzten Mal sind vorgeschlagen.
+   **Artikel übernehmen (alte Ansicht):** Unter „Mein Monat“ stehen **alle eigenen Artikel** von
    campus-a-college.at und campus-a-master.at (je nach hinterlegten Profil-Links) mit Medium, Datum, Ressort
    und Kategorie (z. B. „Meinung“). Aus dem Schlagwort „Kolumne“ unter dem Text (oder dem Namen der eigenen
    Kolumne im Titel) schlägt die App die Art vor: „Passt“ speichert den Artikel gleich zum Prämiensatz und

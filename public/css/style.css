@@ -1275,3 +1275,61 @@ body.tour-an .inhalt { padding-bottom: 240px; }
   .artikel-knoepfe { justify-content: flex-start; }
 }
 fieldset > .hinweis + .kategorie { margin-top: .6rem; }
+
+/* ---- Beitrag hinzufügen: Fenster, Kacheln für die Art, neue Artikel in den Spalten ---- */
+.art-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: .5rem; margin: 0 0 1.1rem; padding: 0; border: 0; }
+.art-kacheln legend { padding: 0; margin-bottom: .4rem; font-weight: 600; }
+.art-kachel {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; min-height: 78px; margin: 0; padding: .6rem .3rem;
+  border: 1.5px solid var(--rand); border-radius: 12px; background: var(--flaeche); color: var(--text); font: inherit; font-size: .88rem; font-weight: 600;
+  line-height: 1.2; text-align: center; cursor: pointer;
+}
+.art-kachel svg { width: 26px; height: 26px; fill: none; stroke: var(--text-leise); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.art-kachel input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.art-kachel:hover { border-color: var(--marke); }
+.art-kachel:has(input:checked) { border-color: var(--marke); background: var(--marke-hell); color: var(--marke-dunkel); box-shadow: inset 0 0 0 1px var(--marke); }
+.art-kachel:has(input:checked) svg, .art-kachel:hover svg { stroke: var(--marke); }
+.art-kachel:has(input:focus-visible) { outline: 3px solid var(--marke); outline-offset: 2px; }
+.medium-wahl { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.medium-wahl legend { padding: 0; margin-bottom: .4rem; font-weight: 600; }
+.medium-wahl .radio { flex: 1 1 10rem; border-radius: 12px; }
+
+.hinzu { width: min(640px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: auto; }
+.hinzu-kopf { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .6rem; padding: .8rem 1.25rem; background: var(--marke-hell); color: var(--marke-dunkel); }
+.hinzu-kopf h2 { flex: 1; margin: 0; font-size: 1.25rem; outline: none; }
+.hinzu-rund { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 1.15rem; cursor: pointer; }
+.hinzu-rund:hover { background: var(--flaeche); }
+.hinzu-inhalt { padding: 1.1rem 1.25rem 1.25rem; }
+.hinzu-inhalt h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.hinzu-inhalt #artikel-inhalt { margin-bottom: 1.25rem; }
+.hinzu-inhalt .feld input { min-height: 46px; border-radius: 10px; }
+.hinzu #l-form > .aktionen { flex-direction: row-reverse; justify-content: flex-start; }
+.hinzu .aktionen { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem -1.25rem; padding: .8rem 1.25rem; flex-wrap: nowrap; background: var(--flaeche); border-top: 1px solid var(--rand); }
+.hinzu-medien { display: flex; gap: .25rem; margin-bottom: 1.1rem; padding: .25rem; border-radius: 12px; background: var(--flaeche-tief); }
+.hinzu-medien button { flex: 1; min-height: 44px; padding: .3rem .5rem; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.hinzu-medien button[aria-pressed="true"] { background: var(--flaeche); color: var(--marke-dunkel); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.hinzu-medien span { margin-left: .4rem; }
+.hinzu-medien span:empty { display: none; }
+.hinzu-liste { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .5rem; }
+.hinzu-artikel { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: .3rem .75rem; align-items: center; padding: .65rem .8rem; border-radius: 12px; background: var(--flaeche-leise); }
+.hinzu-artikel.an { background: var(--spalte-hell); }
+.hinzu-artikel input { width: 20px; height: 20px; margin: 0; accent-color: var(--marke); }
+.hinzu-pruefen { display: block; }
+.hinzu-text label { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.hinzu-artikel .klein { color: inherit; }
+.hinzu-artikel select { width: auto; min-height: 40px; padding-block: .25rem; border-radius: 99px; font-size: .88rem; font-weight: 600; color: var(--spalte-text); }
+.hinzu-betrag { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hinzu-suche { margin: .5rem 0; }
+.hinzu-alte > summary { min-height: 40px; }
+@media (max-width: 599px) {
+  .hinzu-artikel { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .hinzu-artikel select { grid-column: 2; justify-self: start; }
+  .hinzu-text { grid-column: 2 / -1; }
+  .hinzu .aktionen .btn-primaer { flex: 1 1 auto; }
+  .art-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .art-kachel { font-size: .82rem; }
+}
+.gefunden-titel { margin: .75rem 0 0; font-size: .85rem; font-weight: 600; color: var(--spalte-text); }
+.gefunden-mehr { margin: .4rem 0 0; }
+.kachel-gefunden { margin-top: .4rem; background: none; border: 1.5px dashed var(--spalte); }
+.kachel-gefunden .kachel-aktionen { align-items: center; margin-top: .3rem; }

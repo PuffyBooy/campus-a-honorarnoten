@@ -51,6 +51,7 @@ function spalte({ art, titel, untertitel = '', eintraege, stand, knopf, kategori
     <p class="spalte-stand">${esc(stand.text)}</p>`
     : `<p class="spalte-zahl spalte-zahl-frei"><strong>${diesenMonat(eintraege)}</strong> diesen Monat</p>`}
     <ul class="kacheln">${nach.offen.map((p) => kachel(p, opt)).join('')}</ul>
+    <div data-gefunden="${art}"></div>
     <button type="button" class="kachel-neu" data-neu="${kategorie}" data-neu-medium="${opt.medium}">＋ ${knopf}</button>
     ${fuss(art, nach, opt)}
   </section>`;
@@ -109,11 +110,12 @@ function andereSpalte(eintraege, optionen) {
   }).join('');
   return `<section class="karte monat-spalte spalte-andere" aria-labelledby="spalte-${art}">
     <h2 id="spalte-${art}">Andere Beiträge</h2>
-    <p class="klein spalte-unter">${master ? opt.untertitel : `Videos, Interviews, ${opt.redigiert ? 'Autotests, Redigieren' : 'Autotests'} …`}</p>
+    <p class="klein spalte-unter">${master ? opt.untertitel : `Videos, Schnitt${opt.redigiert ? ', Redigieren' : ''} …`}</p>
     <p class="spalte-zahl"><strong>${diesenMonat(eintraege)}</strong> diesen Monat</p>
     <p class="spalte-stand">Ohne fixe Anzahl${master ? '.' : ', wie mit der Redaktion vereinbart.'}</p>
     <div class="kacheln">${gruppen}</div>
     <div ${master ? '' : 'data-gezaehlt="kachel"'}>${gezaehlt.kachel}</div>
+    ${master ? '' : '<div data-gefunden="andere"></div>'}
     <button type="button" class="kachel-neu" data-neu="${opt.nurRedigieren ? 'redigieren' : 'ausserordentlich'}" data-neu-medium="${opt.medium}">＋ ${opt.nurRedigieren ? 'Redigieren' : 'Anderen Beitrag'} hinzufügen</button>
     ${fuss(art, nach, opt)}
     <div ${master ? '' : 'data-gezaehlt="summe"'}>${gezaehlt.summe}</div>
@@ -168,7 +170,7 @@ function masterTeil(s, opt, saetze) {
     [mini('texte', 'Fakten', diesenMonat(s.texte)), mini('meinung', 'Meinung', diesenMonat(s.meinung)), mini('andere', 'Andere', diesenMonat(s.andereMaster))],
     [spalte({ art: 'texte', titel: 'Faktentexte', untertitel: proText('text'), eintraege: s.texte, stand: null, knopf: 'Faktentext hinzufügen', kategorie: 'text', opt }),
       spalte({ art: 'meinung', titel: 'Meinungstexte', untertitel: proText('meinung'), eintraege: s.meinung, stand: null, knopf: 'Meinungstext hinzufügen', kategorie: 'meinung', opt }),
-      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')}, Interviews …` })],
+      andereSpalte(s.andereMaster, { ...opt, untertitel: `Social-Media-${proStueck('dreh', 'Dreh')}, ${proStueck('schnitt', 'Schnitt')} …` })],
   ];
 }
 
