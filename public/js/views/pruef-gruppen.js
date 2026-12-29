@@ -1,5 +1,5 @@
 // Prüfansicht der Redaktion: die Beiträge einer Abrechnung nach Art gruppiert (Honorierte Beiträge, Kolumnen, Andere;
-// bei campus a master Faktentexte und Meinungstexte),
+// bei campus a master Texte),
 // jede Gruppe mit Summe und Prüfstand. Hinweise stehen nur da, wo etwas fehlt oder nicht passt.
 import { KATEGORIE_LABEL, artText, esc, formatDatum, formatEuro, summe } from '../lib/format.js';
 import { hatArtikel, titelLink } from '../lib/campus.js';
@@ -7,7 +7,7 @@ import { nachweiseHtml } from '../lib/nachweise.js';
 import { standardBetrag, weichtAb } from '../lib/honorarsaetze.js';
 import { nachArt, spalteVon } from '../lib/monat.js';
 
-const TITEL = { beitraege: 'Honorierte Beiträge', kolumnen: 'Kolumnen', fakten: 'Faktentexte', meinung: 'Meinungstexte', andere: 'Andere Beiträge' };
+const TITEL = { beitraege: 'Honorierte Beiträge', kolumnen: 'Kolumnen', texte: 'Texte', andere: 'Andere Beiträge' };
 
 /** Videos stehen nicht als Artikel auf der Website, dort fehlt also kein Link */
 const istVideo = (p) => p.kategorie === 'ausserordentlich' && /video/i.test(artText(p));

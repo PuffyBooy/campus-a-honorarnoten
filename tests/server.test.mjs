@@ -270,7 +270,7 @@ test('Abgelehnte Note überarbeiten', async () => {
     vorname: 'Bert', nachname: 'Beispiel', email: 'bert@example.org', strasse: 'Weg 2', plz_ort: '8010 Graz',
     kontoinhaber: 'Bert Beispiel', iban: 'DE89370400440532013000', campus_a_profil: `https://campus-a.at/profil/${CAMPUS_A_PROFIL}`,
   });
-  await k.bert.ok('leistungSpeichern', { kategorie: 'faktentext', titel: 'Graz', veroeffentlichung: '2026-09-02', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Graz', veroeffentlichung: '2026-09-02', betrag: 15 });
   const note = await k.bert.ok('abrechnungAbschicken', (await k.bert.ok('meineLeistungen')).map((p) => p.id));
   assert.equal((await k.bert.ok('meineLeistungen')).length, 0);
   await k.rita.ok('ablehnen', note.id, 'Nicht erschienen');
@@ -291,7 +291,7 @@ test('Abgelehnte Note überarbeiten', async () => {
 });
 
 test('Abgeschickte Note zurückziehen, solange sie nicht angenommen ist', async () => {
-  await k.bert.ok('leistungSpeichern', { kategorie: 'faktentext', titel: 'Leoben', veroeffentlichung: '2026-09-05', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Leoben', veroeffentlichung: '2026-09-05', betrag: 15 });
   const ids = (await k.bert.ok('meineLeistungen')).map((p) => p.id);
   const note = await k.bert.ok('abrechnungAbschicken', ids);
   assert.equal((await k.rita.aufruf('abrechnungZurueckziehen', note.id)).status, 403);
@@ -309,7 +309,7 @@ test('Abgeschickte Note zurückziehen, solange sie nicht angenommen ist', async 
 });
 
 test('Redaktion: Haken „geprüft“ pro Leistung', async () => {
-  await k.bert.ok('leistungSpeichern', { kategorie: 'faktentext', titel: 'Bruck', veroeffentlichung: '2026-09-06', betrag: 15 });
+  await k.bert.ok('leistungSpeichern', { kategorie: 'text', titel: 'Bruck', veroeffentlichung: '2026-09-06', betrag: 15 });
   const note = await k.bert.ok('abrechnungAbschicken', (await k.bert.ok('meineLeistungen')).map((p) => p.id));
   const pid = note.positionen[0].id;
   assert.equal(note.positionen[0].geprueft_am, null);
@@ -676,19 +676,19 @@ test('Admin: E-Mail-Adresse ändern, alte und neue Adresse bekommen eine Info', 
 test('Prämiensätze: Admin legt fest, alle sehen sie, ungültige Werte abgelehnt', async () => {
   const basisDaten = { empfaenger: { name: 'campus a Medien GmbH' }, datenschutzKontakt: '' };
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { faktentext: 60, meinungstext: 30, ausserordentlich: null },
+    college: { beitrag: 15, kolumne: 15, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, ausserordentlich: null },
   }, 'Standardsätze ab Werk, für beide Medien (Redigieren nur campus a college)');
   assert.equal((await k.rita.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { college: { kolumne: 20 } } })).status, 403);
-  assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { faktentext: -5 } } })).fehler, /Prämiensätze/);
+  assert.match((await k.admin.aufruf('einstellungenSpeichern', { ...basisDaten, honorarsaetze: { 'campus-a': { text: -5 } } })).fehler, /Prämiensätze/);
   await k.admin.ok('einstellungenSpeichern', {
-    ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { faktentext: 65, meinungstext: '', ausserordentlich: 80 } },
+    ...basisDaten, honorarsaetze: { college: { beitrag: 16, kolumne: 17.5, ausserordentlich: '' }, 'campus-a': { text: 35, ausserordentlich: 80 } },
   });
   assert.deepEqual((await k.anna.ok('einstellungen')).honorarsaetze, {
-    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { faktentext: 65, meinungstext: null, ausserordentlich: 80 },
+    college: { beitrag: 16, kolumne: 17.5, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 35, ausserordentlich: 80 },
   });
   // ältere Einstellungen ohne Medium gelten für beide
   php.sql("update einstellungen set wert = ? where schluessel = 'honorarsaetze'", [JSON.stringify({ kolumne: 16, ausserordentlich: null })]);
-  assert.equal((await k.anna.ok('einstellungen')).honorarsaetze['campus-a'].faktentext, 60, 'von früher ohne Faktentexte: Standard');
+  assert.equal((await k.anna.ok('einstellungen')).honorarsaetze['campus-a'].text, 30, 'von früher ohne Satz für Texte: Standard');
 });
 
 test('Art der Kolumne (freier Text): Speichern, bleibt beim Abschicken erhalten', async () => {
@@ -828,7 +828,7 @@ test('campus a und campus a college: Artikel beider Seiten, getrennte Prämienab
   const url = artikel[0].url;
   assert.equal(url, 'https://campus-a-master.at/news/news-detail/das-geschaeft-mit-universitaets-rankings');
 
-  const basis = { kategorie: 'faktentext', titel: 'Rankings', veroeffentlichung: '2026-09-11', betrag: 15 };
+  const basis = { kategorie: 'text', titel: 'Rankings', veroeffentlichung: '2026-09-11', betrag: 15 };
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'college', kategorie: 'beitrag', artikel_url: url })).fehler, /campus-a-college\.at/, 'Artikel passt nicht zum Medium');
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'zeitung' })).fehler, /campus a college oder campus a master/);
   // eine alte Adresse (campus-a.at) wird auf die neue umgeschrieben und gilt als derselbe Artikel
@@ -837,7 +837,7 @@ test('campus a und campus a college: Artikel beider Seiten, getrennte Prämienab
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, medium: 'campus-a', artikel_url: url })).fehler, /schon/);
   // nur Medien mit Profil-Link: ohne Link zu campus-a-college.at keine Leistung dafür
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Schulbeitrag', medium: 'college', kategorie: 'beitrag' })).fehler, /kein Profil-Link/);
-  await b.ok('leistungSpeichern', { ...basis, kategorie: 'meinungstext', titel: 'Ohne Medium' });
+  await b.ok('leistungSpeichern', { ...basis, titel: 'Ohne Medium' });
   // jedes Medium hat eigene Arten
   assert.match((await b.aufruf('leistungSpeichern', { ...basis, titel: 'Y', medium: 'campus-a', kategorie: 'kolumne' })).fehler, /nur bei campus a college/);
   const ohne = (await b.ok('meineLeistungen')).find((p) => p.titel === 'Ohne Medium');
@@ -1037,7 +1037,7 @@ test('Redigieren mitzählen: Knopf, Chrome-Erweiterung mit Schlüssel, Übersich
   assert.deepEqual([rudiP(v).offen, rudiP(v).offen_betrag, rudiP(v).anzahl], [1, v.satz, 4]);
   assert.equal(k.rita.sql.letzte, abfragen, 'gleich viele Abfragen mit mehr Abrechnungen (nicht pro Person)');
   // eine Abrechnung ohne Redigieren setzt nichts zurück
-  const knote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'faktentext', titel: 'Kolumne', veroeffentlichung: '2026-10-01', betrag: 15 })]);
+  const knote = await rudi.ok('abrechnungAbschicken', [await rudi.ok('leistungSpeichern', { kategorie: 'text', titel: 'Kolumne', veroeffentlichung: '2026-10-01', betrag: 15 })]);
   assert.equal(rudiP(await k.rita.ok('redigierUebersicht')).offen, 1);
   await k.rita.ok('ablehnen', knote.id, 'Nur zum Testen');
   // zurückgegeben: zählt nicht als abgerechnet, alles wieder offen
@@ -1143,7 +1143,7 @@ test('Redigieren: Nachweis (PDF, Word …) anhängen, Redaktion sieht ihn, nur b
   await nina.ok('nachweisLoeschen', zurueck.nachweise[1].id);
   assert.equal((await k.rita.ok('note', note.id)).positionen[0].nachweise.length, 2);
   // Kategorie gewechselt oder gelöscht: Nachweise weg
-  await nina.ok('leistungSpeichern', { id: zurueck.id, kategorie: 'faktentext', titel: 'Doch Kolumne', veroeffentlichung: '2026-10-01', betrag: 15, medium: 'campus-a' });
+  await nina.ok('leistungSpeichern', { id: zurueck.id, kategorie: 'text', titel: 'Doch Kolumne', veroeffentlichung: '2026-10-01', betrag: 15, medium: 'campus-a' });
   assert.equal(php.sql('select count(*) n from nachweise where position_id = ?', [zurueck.id]).zeilen[0].n, 0);
   await k.admin.ok('noteLoeschen', note.id);
   assert.equal(php.sql('select count(*) n from nachweise where id = ?', [d.id]).zeilen[0].n, 0, 'mit der Abrechnung gelöscht');

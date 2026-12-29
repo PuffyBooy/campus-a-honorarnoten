@@ -48,8 +48,8 @@ trait HonorareLeistungen
         if ($kat === 'ausserordentlich') pruefe(!leer($p['art']), 'Bitte die Art der Anerkennungsprämie angeben.');
         pruefe(ist_medium($p['medium']), 'Bitte wählen, ob für campus a college oder campus a master.');
         pruefe($istRedigieren || in_array($kat, SATZ_KATEGORIEN[$p['medium']], true), $p['medium'] === 'campus-a'
-            ? 'Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Bitte Faktentext oder Meinungstext wählen.'
-            : 'Faktentexte und Meinungstexte gibt es nur bei campus a master. Bitte eine andere Art wählen.');
+            ? 'Honorierte Beiträge und Kolumnen gibt es nur bei campus a college. Bitte „Text“ wählen.'
+            : 'Die Art „Text“ gibt es nur bei campus a master. Bitte eine andere Art wählen.');
         // nur Medien mit Profil-Link (Redigieren: Rolle vom Admin, immer campus a college); eine ältere Leistung darf ihr Medium behalten
         $id = isset($d['id']) && $d['id'] !== '' && $d['id'] !== null ? s($d['id']) : null;
         $bisher = $id ? wert($db, 'select medium from positionen where id = ? and autor_id = ?', [$id, $n['id']]) : false;

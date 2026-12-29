@@ -11,15 +11,12 @@ export const kolumneVon = (nutzer) => ({ hat: null, name: '', takt: 'monat', anz
 /** Was in „Mein Monat“ noch zu fragen ist. Wer schon „keine Kolumne“ gesagt hat, schreibt honorierte Beiträge. */
 export const offeneFragen = (k) => ({ redakteur: k.redakteur === null && k.hat !== false, kolumne: k.hat === null });
 
-// campus a master: dort gibt es für jeden Text Geld, ohne Anzahl pro Monat
-const MASTER_SPALTE = { faktentext: 'fakten', meinungstext: 'meinung' };
-
 /**
  * Honorierte Beiträge haben nur Redakteur:innen, Kolumnen nur, wer eine hat. „Kolumnen“ von früher zählen ohne
  * Kolumne zu den honorierten Beiträgen. Was in keine der beiden Spalten gehört, steht bei den anderen.
  */
 export const spalteVon = (kategorie, { redakteur = null, hat = null } = {}) => {
-  if (MASTER_SPALTE[kategorie]) return MASTER_SPALTE[kategorie];
+  if (kategorie === 'text') return 'texte';
   if (kategorie === 'kolumne' && hat !== false) return 'kolumnen';
   return ['beitrag', 'kolumne'].includes(kategorie) && redakteur !== false ? 'beitraege' : 'andere';
 };
@@ -28,10 +25,10 @@ export const spalteVon = (kategorie, { redakteur = null, hat = null } = {}) => {
 export const standardKategorie = ({ redakteur, hat }) => (redakteur !== false ? 'beitrag' : hat ? 'kolumne' : 'ausserordentlich');
 
 /** Dasselbe je Medium: Honorierte Beiträge und Kolumnen gibt es bei campus a master nicht */
-export const standardFuer = (medium, kolumne) => (medium === 'campus-a' ? 'faktentext' : standardKategorie(kolumne));
+export const standardFuer = (medium, kolumne) => (medium === 'campus-a' ? 'text' : standardKategorie(kolumne));
 
-/** Vor der Umstellung für campus a master als Kolumne oder honorierter Beitrag gesammelt: Die Art ist neu zu wählen */
-export const artFehlt = (p) => p.medium === 'campus-a' && ['beitrag', 'kolumne'].includes(p.kategorie);
+/** Vor der Umstellung für campus a master als Kolumne oder honorierter Beitrag gesammelt: Der Satz passt noch nicht */
+export const vonFrueher = (p) => p.medium === 'campus-a' && ['beitrag', 'kolumne'].includes(p.kategorie);
 
 /** Bezeichnung der Art in der Spalte „Andere“ */
 export const andereArt = (p) => (p.kategorie === 'ausserordentlich' ? artText(p) || 'Sonstiges' : KATEGORIE_LABEL[p.kategorie]);
@@ -46,12 +43,13 @@ export const wocheVon = (iso) => Math.min(3, Math.floor((Number(iso.slice(8, 10)
 export function monatsSpalten({ liste, noten, nutzer, heute }) {
   const monat = heute.slice(0, 7);
   const k = kolumneVon(nutzer);
-  const spalten = { beitraege: [], kolumnen: [], andere: [], fakten: [], meinung: [], andereMaster: [] };
+  const spalten = { beitraege: [], kolumnen: [], andere: [], texte: [], andereMaster: [] };
   const eingereicht = noten.filter((n) => n.status !== 'abgelehnt').flatMap((n) => n.positionen
     .filter((p) => p.veroeffentlichung.startsWith(monat)).map((p) => ({ ...p, medium: n.medium, eingereicht: n.nummer })));
   for (const p of [...liste, ...eingereicht]) {
-    const master = mediumOder(p.medium) === 'campus-a';
-    spalten[master ? MASTER_SPALTE[p.kategorie] ?? 'andereMaster' : spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
+    // campus a master: für jeden Text Geld, ohne Anzahl pro Monat und ohne Unterteilung
+    const master = p.kategorie === 'ausserordentlich' ? 'andereMaster' : 'texte';
+    spalten[mediumOder(p.medium) === 'campus-a' ? master : spalteVon(p.kategorie, k)].push({ ...p, zaehlt: p.veroeffentlichung.startsWith(monat) });
   }
   for (const s of Object.values(spalten)) s.sort((a, b) => a.veroeffentlichung.localeCompare(b.veroeffentlichung));
   return spalten;
@@ -117,14 +115,6 @@ export function redigierenFehlt({ redigiert, medien, auswahl, liste, noten, geza
   return schon ? null : { art: 'nichts' };
 }
 
-/** campus a master: Die Webseite kennzeichnet jeden Artikel mit „Fakten“ oder „Meinung“; fehlt beides, wählt die Person (offen) */
-function masterVorschlag(a) {
-  const worte = [a.kategorie, a.schlagworte].flatMap((x) => String(x ?? '').split(',')).map((x) => x.trim().toLowerCase());
-  if (worte.includes('meinung')) return { kategorie: 'meinungstext', hinweis: '„Meinung“ erkannt' };
-  if (worte.includes('fakten')) return { kategorie: 'faktentext', hinweis: '„Fakten“ erkannt' };
-  return { kategorie: 'faktentext', hinweis: 'Weder „Fakten“ noch „Meinung“ erkannt. Bitte wählen', offen: true };
-}
-
 const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
 
 /**
@@ -132,7 +122,7 @@ const istKolumnenWort = (t) => /^kolumnen?$/i.test(t.trim());
  * Kolumne im Titel. Liefert { kategorie, hinweis }; die Person bestätigt oder wählt etwas anderes.
  */
 export function artikelVorschlag(a, kolumne) {
-  if (a.medium === 'campus-a') return masterVorschlag(a);
+  if (a.medium === 'campus-a') return { kategorie: 'text', hinweis: '' };
   const getaggt = [a.schlagworte, a.kategorie, a.ressort].some((x) => String(x ?? '').split(',').some(istKolumnenWort));
   const standard = standardKategorie(kolumne);
   if (kolumne.hat === false) {

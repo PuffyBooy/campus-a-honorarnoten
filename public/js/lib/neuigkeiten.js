@@ -2,11 +2,11 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
-    id: '2026-12-29b', datum: '2026-12-29', titel: 'campus a master: Faktentexte und Meinungstexte',
+    id: '2026-12-29b', datum: '2026-12-29', titel: 'campus a master: ein Satz für jeden Text',
     punkte: [
-      ['autor', 'Für campus a master gibt es jetzt Faktentexte und Meinungstexte, jeweils mit eigenem Satz und ohne fixe Anzahl. Honorierte Beiträge und Kolumnen gibt es nur bei campus a college.'],
-      ['autor', 'Hast du für campus a master schon Kolumnen oder honorierte Beiträge gesammelt, wähl dort bitte die Art neu.'],
-      ['admin', 'Die Sätze stehen unter Einstellungen → Prämiensätze: 60 € für Faktentexte und 30 € für Meinungstexte. Bitte kurz prüfen.'],
+      ['autor', 'Für campus a master bekommst du für jeden Text denselben Betrag, ohne fixe Anzahl im Monat. Honorierte Beiträge und Kolumnen gibt es nur bei campus a college.'],
+      ['autor', 'Hast du für campus a master schon Kolumnen oder honorierte Beiträge gesammelt, tipp dort bitte auf „Bearbeiten“ und speichere einmal. Dann gilt der neue Satz.'],
+      ['admin', 'Der Satz für campus a master steht unter Einstellungen → Prämiensätze: 30 € pro Text.'],
     ],
   },
   {

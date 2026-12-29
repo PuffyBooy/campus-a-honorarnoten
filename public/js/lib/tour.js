@@ -19,14 +19,14 @@ function schritteFuer(nutzer) {
   if (r.includes('autor')) {
     s.push(
       nutzer.ansicht !== 'klassisch' ? { route: 'leistungen', ziel: '#monat-spalten', titel: 'Dein Monat auf einen Blick',
-        text: nurMaster ? 'Hier stehen deine Faktentexte und Meinungstexte für campus a master. Für jeden Text gibt es eine Prämie. '
+        text: nurMaster ? 'Hier stehen deine Texte für campus a master. Für jeden gibt es denselben Betrag. '
           + 'Oben rechts kommst du zur alten Ansicht.' : 'Hier stehen deine honorierten Beiträge (4 im Monat, nur für Redakteur:innen), deine Kolumnen, falls du eine hast, und alles andere, etwa Videos. '
           + 'Der Balken zeigt, wie viele noch fehlen. Oben rechts kommst du zur alten Ansicht.' } : { route: 'leistungen', ziel: '.ablauf', titel: 'So läuft es ab',
         text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '
           + 'Hier oben siehst du immer, wo du gerade stehst und wie viel bei jedem Schritt liegt.' },
       { route: 'leistungen', ziel: '#artikel-karte', titel: 'Beitrag hinzufügen',
         text: 'Hier erscheinen deine Artikel von campus-a-college.at und campus-a-master.at (über den Profil-Link). '
-          + `Die App erkennt ${nurMaster ? 'Faktentexte und Meinungstexte' : 'Kolumnen am Tag „Kolumne“'} und schlägt die Art vor. `
+          + (nurMaster ? '' : 'Die App erkennt Kolumnen am Tag „Kolumne“ und schlägt die Art vor. ')
           + ' Mit „Passt“ ist der Artikel gespeichert – kein Abtippen. '
           + 'Alles ohne Online-Artikel, etwa Redigieren, erfasst du unten unter „von Hand erfassen“.' },
       { route: 'leistungen', ziel: '#abrechnungen', titel: 'Einmal im Monat einreichen',

@@ -1,10 +1,10 @@
 // „Mein Monat“, neue Ansicht: Spalten mit Zähler. campus a college: Honorierte Beiträge, Kolumnen, Andere Beiträge;
-// campus a master: Faktentexte und Meinungstexte. Wer für beide schreibt, sieht beides untereinander.
+// campus a master: Texte. Wer für beide schreibt, sieht beides untereinander.
 import { artText, esc, formatDatum, formatEuro, formatMonat, summe } from '../lib/format.js';
 import { hatArtikel, mediumBadge, titelLink, verbundeneMedien } from '../lib/campus.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { satzFuer } from '../lib/honorarsaetze.js';
-import { andereArt, artFehlt, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, offeneFragen } from '../lib/monat.js';
+import { andereArt, vonFrueher, fortschritt, gezaehltOffen, kolumneVon, monatsSpalten, nachArt, nachStand, offeneFragen } from '../lib/monat.js';
 import { nachweiseHtml } from '../lib/nachweise.js';
 import { kolumneFelderHtml, redakteurFelderHtml } from '../lib/kolumne.js';
 
@@ -18,7 +18,7 @@ function kachel(p, { bearbeiteId, inAnderen, ohneArt }) {
     <span class="kachel-titel">${hatArtikel(p.artikel_url) ? titelLink(p.artikel_url, p.titel, 'artikel-titel', p.medium) : esc(p.titel)}</span>
     <span class="kachel-betrag">${esc(formatEuro(p.betrag))}</span>
     <span class="klein kachel-zusatz">${zusatz}</span>
-    ${!p.eingereicht && artFehlt(p) ? '<span class="zurueck-hinweis kachel-zusatz">Bitte auf „Bearbeiten“ und Faktentext oder Meinungstext wählen</span>' : ''}
+    ${!p.eingereicht && vonFrueher(p) ? '<span class="zurueck-hinweis kachel-zusatz">Von früher: einmal „Bearbeiten“ und speichern, dann gilt der Satz für campus a master</span>' : ''}
     ${p.zurueck_nummer ? `<span class="zurueck-hinweis kachel-zusatz">Zurück aus ${esc(p.zurueck_nummer)} zum Überarbeiten${
       p.zurueck_grund ? `: „${esc(p.zurueck_grund)}“` : ''}</span>` : ''}
     ${p.nachweise?.length ? `<span class="kachel-zusatz">${nachweiseHtml(p)}</span>` : ''}
@@ -156,12 +156,11 @@ function collegeTeil(s, kolumne, opt, verbunden, heute) {
 
 /** campus a master: für jeden Text Geld, ohne Anzahl pro Monat. Andere Beiträge nur, wenn es welche gibt */
 function masterTeil(s, opt, saetze) {
-  const satz = (kategorie) => { const x = satzFuer(saetze, 'campus-a', kategorie); return x == null ? '' : `${esc(formatEuro(x))} pro Text`; };
+  const satz = satzFuer(saetze, 'campus-a', 'text');
   const andere = s.andereMaster.length > 0;
   return [
-    [mini('fakten', 'Fakten', diesenMonat(s.fakten)), mini('meinung', 'Meinung', diesenMonat(s.meinung)), andere && mini('andere', 'Andere', diesenMonat(s.andereMaster))],
-    [spalte({ art: 'fakten', titel: 'Faktentexte', untertitel: satz('faktentext'), eintraege: s.fakten, stand: null, knopf: 'Faktentext hinzufügen', kategorie: 'faktentext', opt }),
-      spalte({ art: 'meinung', titel: 'Meinungstexte', untertitel: satz('meinungstext'), eintraege: s.meinung, stand: null, knopf: 'Meinungstext hinzufügen', kategorie: 'meinungstext', opt }),
+    andere ? [mini('texte', 'Texte', diesenMonat(s.texte)), mini('andere', 'Andere', diesenMonat(s.andereMaster))] : [],
+    [spalte({ art: 'texte', titel: 'Texte', untertitel: satz == null ? '' : `${esc(formatEuro(satz))} pro Text`, eintraege: s.texte, stand: null, knopf: 'Text hinzufügen', kategorie: 'text', opt }),
       andere && andereSpalte(s.andereMaster, opt)],
   ];
 }
@@ -173,7 +172,7 @@ export function spaltenHtml({ liste, noten, nutzer, heute, bearbeiteId, zaehlSta
   const verbunden = !medien.length || medien.includes('college');
   const redigiert = darfRedigieren(nutzer);
   const college = verbunden || redigiert || s.beitraege.length + s.kolumnen.length + s.andere.length > 0;
-  const master = medien.includes('campus-a') || s.fakten.length + s.meinung.length + s.andereMaster.length > 0;
+  const master = medien.includes('campus-a') || s.texte.length + s.andereMaster.length > 0;
   const opt = { bearbeiteId, zaehlStand, liste, redigiert };
   const fragen = offeneFragen(kolumne);
   return `

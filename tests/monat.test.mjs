@@ -163,7 +163,7 @@ $db->exec($nutzer); $db->exec($leistung);
 $db->exec("insert into artikel_listen (schluessel, zeit, artikel) values ('campus-a:abc', 1, '[{\\"url\\":\\"https://campus-a.at/news/news-detail/x-y\\"}]')");
 $neu = oeffne_datenbank($ziel);
 $neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am) values ('b', 'n', 'beitrag', '', 'Neu', '2026-12-02', 1500, '2026-12-02')");
-$neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, medium) values ('f', 'n', 'faktentext', '', 'Fakten', '2026-12-02', 6000, '2026-12-02', 'campus-a')");
+$neu->exec("insert into positionen (id, autor_id, kategorie, art, titel, veroeffentlichung, betrag_cent, erstellt_am, medium) values ('f', 'n', 'text', '', 'Text', '2026-12-02', 6000, '2026-12-02', 'campus-a')");
 try { $neu->exec("update positionen set kategorie = 'quatsch' where id = 'b'"); $geprueft = false; } catch (PDOException) { $geprueft = true; }
 $r = ['leistungen' => zeilen($neu, 'select id, kategorie, titel, anzahl, zurueck_grund from positionen order by id'),
   'nutzer' => zeile($neu, 'select hat_kolumne, kolumne_takt, kolumne_anzahl, ansicht from nutzer'), 'geprueft' => $geprueft,
@@ -176,7 +176,7 @@ test('Umbau der Datenbank: vorhandene Leistungen bleiben, neue Kategorie erlaubt
   const r = JSON.parse(execFileSync(process.env.HONORARE_PHP || 'php', ['-r', UMBAU], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }));
   assert.deepEqual(r.leistungen, [
     { id: 'b', kategorie: 'beitrag', titel: 'Neu', anzahl: 0, zurueck_grund: '' },
-    { id: 'f', kategorie: 'faktentext', titel: 'Fakten', anzahl: 0, zurueck_grund: '' },
+    { id: 'f', kategorie: 'text', titel: 'Text', anzahl: 0, zurueck_grund: '' },
     { id: 'p', kategorie: 'kolumne', titel: 'Ältere Kolumne', anzahl: 2, zurueck_grund: 'Betrag prüfen' },
   ]);
   assert.deepEqual(r.nutzer, { hat_kolumne: null, kolumne_takt: 'monat', kolumne_anzahl: 4, ansicht: 'spalten' });
@@ -229,35 +229,36 @@ test('Prüfansicht der Redaktion: nach Art gruppiert, Hinweise nur wo nötig', (
   assert.doesNotMatch(html, /<b>/);
 });
 
-test('campus a master: Faktentexte und Meinungstexte statt honorierter Beiträge und Kolumnen', () => {
+test('campus a master: Texte statt honorierter Beiträge und Kolumnen', () => {
   const m = { medium: 'campus-a' };
-  const liste = [p('faktentext', '2026-12-03', { ...m, betrag: 60 }), p('meinungstext', '2026-12-02', { ...m, betrag: 30 })];
+  const liste = [p('text', '2026-12-03', { ...m, betrag: 30 }), p('text', '2026-12-02', { ...m, betrag: 30 })];
   const spalten = (profil, eintraege, mehr = {}) => {
     const html = spaltenHtml({ liste: eintraege, noten: [], nutzer: { profil, rollen: ['autor'], ...mitKolumne(null), ...mehr }, heute, bearbeiteId: null, saetze: STANDARD_SAETZE });
     return { html, arten: [...html.matchAll(/<h2 id="spalte-([\w-]+)"/g)].map((x) => x[1]).join(), titel: (html.match(/class="monat-medium-titel"/g) ?? []).length };
   };
   const nur = spalten({ campus_profil: '', campus_a_profil: 'abc' }, liste);
-  assert.deepEqual([nur.arten, nur.titel], ['fakten,meinung', 0], 'keine college-Spalten');
+  assert.deepEqual([nur.arten, nur.titel], ['texte', 0], 'keine college-Spalten');
   assert.doesNotMatch(nur.html, /kolumne-frage|von 4|Redigieren/);
-  assert.match(nur.html.replace(/\s+/g, ' '), /€ 60,00 pro Text/);
+  assert.match(nur.html.replace(/\s+/g, ' '), /€ 30,00 pro Text/);
   // für beide Medien: untereinander, jedes mit Überschrift
   const beide = spalten({ campus_profil: 'abc', campus_a_profil: 'abc' }, liste, { redakteur: true, ...mitKolumne(true) });
-  assert.deepEqual([beide.arten, beide.titel], ['beitraege,kolumnen,andere,fakten,meinung', 2]);
+  assert.deepEqual([beide.arten, beide.titel], ['beitraege,kolumnen,andere,texte', 2]);
   assert.equal(spalten({ campus_profil: 'abc', campus_a_profil: '' }, [], { redakteur: true, ...mitKolumne(false) }).arten, 'beitraege,andere');
-  // von früher als Kolumne gesammelt: geht nicht verloren, Art neu wählen
+  // von früher als Kolumne gesammelt: steht bei den Texten, der Satz passt noch nicht
   const alt = spalten({ campus_a_profil: 'abc' }, [p('kolumne', '2026-12-03', m)]);
-  assert.equal(alt.arten, 'fakten,meinung,andere-master');
-  assert.match(alt.html, /Faktentext oder Meinungstext wählen/);
+  assert.equal(alt.arten, 'texte');
+  assert.equal(spalten({ campus_a_profil: 'abc' }, [p('ausserordentlich', '2026-12-03', { ...m, art: 'Video' })]).arten, 'texte,andere-master');
+  assert.match(alt.html, /Von früher/);
   // nur campus a master, aber mit der Rolle Redigieren: das zählt zu campus a college
-  assert.equal(spalten({ campus_a_profil: 'abc' }, liste, { rollen: ['autor', 'redigieren'] }).arten, 'andere,fakten,meinung');
+  assert.equal(spalten({ campus_a_profil: 'abc' }, liste, { rollen: ['autor', 'redigieren'] }).arten, 'andere,texte');
 });
 
-test('campus a master: Vorschlag nach „Fakten“ oder „Meinung“, Abschnitte auf der Abrechnung, Gruppen der Redaktion', () => {
-  const v = (kategorie, schlagworte = '') => { const x = artikelVorschlag({ medium: 'campus-a', titel: 'X', kategorie, schlagworte }, kolumneVon({})); return [x.kategorie, Boolean(x.offen)]; };
-  assert.deepEqual([v('Fakten'), v('Meinung'), v('', 'Politik, Meinung'), v('Österreich')],
-    [['faktentext', false], ['meinungstext', false], ['meinungstext', false], ['faktentext', true]]);
-  const positionen = [p('meinungstext', '2026-12-02'), p('faktentext', '2026-12-03'), p('ausserordentlich', '2026-12-04', { art: 'Video' })];
-  assert.deepEqual(standardAbschnitte(positionen, 'campus-a').map((a) => a.titel), ['Faktentexte', 'Meinungstexte']);
-  assert.deepEqual(standardAbschnitte([], 'campus-a').map((a) => a.titel), ['Faktentexte']);
-  assert.deepEqual(pruefGruppen(positionen).map((g) => g.titel), ['Faktentexte', 'Meinungstexte', 'Andere Beiträge']);
+test('campus a master: Vorschlag, Abschnitt auf der Abrechnung, Gruppen der Redaktion', () => {
+  for (const kategorie of ['Fakten', 'Meinung', '']) {
+    assert.deepEqual(artikelVorschlag({ medium: 'campus-a', titel: 'X', kategorie, schlagworte: 'Kolumne' }, kolumneVon({})), { kategorie: 'text', hinweis: '' });
+  }
+  const positionen = [p('text', '2026-12-02'), p('ausserordentlich', '2026-12-04', { art: 'Video' })];
+  assert.deepEqual(standardAbschnitte(positionen, 'campus-a').map((a) => a.titel), ['Texte']);
+  assert.deepEqual(standardAbschnitte([], 'campus-a').map((a) => a.titel), ['Texte']);
+  assert.deepEqual(pruefGruppen(positionen).map((g) => g.titel), ['Texte', 'Andere Beiträge']);
 });
