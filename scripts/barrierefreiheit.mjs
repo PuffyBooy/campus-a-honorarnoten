@@ -77,6 +77,7 @@ await maria('abrechnungAbschicken', rest.map((p) => p.id));
 await maria('leistungSpeichern', { kategorie: 'kolumne', titel: 'Noch nicht eingereicht', veroeffentlichung: heute, betrag: 15, medium: 'college' });
 await maria('leistungSpeichern', { kategorie: 'beitrag', titel: 'Honorierter Beitrag', veroeffentlichung: heute, betrag: 15, medium: 'college' });
 await maria('leistungSpeichern', { kategorie: 'text', titel: 'Text für campus a master', veroeffentlichung: heute, betrag: 30, medium: 'campus-a' });
+await maria('leistungSpeichern', { kategorie: 'dreh', titel: 'Reel vom Schulball', veroeffentlichung: heute, betrag: 20, medium: 'campus-a' });
 for (const art of ['Video', 'Video', 'Video', 'Interview', 'Fotostrecke']) {
   await maria('leistungSpeichern', { kategorie: 'ausserordentlich', art, titel: `${art} vom Schulball`, veroeffentlichung: heute, betrag: 40, vereinbart_mit: 'Rita', medium: 'college' });
 }

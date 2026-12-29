@@ -19,7 +19,7 @@ function schritteFuer(nutzer) {
   if (r.includes('autor')) {
     s.push(
       nutzer.ansicht !== 'klassisch' ? { route: 'leistungen', ziel: '#monat-spalten', titel: 'Dein Monat auf einen Blick',
-        text: nurMaster ? 'Hier stehen deine Texte für campus a master. Für jeden gibt es denselben Betrag. '
+        text: nurMaster ? 'Hier stehen deine Texte für campus a master. Für jeden gibt es denselben Betrag. Social-Media-Drehs und -Schnitte stehen unter „Andere Beiträge“. '
           + 'Oben rechts kommst du zur alten Ansicht.' : 'Hier stehen deine honorierten Beiträge (4 im Monat, nur für Redakteur:innen), deine Kolumnen, falls du eine hast, und alles andere, etwa Videos. '
           + 'Der Balken zeigt, wie viele noch fehlen. Oben rechts kommst du zur alten Ansicht.' } : { route: 'leistungen', ziel: '.ablauf', titel: 'So läuft es ab',
         text: 'Beiträge sammeln, am Monatsende einreichen, die Redaktion prüft, dann wird überwiesen. '

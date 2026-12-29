@@ -472,12 +472,12 @@ const MIGRATIONEN = [
     update artikel set url = replace(url, 'https://campus-a.at/', 'https://campus-a-master.at/') where url like 'https://campus-a.at/%';
     update artikel_listen set artikel = replace(artikel, 'campus-a.at', 'campus-a-master.at') where schluessel like 'campus-a:%';
     SQL,
-    // v31: neue Kategorie „text“ für campus a master
+    // v31: neue Kategorien für campus a master: Text, Social-Media-Dreh und -Schnitt
     <<<'SQL'
     create table positionen_neu (
       id                text primary key,
       autor_id          text not null references nutzer(id) on delete cascade,
-      kategorie         text not null check (kategorie in ('beitrag', 'kolumne', 'text', 'ausserordentlich', 'redigieren')),
+      kategorie         text not null check (kategorie in ('beitrag', 'kolumne', 'text', 'dreh', 'schnitt', 'ausserordentlich', 'redigieren')),
       art               text not null,
       titel             text not null,
       veroeffentlichung text not null,
@@ -959,7 +959,7 @@ const MYSQL_MIGRATIONEN = [
     update artikel set url = replace(url, 'https://campus-a.at/', 'https://campus-a-master.at/') where url like 'https://campus-a.at/%';
     update artikel_listen set artikel = replace(artikel, 'campus-a.at', 'campus-a-master.at') where schluessel like 'campus-a:%';
     SQL,
-    // v26 = SQLite-Version 31: neue Kategorie für campus a master (Umbau wie bei v21)
+    // v26 = SQLite-Version 31: neue Kategorien für campus a master (Umbau wie bei v21)
     <<<'SQL'
     drop table if exists positionen_neu;
     drop table if exists positionen_alt;
@@ -985,7 +985,7 @@ const MYSQL_MIGRATIONEN = [
       index positionen_autor (autor_id),
       index positionen_artikel (artikel_url),
       foreign key (autor_id) references nutzer(id) on delete cascade,
-      check (kategorie in ('beitrag', 'kolumne', 'text', 'ausserordentlich', 'redigieren')),
+      check (kategorie in ('beitrag', 'kolumne', 'text', 'dreh', 'schnitt', 'ausserordentlich', 'redigieren')),
       check (betrag_cent > 0)
     ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
     insert into positionen_neu (id, autor_id, kategorie, art, titel, veroeffentlichung, ausgabe, vereinbart_mit, betrag_cent,

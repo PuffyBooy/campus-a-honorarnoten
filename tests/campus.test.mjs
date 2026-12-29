@@ -156,7 +156,7 @@ test('Konto einrichten: was Autor:innen noch fehlt', async () => {
 test('Prämiensätze pro Medium', async () => {
   const { saetzeNormalisieren, satzFuer, weichtAb } = await import('../public/js/lib/honorarsaetze.js');
   assert.deepEqual(saetzeNormalisieren({ kolumne: '16', ausserordentlich: '' }),
-    { college: { beitrag: 16, kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, ausserordentlich: null } },
+    { college: { beitrag: 16, kolumne: 16, ausserordentlich: null, redigieren: 2 }, 'campus-a': { text: 30, dreh: 20, schnitt: 30, ausserordentlich: null } },
     'honorierte Beiträge ohne eigenen Satz wie Kolumnen; campus a master mit eigenen Sätzen; Redigieren mit Standard 2 €');
   assert.equal(saetzeNormalisieren({ college: { beitrag: '', kolumne: 15 } }).college.beitrag, null, 'leer = kein Standardsatz');
   const s = saetzeNormalisieren({ college: { kolumne: 15 }, 'campus-a': { text: 35, ausserordentlich: 80 } });

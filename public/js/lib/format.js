@@ -19,6 +19,8 @@ export const KATEGORIE_LABEL = {
   beitrag: 'Honorierter Beitrag',
   kolumne: 'Kolumne',
   text: 'Text',
+  dreh: 'Social-Media-Dreh',
+  schnitt: 'Social-Media-Schnitt',
   ausserordentlich: 'Außerordentliche Anerkennungsprämie',
   redigieren: 'Redigieren',
 };
@@ -155,11 +157,12 @@ export function vollerName(note) {
   return `${note.vorname ?? ''} ${note.nachname ?? ''}`.trim();
 }
 
-/** Positionen für „2. Außerordentliche Anerkennungsprämien“ – Redigieren steht dort mit der Anzahl der Texte. */
+/** Positionen für „2. Außerordentliche Anerkennungsprämien“ – Redigieren steht dort mit der Anzahl der Texte, Drehs und Schnitte mit ihrer Art. */
 export function ausserordentlichePositionen(positionen) {
   return positionen
-    .filter((p) => p.kategorie === 'ausserordentlich' || p.kategorie === 'redigieren')
-    .map((p) => (p.kategorie === 'redigieren' ? { ...p, titel: redigierText(p), vereinbart_mit: p.vereinbart_mit || '–' } : p));
+    .filter((p) => ['ausserordentlich', 'redigieren', 'dreh', 'schnitt'].includes(p.kategorie))
+    .map((p) => (p.kategorie === 'ausserordentlich' ? p
+      : { ...p, titel: p.kategorie === 'redigieren' ? redigierText(p) : `${KATEGORIE_LABEL[p.kategorie]}: ${p.titel}`, vereinbart_mit: p.vereinbart_mit || '–' }));
 }
 
 const ABSCHNITTE = { beitrag: 'Honorierte Beiträge', kolumne: 'Kolumnen', text: 'Texte' };

@@ -10,7 +10,7 @@ import {
 import { KATEGORIEN, satzFuer } from '../lib/honorarsaetze.js';
 import { darfRedigieren } from '../lib/konto.js';
 import { redigierTitel, zaehlerBinden, zaehlerKarteHtml } from '../lib/redigier-zaehler.js';
-import { artikelVorschlag, gezaehltOffen, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie, vonFrueher } from '../lib/monat.js';
+import { artikelVorschlag, gezaehltOffen, istSocial, kolumneVon, offeneFragen, redigierenFehlt, standardFuer, standardKategorie, vonFrueher } from '../lib/monat.js';
 import { kolumneBinden, kolumneLesen, redakteurLesen } from '../lib/kolumne.js';
 import { KACHELN, fensterBinden, fensterHtml, gefundenZeichnen, kachelVon, kachelnHtml, zuletztVereinbart } from './hinzufuegen.js';
 import { buendelMerken, gezaehltZeichnen, spaltenHtml } from './monat-spalten.js';
@@ -63,7 +63,7 @@ function waehlbareMedien(nutzer, p) {
   return m.length ? m : [STANDARD_MEDIUM];
 }
 
-const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', ausserordentlich: 'als anderer Beitrag' };
+const ALS = { beitrag: 'als honorierter Beitrag', kolumne: 'als Kolumne', text: 'als Text', dreh: 'als Social-Media-Dreh', schnitt: 'als Social-Media-Schnitt', ausserordentlich: 'als anderer Beitrag' };
 const vorschlagHinweis = (v) => (v.hinweis ? `<br><span class="vorschlag${v.kategorie === 'kolumne' ? ' vorschlag-kolumne' : ''}">${esc(v.hinweis)}</span>` : '');
 
 // Filter der Artikelliste (bleiben beim Neuzeichnen erhalten)
@@ -174,7 +174,7 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
   const kachel = kachelVon(kat, p ? artText(p) : '');
   const kacheln = [
     kolumne.redakteur !== false || kat === 'beitrag' ? 'beitrag' : '', kolumne.hat !== false || kat === 'kolumne' ? 'kolumne' : '',
-    medien.includes('campus-a') ? 'text' : '', 'video', 'interview', 'autotest', redigierenMoeglich ? 'redigieren' : '', 'anderes',
+    ...(medien.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'interview', 'autotest', redigierenMoeglich ? 'redigieren' : '', 'anderes',
   ].filter((k) => k && (KACHELN[k].medium !== 'college' || medien.includes('college')));
   return `
     <form id="l-form" novalidate>
@@ -231,7 +231,7 @@ function formularHtml(p, einstellungen, nutzer, { vorlagen = [], imFenster = fal
           <p class="feldfehler" data-fehler="kolumnenart"></p>
         </div>
         <div class="feld">
-          <label for="l-datum"><span id="l-datum-label">${red ? 'Redigiert bis' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
+          <label for="l-datum"><span id="l-datum-label">${red ? 'Redigiert bis' : istSocial(kat) ? 'Datum' : 'Veröffentlichung'}</span> <span class="pflicht" aria-hidden="true">*</span></label>
           <input id="l-datum" name="veroeffentlichung" type="date" required value="${esc(p?.veroeffentlichung ?? heuteIso())}">
           <p class="feldfehler" data-fehler="veroeffentlichung"></p>
         </div>
@@ -396,7 +396,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
 
   const ohneArtikel = [
     ...(kolumne.redakteur !== false && medienListe.includes('college') ? ['beitrag'] : []), ...(kolumne.hat && medienListe.includes('college') ? ['kolumne'] : []),
-    ...(medienListe.includes('campus-a') ? ['text'] : []), 'video', 'interview', 'autotest', ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
+    ...(medienListe.includes('campus-a') ? ['text', 'dreh', 'schnitt'] : []), 'video', 'interview', 'autotest', ...(darfRedigieren(nutzer) ? ['redigieren'] : []), 'anderes'];
   const fenster = spalten ? fensterHtml({
     titel: bearbeite ? 'Beitrag bearbeiten' : 'Beitrag hinzufügen', bearbeiten: Boolean(bearbeite), ohneArtikel,
     formular: formularHtml(bearbeite, einstellungen, nutzer, { imFenster: true }),
@@ -533,12 +533,12 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     el.querySelector('#l-titel-label').textContent = red ? 'Beschreibung' : 'Titel des Beitrags';
     el.querySelector('label[for=l-titel] .pflicht').hidden = red;
     el.querySelector('label[for=l-titel] .optional').hidden = !red;
-    form.titel.placeholder = red ? 'z. B. Redigieren September' : '';
-    el.querySelector('#l-datum-label').textContent = red ? 'Redigiert bis' : 'Veröffentlichung';
+    form.titel.placeholder = red ? 'z. B. Redigieren September' : istSocial(kat) ? 'z. B. Reel vom Schulball' : '';
+    el.querySelector('#l-datum-label').textContent = red ? 'Redigiert bis' : istSocial(kat) ? 'Datum' : 'Veröffentlichung';
     el.querySelector('#l-satz-hinweis').textContent = satzHinweis(medium, kat, saetze);
     form.betrag.readOnly = red;
+    if ((red || istSocial(kat)) && form.artikel_url.value) artikelSetzen(''); // dazu gibt es keinen Artikel
     if (red) {
-      if (form.artikel_url.value) artikelSetzen('');
       form.betrag.value = satzText(redigierBetrag(form.anzahl.value, saetze));
       vorschlag = form.betrag.value;
       vorherKat = kat;
@@ -856,7 +856,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
       return;
     }
     neuesFormular();
-    kachelWaehlen(kategorie === 'ausserordentlich' ? 'video' : kategorie, medium);
+    kachelWaehlen(kategorie !== 'ausserordentlich' ? kategorie : medium === 'campus-a' ? 'dreh' : 'video', medium);
     zumFormular(form.titel);
   });
   el.querySelector('#hinzu-knopf')?.addEventListener('click', () => hinzu.wahl());
