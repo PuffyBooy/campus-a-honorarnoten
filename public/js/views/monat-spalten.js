@@ -76,7 +76,7 @@ function gezaehltHtml(stand, liste, offen) {
       <span class="kachel-titel">Redigieren laut Zähler</span>
       <span class="kachel-betrag">${esc(formatEuro(g.betrag))}</span>
       <span class="klein kachel-zusatz">${g.anzahl} ${g.anzahl === 1 ? 'Text' : 'Texte'}, noch nicht hinzugefügt</span>
-      <span class="kachel-aktionen"><button type="button" class="link-knopf" data-gezaehlt-hinzu>Hinzufügen</button></span>
+      <span class="kachel-aktionen"><button type="button" class="btn btn-klein btn-primaer" data-gezaehlt-hinzu>Hinzufügen</button></span>
     </div>`,
     summe: `<p class="spalte-summe summe-gezaehlt"><span>Mit Redigieren laut Zähler</span> <strong>${esc(formatEuro(summe(offen) + g.betrag))}</strong></p>`,
   };
