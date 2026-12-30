@@ -41,10 +41,18 @@ function monatsHinweis(heute) {
     Bis dahin ist alles sicher gespeichert und du kannst weiter sammeln und ändern. ${esc(wann)}</p>`;
 }
 
-/** Neue Ansicht: eine Zeile dazu, wann einzureichen ist */
-const einreichenHinweis = (tage) => (tage === 0 ? 'Heute ist Monatsende, jetzt einreichen.'
-  : tage <= 3 ? `Noch ${anzahlText(tage, 'Tag', 'Tage')} bis Monatsende. Wenn alles da ist, kannst du einreichen.`
-    : `Am Monatsende einreichen, in ${tage} Tagen. Bis dahin kannst du weiter sammeln und ändern.`);
+/** Neue Ansicht: Balken, wie weit der Monat ist, und eine Zeile dazu. <progress>, weil es so ohne Inline-Style geht */
+function einreichenBalken(heute, zusatz = '') {
+  const tage = tageBisMonatsende(heute);
+  const tag = Number(heute.slice(8, 10));
+  const monat = esc(formatMonat(heute).split(' ')[0]);
+  return `<div class="einreichen-monat">
+            <progress max="${tag + tage}" value="${tag}" aria-label="Tag ${tag} von ${tag + tage} im ${monat}"></progress>
+            <p class="klein" aria-hidden="true"><span>1. ${monat}</span><span>${tag + tage}. ${monat}</span></p>
+          </div>
+          <p class="klein einreichen-hinweis"><strong>${tage ? `Noch ${esc(anzahlText(tage, 'Tag', 'Tage'))}.` : 'Heute ist Monatsende.'}</strong>
+            ${tage === 0 ? 'Bitte jetzt einreichen.' : tage <= 3 ? 'Wenn alles da ist, kannst du einreichen.' : 'Bis Monatsende kannst du weiter sammeln und ändern.'}${zusatz}</p>`;
+}
 
 const einreichenSumme = (positionen, attribut = '') => `<p class="einreichen-stand" ${attribut}><strong class="einreichen-summe" data-summe>${esc(formatEuro(summe(positionen)))}</strong>
               <span class="klein" data-anzahl>${esc(anzahlText(positionen.length, 'Beitrag', 'Beiträge'))}</span></p>`;
@@ -335,13 +343,13 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
 
   const monatsName = esc(formatMonat(heute).split(' ')[0]);
   const abrechnungenHtml = `<div id="abrechnungen">
-        ${spalten && gruppen.length ? `<div class="karte einreichen-karte">
+        ${spalten && gruppen.length ? `<div class="karte einreichen-karte${einreichenJetzt ? ' farbig' : ''}">
           ${gruppen.length > 1 ? `<h2>Noch nicht eingereicht</h2>
           <div class="einreichen-kopf">
             ${einreichenSumme(liste, 'data-gesamt')}
-            <button type="button" class="btn einreichen-knopf${einreichenJetzt ? ' btn-primaer' : ''}" data-beide>Beide einreichen …</button>
+            <button type="button" class="btn einreichen-knopf" data-beide>Beide einreichen …</button>
           </div>
-          <p class="klein einreichen-hinweis">${esc(einreichenHinweis(tage))} Es werden zwei getrennte Abrechnungen.</p>` : ''}` : ''}
+          ${einreichenBalken(heute, ' Es werden zwei getrennte Abrechnungen.')}` : ''}` : ''}
         ${!spalten && gruppen.length > 1 ? `<section class="karte beide-einreichen">
           <p><strong>Beide auf einmal einreichen?</strong><br>
             <span class="klein">Es werden zwei getrennte Abrechnungen – eine für ${gruppen.map((g) => esc(mediumName(g.medium))).join(', eine für ')}.</span></p>
@@ -356,11 +364,11 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
             ${gruppen.length > 1 ? `<h3>${mediumBadge(medium)}</h3>` : ''}
             ${einreichenSumme(positionen)}
             ${gruppen.length > 1 ? `<button type="button" class="btn" data-abschicken>Nur ${esc(mediumName(medium))} einreichen …</button>`
-              : `<button type="button" class="btn einreichen-knopf${einreichenJetzt ? ' btn-primaer' : ''}" data-abschicken>${monatsName} einreichen …</button>`}
+              : `<button type="button" class="btn einreichen-knopf" data-abschicken>${monatsName} einreichen …</button>`}
           </div>
-          ${gruppen.length > 1 ? '' : `<p class="klein einreichen-hinweis">${esc(einreichenHinweis(tage))}</p>`}
+          ${gruppen.length > 1 ? '' : einreichenBalken(heute)}
           ${schon.length ? `<p class="klein einreichen-hinweis">Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}.</p>` : ''}
-          <details class="aufklapp einreichen-mehr"><summary>Beiträge auswählen, Nummer und Konto</summary>`
+          <details class="aufklapp einreichen-mehr"><summary>Beiträge auswählen, Nummer und Konto</summary><div class="einreichen-wahl">`
             : `<h2>${mediumBadge(medium)} Gesammelt, noch nicht eingereicht</h2>`}
           <p class="klein karte-intro">Ohne Häkchen bleibt ein Beitrag für später liegen.</p>
           <ul class="positionen">
@@ -398,7 +406,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
             <dt>An</dt><dd>${esc(einstellungen.empfaenger.name)}</dd>
             <dt>Überweisung an</dt><dd>${esc(nutzer.profil.kontoinhaber)}<br><span class="mono">${esc(formatIban(nutzer.profil.iban))}</span></dd>
           </dl>
-          ${spalten ? '</details>' : `<button type="button" class="btn btn-primaer btn-breit" data-abschicken>${monatsName} einreichen …</button>`}
+          ${spalten ? '</div></details>' : `<button type="button" class="btn btn-primaer btn-breit" data-abschicken>${monatsName} einreichen …</button>`}
         </section>`;
         }).join('') : spalten ? '' : `<section class="karte leer-karte"><h2>Noch nichts gesammelt</h2>
           <p class="klein">${artikelVerknuepft ? 'Übernimm einen deiner Artikel oder erfasse einen Beitrag von Hand.' : 'Erfasse deinen ersten Beitrag mit dem Formular.'}

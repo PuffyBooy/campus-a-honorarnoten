@@ -5,7 +5,7 @@ export const NEUIGKEITEN = [
     id: '2026-12-30', datum: '2026-12-30', titel: 'Einreichen und Redigier-Zähler übersichtlicher',
     punkte: [
       ['autor', 'Alles zum Einreichen steht jetzt in einem Feld. Schreibst du für campus a college und campus a master, siehst du dort die gemeinsame Summe und reichst beides auf einmal oder einzeln ein.'],
-      ['autor', 'Der Knopf zum Einreichen wird erst in den letzten Tagen des Monats farbig. Einreichen kannst du trotzdem jederzeit.'],
+      ['autor', 'Ein Balken zeigt, wie weit der Monat ist. In den letzten Tagen wird das Feld farbig, dann ist Zeit zum Einreichen. Möglich ist es jederzeit.'],
       ['redigieren', 'Der Redigier-Zähler steht in „Mein Monat“ jetzt ganz oben. Eine ausgefüllte Reihe im Stapel sind zehn Texte.'],
     ],
   },
