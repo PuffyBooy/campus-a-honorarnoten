@@ -2,6 +2,14 @@
 // Neue Einträge oben anfügen (id = Datum, bei mehreren am Tag mit Buchstaben).
 export const NEUIGKEITEN = [
   {
+    id: '2026-12-30', datum: '2026-12-30', titel: 'Einreichen und Redigier-Zähler übersichtlicher',
+    punkte: [
+      ['autor', 'Alles zum Einreichen steht jetzt in einem Feld. Schreibst du für campus a college und campus a master, siehst du dort die gemeinsame Summe und reichst beides auf einmal oder einzeln ein.'],
+      ['autor', 'Der Knopf zum Einreichen wird erst in den letzten Tagen des Monats farbig. Einreichen kannst du trotzdem jederzeit.'],
+      ['redigieren', 'Der Redigier-Zähler steht in „Mein Monat“ jetzt ganz oben. Eine ausgefüllte Reihe im Stapel sind zehn Texte.'],
+    ],
+  },
+  {
     id: '2026-12-29d', datum: '2026-12-29', titel: 'campus a master: Faktentexte und Meinungstexte',
     punkte: [
       ['autor', 'Bei campus a master gibt es für Faktentexte und Meinungstexte jetzt verschiedene Beträge. Die App liest von der Webseite ab, was es ist, du bestätigst nur noch.'],

@@ -21,10 +21,11 @@ const MAX_BLAETTER = 60; // so viele Blätter zeigt der Stapel, darüber „+ n�
 
 const texte = (n) => `${n} ${n === 1 ? 'Text' : 'Texte'}`;
 
-/** ein Blatt pro gezähltem Text – von unten nach oben gestapelt */
+/** ein Blatt pro gezähltem Text, zehn pro Reihe, von unten nach oben gestapelt; volle Zehnerreihen sind ausgefüllt */
 function stapelHtml(anzahl) {
-  const zeigen = Math.min(anzahl, MAX_BLAETTER);
-  return `${Array.from({ length: zeigen }, (_, i) => `<span class="blatt${i % 10 === 9 ? ' blatt-zehn' : ''}"></span>`).join('')}${
+  const zeigen = Math.max(0, Math.min(anzahl, MAX_BLAETTER));
+  const voll = Math.floor(zeigen / 10) * 10;
+  return `${Array.from({ length: zeigen }, (_, i) => `<span class="blatt${i < voll ? ' blatt-voll' : ''}"></span>`).join('')}${
     anzahl > MAX_BLAETTER ? `<span class="stapel-mehr">+ ${anzahl - MAX_BLAETTER}</span>` : ''}`;
 }
 
@@ -44,36 +45,42 @@ function letzteHtml(letzte) {
 function inhaltHtml(s) {
   return `
     <div class="zaehler-haupt">
-      <div class="zaehler-zahl">
-        <strong data-anzahl>${esc(s.anzahl)}</strong>
-        <span>${esc(s.anzahl === 1 ? 'Text' : 'Texte')} noch nicht abgerechnet</span>
+      <strong class="zaehler-anzahl" data-anzahl>${esc(s.anzahl)}</strong>
+      <div class="zaehler-text">
+        <span class="zaehler-was">${esc(s.anzahl === 1 ? 'Text' : 'Texte')} noch nicht abgerechnet</span>
+        <span class="klein">${esc(formatEuro(s.betrag))} · heute ${esc(s.heute)}</span>
         <span class="klein">${esc(seitText(s))}</span>
-        <span class="klein">heute ${esc(s.heute)} · ${esc(formatEuro(s.betrag))}</span>
       </div>
       <div class="stapel" aria-hidden="true">${stapelHtml(s.anzahl)}</div>
     </div>`;
 }
 
-/** Karte mit großem Knopf; uebernehmen: Knopf „In Leistung übernehmen“ (nur in „Mein Monat“) */
+/**
+ * Zähler: Stand, Stapel und Knöpfe nebeneinander (gross: eigene Handy-Seite, alles untereinander).
+ * uebernehmen: Knopf „Als Beitrag übernehmen“ (nur alte Ansicht; in den Spalten steht dafür die gestrichelte Kachel)
+ */
 export function zaehlerKarteHtml(s, { gross = false, uebernehmen = false } = {}) {
+  const h = gross ? 'h1' : 'h2';
   return `
     <section class="karte redigier-zaehler${gross ? ' zaehler-gross' : ''}" id="zaehler" aria-labelledby="zaehler-titel">
-      <div class="kopfzeile eng"><${gross ? 'h1' : 'h2'} id="zaehler-titel">Redigieren mitzählen</${gross ? 'h1' : 'h2'}></div>
-      <div data-zaehler-inhalt aria-live="polite">${inhaltHtml(s)}</div>
-      <div class="zaehler-knoepfe">
-        <button type="button" class="btn btn-primaer zaehler-plus" data-plus>＋1 redigiert</button>
-        <button type="button" class="btn" data-zurueck ${s.anzahl ? '' : 'disabled'}>↶ Rückgängig</button>
-        ${uebernehmen ? `<button type="button" class="link-knopf" data-uebernehmen ${s.anzahl ? '' : 'hidden'}
-          title="Gezählte Texte seit der letzten Abrechnung als Beitrag „Redigieren“ ins Formular übernehmen">Als Beitrag übernehmen</button>` : ''}
+      <${h} id="zaehler-titel">Redigieren mitzählen</${h}>
+      <div class="zaehler-zeile">
+        <div class="zaehler-inhalt" data-zaehler-inhalt aria-live="polite">${inhaltHtml(s)}</div>
+        <div class="zaehler-knoepfe">
+          <button type="button" class="btn btn-primaer zaehler-plus" data-plus>＋1 redigiert</button>
+          <button type="button" class="btn" data-zurueck ${s.anzahl ? '' : 'disabled'}>↶ Rückgängig</button>
+        </div>
       </div>
       <p class="klein zaehler-offen" data-offen role="status" hidden></p>
+      ${uebernehmen ? `<button type="button" class="link-knopf" data-uebernehmen ${s.anzahl ? '' : 'hidden'}
+        title="Gezählte Texte seit der letzten Abrechnung als Beitrag „Redigieren“ ins Formular übernehmen">Als Beitrag übernehmen</button>` : ''}
       <details class="aufklapp zaehler-details">
         <summary>Zuletzt gezählt</summary>
         <ul class="zaehler-letzte" data-letzte>${letzteHtml(s.letzte)}</ul>
+        <p class="klein zaehler-fuss">Die Redaktion sieht den Stand live. Abgerechnet wird über „Mein Monat“, auch für mehrere Monate auf einmal.
+          Danach beginnt der Zähler wieder bei 0.
+          ${gross ? '' : 'Am Handy: <a href="#/zaehlen">Zähler als eigene Seite</a> (zum Startbildschirm hinzufügen).'}</p>
       </details>
-      <p class="klein zaehler-fuss">Nur zum Mitzählen – die Redaktion sieht den Stand live. Abgerechnet wird wie bisher über „Mein Monat“, auch für
-        mehrere Monate auf einmal; danach beginnt der Zähler wieder bei 0.
-        ${gross ? '' : 'Am Handy: <a href="#/zaehlen">Zähler als eigene Seite</a> (zum Startbildschirm hinzufügen).'}</p>
     </section>`;
 }
 

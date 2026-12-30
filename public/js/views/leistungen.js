@@ -41,6 +41,14 @@ function monatsHinweis(heute) {
     Bis dahin ist alles sicher gespeichert und du kannst weiter sammeln und ändern. ${esc(wann)}</p>`;
 }
 
+/** Neue Ansicht: eine Zeile dazu, wann einzureichen ist */
+const einreichenHinweis = (tage) => (tage === 0 ? 'Heute ist Monatsende, jetzt einreichen.'
+  : tage <= 3 ? `Noch ${anzahlText(tage, 'Tag', 'Tage')} bis Monatsende. Wenn alles da ist, kannst du einreichen.`
+    : `Am Monatsende einreichen, in ${tage} Tagen. Bis dahin kannst du weiter sammeln und ändern.`);
+
+const einreichenSumme = (positionen, attribut = '') => `<p class="einreichen-stand" ${attribut}><strong class="einreichen-summe" data-summe>${esc(formatEuro(summe(positionen)))}</strong>
+              <span class="klein" data-anzahl>${esc(anzahlText(positionen.length, 'Beitrag', 'Beiträge'))}</span></p>`;
+
 const satzText = (satz) => (satz != null ? formatBetragPlain(satz) : '');
 
 function satzHinweis(medium, kategorie, saetze) {
@@ -91,7 +99,7 @@ function artikelListeHtml(daten, kolumne) {
             ${a.erfasst ? '' : vorschlagHinweis(artikelVorschlag(a, kolumne))}
           </span>
           ${a.erfasst ? '<span class="badge badge-bezahlt">erfasst</span>' : `<span class="artikel-knoepfe">
-            <button type="button" class="btn btn-klein" data-passt="${i}" aria-label="${esc(a.titel)} ${ALS[artikelVorschlag(a, kolumne).kategorie]} übernehmen">Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}</button>
+            <button type="button" class="btn btn-klein" data-passt="${i}" aria-label="Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}: ${esc(a.titel)}">Passt, ${ALS[artikelVorschlag(a, kolumne).kategorie]}</button>
             <button type="button" class="link-knopf" data-uebernehmen="${i}" aria-label="${esc(a.titel)}: andere Art wählen">Andere Art …</button></span>`}
         </li>`).join('')}
     </ul>
@@ -299,7 +307,7 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   const kolumne = kolumneVon(nutzer);
   const medienListe = waehlbareMedien(nutzer);
   const mitMedium = gruppen.length > 1 || verbundeneMedien(nutzer.profil).length > 1;
-  const zaehlerHtml = zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: true }) : '';
+  const zaehlerHtml = zaehlStand ? zaehlerKarteHtml(zaehlStand, { uebernehmen: !spalten }) : '';
   if (artikelVorrat?.nutzer !== nutzer.id) artikelVorrat = null;
 
   const kopf = `
@@ -325,8 +333,16 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
           </details>
         </section>`;
 
+  const monatsName = esc(formatMonat(heute).split(' ')[0]);
   const abrechnungenHtml = `<div id="abrechnungen">
-        ${gruppen.length > 1 ? `<section class="karte beide-einreichen">
+        ${spalten && gruppen.length ? `<div class="karte einreichen-karte">
+          ${gruppen.length > 1 ? `<h2>Noch nicht eingereicht</h2>
+          <div class="einreichen-kopf">
+            ${einreichenSumme(liste, 'data-gesamt')}
+            <button type="button" class="btn einreichen-knopf${einreichenJetzt ? ' btn-primaer' : ''}" data-beide>Beide einreichen …</button>
+          </div>
+          <p class="klein einreichen-hinweis">${esc(einreichenHinweis(tage))} Es werden zwei getrennte Abrechnungen.</p>` : ''}` : ''}
+        ${!spalten && gruppen.length > 1 ? `<section class="karte beide-einreichen">
           <p><strong>Beide auf einmal einreichen?</strong><br>
             <span class="klein">Es werden zwei getrennte Abrechnungen – eine für ${gruppen.map((g) => esc(mediumName(g.medium))).join(', eine für ')}.</span></p>
           <button type="button" class="btn btn-primaer btn-breit" data-beide>Beide einreichen …</button>
@@ -334,15 +350,16 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
         ${gruppen.length ? gruppen.map(({ medium, positionen }, i) => {
           const schon = diesenMonat.filter((n) => mediumOder(n.medium) === medium);
           return `
-        <section class="karte abschicken" data-medium="${esc(medium)}">
-          ${spalten ? `<div class="einreichen-kopf">
-            <div><h2>${mitMedium ? `${mediumBadge(medium)} ` : ''}Gesammelt, noch nicht eingereicht</h2>
-              <p><strong class="einreichen-summe" data-summe>${esc(formatEuro(summe(positionen)))}</strong>
-                <span class="klein" data-anzahl>${esc(anzahlText(positionen.length, 'Beitrag', 'Beiträge'))}</span></p></div>
-            <button type="button" class="btn btn-primaer" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>
+        <section class="${spalten ? 'einreichen-teil' : 'karte abschicken'}" data-medium="${esc(medium)}">
+          ${spalten ? `${gruppen.length > 1 ? '' : `<h2>${mitMedium ? `${mediumBadge(medium)} ` : ''}Noch nicht eingereicht</h2>`}
+          <div class="einreichen-kopf">
+            ${gruppen.length > 1 ? `<h3>${mediumBadge(medium)}</h3>` : ''}
+            ${einreichenSumme(positionen)}
+            ${gruppen.length > 1 ? `<button type="button" class="btn" data-abschicken>Nur ${esc(mediumName(medium))} einreichen …</button>`
+              : `<button type="button" class="btn einreichen-knopf${einreichenJetzt ? ' btn-primaer' : ''}" data-abschicken>${monatsName} einreichen …</button>`}
           </div>
-          <p class="klein">Erst am Monatsende einreichen. Bis dahin kannst du weiter sammeln und ändern.${
-            schon.length ? ` Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}.` : ''}</p>
+          ${gruppen.length > 1 ? '' : `<p class="klein einreichen-hinweis">${esc(einreichenHinweis(tage))}</p>`}
+          ${schon.length ? `<p class="klein einreichen-hinweis">Diesen Monat schon eingereicht: ${schon.map((n) => `<strong>${esc(n.nummer)}</strong>`).join(', ')}.</p>` : ''}
           <details class="aufklapp einreichen-mehr"><summary>Beiträge auswählen, Nummer und Konto</summary>`
             : `<h2>${mediumBadge(medium)} Gesammelt, noch nicht eingereicht</h2>`}
           <p class="klein karte-intro">Ohne Häkchen bleibt ein Beitrag für später liegen.</p>
@@ -381,11 +398,12 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
             <dt>An</dt><dd>${esc(einstellungen.empfaenger.name)}</dd>
             <dt>Überweisung an</dt><dd>${esc(nutzer.profil.kontoinhaber)}<br><span class="mono">${esc(formatIban(nutzer.profil.iban))}</span></dd>
           </dl>
-          ${spalten ? '</details>' : `<button type="button" class="btn btn-primaer btn-breit" data-abschicken>${esc(formatMonat(heute).split(' ')[0])} einreichen …</button>`}
+          ${spalten ? '</details>' : `<button type="button" class="btn btn-primaer btn-breit" data-abschicken>${monatsName} einreichen …</button>`}
         </section>`;
         }).join('') : spalten ? '' : `<section class="karte leer-karte"><h2>Noch nichts gesammelt</h2>
           <p class="klein">${artikelVerknuepft ? 'Übernimm einen deiner Artikel oder erfasse einen Beitrag von Hand.' : 'Erfasse deinen ersten Beitrag mit dem Formular.'}
             Gesammelte Beiträge erscheinen hier, und am Monatsende reichst du sie mit einem Klick ein.</p></section>`}
+        ${spalten && gruppen.length ? '</div>' : ''}
       </div>`;
 
   const unterwegsHtml = unterwegs.length ? `
@@ -405,9 +423,9 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
   }) : '';
 
   el.innerHTML = spalten ? `${kopf}
+    ${zaehlerHtml}
     ${spaltenHtml({ liste, noten: meineNoten, nutzer, heute, bearbeiteId, zaehlStand, saetze: einstellungen.honorarsaetze })}
     ${abrechnungenHtml}
-    ${zaehlerHtml}
     ${unterwegsHtml}
     ${fenster}` : `${kopf}
     <p class="seiten-intro">Hier sammelst du, was du diesen Monat geschrieben hast. Am Monatsende reichst du alles
@@ -844,6 +862,13 @@ export async function render(el, { store, nutzer, navigate, setFlash, neuLaden, 
     const anzahl = karte.querySelector('[data-anzahl]');
     if (anzahl) anzahl.textContent = anzahlText(ids.length, 'Beitrag', 'Beiträge');
     karte.querySelector('[data-abschicken]').disabled = !ids.length;
+    // neue Ansicht mit beiden Medien: gemeinsame Summe; „Beide“ geht nur, wenn bei beiden etwas ausgewählt ist
+    const gesamt = abrechnungen.querySelector('[data-gesamt]');
+    if (!gesamt) return;
+    const alle = gewaehlt(abrechnungen);
+    gesamt.querySelector('[data-summe]').textContent = formatEuro(summe(liste.filter((p) => alle.includes(p.id))));
+    gesamt.querySelector('[data-anzahl]').textContent = anzahlText(alle.length, 'Beitrag', 'Beiträge');
+    abrechnungen.querySelector('[data-beide]').disabled = Array.from(abrechnungen.querySelectorAll('[data-medium]')).some((k) => !gewaehlt(k).length);
   });
   // Spalten: hinzufügen (Formular mit passender Kategorie) und Bündel merken; Bearbeiten und Löschen wie in der Liste
   const spaltenBox = el.querySelector('#monat-spalten');

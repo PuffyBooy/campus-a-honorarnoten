@@ -910,30 +910,43 @@ kbd { font-family: var(--mono); font-size: .78rem; padding: .05rem .35rem; borde
 @media (hover: none) { .kuerzel-hinweis { display: none; } }
 
 /* ---- Redigier-Zähler (Mein Monat, Handy-Seite #/zaehlen) */
-.redigier-zaehler .kopfzeile h2, .redigier-zaehler .kopfzeile h1 { margin: 0; }
-.zaehler-gross .kopfzeile h1 { font-size: 1.15rem; }
-.zaehler-haupt { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: .25rem 0 1rem; }
-.zaehler-zahl { display: flex; flex-direction: column; }
-.zaehler-zahl strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--marke-dunkel); }
+.redigier-zaehler { padding-block: 1rem; }
+.redigier-zaehler > h1, .redigier-zaehler > h2 { margin: 0 0 .5rem; font-size: 1rem; color: var(--text-leise); }
+.zaehler-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; }
+.zaehler-inhalt { flex: 1 1 24rem; min-width: 0; }
+.zaehler-haupt { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.zaehler-anzahl { font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--marke-dunkel); }
+.zaehler-text { display: flex; flex-direction: column; }
+.zaehler-was { font-weight: 600; }
 /* Stapel: ein Blatt pro gezähltem Text, wächst von unten nach oben (10 Blätter pro Reihe) */
-.stapel { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-content: flex-start; gap: 3px;
-  width: calc(10 * 14px + 9 * 3px); max-width: 55%; }
+.stapel { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 3px; width: calc(10 * 14px + 9 * 3px); margin-left: auto; }
+.stapel:empty { display: none; }
 .blatt { width: 14px; height: 9px; border-radius: 2px; background: var(--marke-hell); border: 1px solid var(--marke); box-sizing: border-box; }
-.blatt-zehn { background: var(--marke); }
+.blatt-voll { background: var(--marke); }
 .blatt.neu { animation: blatt-fallen .35s ease-out; }
 @keyframes blatt-fallen { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .blatt.neu { animation: none; } }
-.stapel-mehr { font-size: .75rem; color: var(--text-leise); width: 100%; text-align: right; }
+.stapel-mehr { font-size: .75rem; color: var(--text-leise); width: 100%; }
 .zaehler-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .zaehler-plus { font-size: 1.1rem; padding: .7rem 1.4rem; }
+.zaehler-offen { margin: .6rem 0 0; }
 .zaehler-letzte { list-style: none; padding: 0; margin: .5rem 0 0; }
 .zaehler-letzte li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--rand); }
-.zaehler-details { margin-top: .75rem; }
+.zaehler-details { margin: .5rem 0 0; }
 .zaehler-fuss { margin: .75rem 0 0; }
 .zaehler-gross { margin-top: 1rem; }
-.zaehler-gross .zaehler-zahl strong { font-size: 4.5rem; }
+.zaehler-gross .zaehler-anzahl { font-size: 4.5rem; }
+.zaehler-gross .zaehler-zeile { flex-direction: column; align-items: stretch; }
+.zaehler-gross .zaehler-inhalt { flex: none; }
+.zaehler-gross .stapel { margin-left: 0; }
 .zaehler-gross .zaehler-knoepfe { flex-direction: column; align-items: stretch; }
 .zaehler-gross .zaehler-plus { font-size: 1.5rem; padding: 1.4rem 1rem; border-radius: 16px; }
+@media (max-width: 599px) {
+  .zaehler-inhalt { flex-basis: 100%; }
+  .stapel { margin-left: 0; }
+  .zaehler-knoepfe { width: 100%; }
+  .zaehler-plus { flex: 1; }
+}
 .zaehlen-tipp { margin: 1rem .25rem; }
 div.schmal { max-width: 440px; margin: 0 auto; }
 
@@ -1228,6 +1241,8 @@ body.tour-an .inhalt { padding-bottom: 240px; }
 .kachel .klein { color: inherit; }
 .kachel-aktionen { grid-column: 1 / -1; display: flex; gap: 1rem; font-size: .88rem; }
 .kachel-aktionen .link-knopf { min-height: 32px; }
+.kachel-aktionen .btn { margin-top: .35rem; }
+.redigier-zaehler [data-uebernehmen] { margin-top: .6rem; }
 .kachel.eingereicht { background: var(--flaeche-leise); border: 1px solid var(--rand); }
 .kachel.eingereicht .kachel-titel, .kachel.eingereicht .kachel-betrag { font-weight: 400; }
 /* Redigieren laut Zähler, noch nicht hinzugefügt */
@@ -1258,10 +1273,19 @@ body.tour-an .inhalt { padding-bottom: 240px; }
   .monat-mini li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: .5rem .25rem; border-radius: 10px; background: var(--spalte-hell); color: var(--spalte-text); font-size: .8rem; }
   .monat-mini strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 }
-.einreichen-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
-.einreichen-kopf p { margin: .25rem 0; }
-.einreichen-summe { font-size: 1.5rem; margin-right: .35rem; font-variant-numeric: tabular-nums; }
-.einreichen-mehr { margin-bottom: 0; }
+.einreichen-karte { border-top: 4px solid var(--marke); }
+.einreichen-karte h2, .einreichen-karte h3 { margin: 0; }
+.einreichen-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.einreichen-kopf .btn { margin-left: auto; }
+.einreichen-stand { margin: .15rem 0; }
+.einreichen-summe { font-size: 2rem; line-height: 1.2; margin-right: .35rem; font-variant-numeric: tabular-nums; }
+.einreichen-knopf { min-height: 52px; padding-inline: 1.75rem; font-size: 1.05rem; }
+.einreichen-knopf:not(.btn-primaer) { border-color: var(--marke); color: var(--marke-dunkel); }
+.einreichen-hinweis { margin: .25rem 0 0; }
+.einreichen-mehr { margin: .6rem 0 0; }
+.einreichen-hinweis + .einreichen-teil, .einreichen-teil + .einreichen-teil { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rand); }
+.einreichen-hinweis + .einreichen-teil .einreichen-summe, .einreichen-teil + .einreichen-teil .einreichen-summe { font-size: 1.25rem; }
+@media (max-width: 599px) { .einreichen-kopf .btn { width: 100%; } }
 .kolumne-frage { border: 2px solid var(--kolumne); }
 .kolumne-frage .btn { margin-top: .5rem; }
 .frage { margin: .75rem 0 .35rem; font-weight: 600; }
